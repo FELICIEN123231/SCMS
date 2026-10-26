@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102a43">
   <meta name="description" content="A simple, secure home for school staff and student identity cards.">
-  <title>SCMS | School ID Card Management</title>
+  <title>School Card Management</title>
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>

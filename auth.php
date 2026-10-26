@@ -48,19 +48,29 @@ function scms_csrf_is_valid(mixed $token): bool
         && hash_equals($_SESSION['csrf_token'], $token);
 }
 
-function scms_current_user(): ?int
+function scms_current_user(): ?array
 {
     if (!isset($_SESSION['user_id']) || !is_int($_SESSION['user_id']) || $_SESSION['user_id'] < 1) {
         return null;
     }
 
-    return $_SESSION['user_id'];
+    if (!isset($_SESSION['username'], $_SESSION['email'], $_SESSION['full_name'], $_SESSION['role'])) {
+        return null;
+    }
+
+    return [
+        'id' => $_SESSION['user_id'],
+        'username' => $_SESSION['username'],
+        'email' => $_SESSION['email'],
+        'full_name' => $_SESSION['full_name'],
+        'role' => $_SESSION['role'],
+    ];
 }
 
 function scms_require_auth(): array
 {
-    $userId = scms_current_user();
-    if ($userId === null) {
+    $currentUser = scms_current_user();
+    if ($currentUser === null) {
         header('Location: login.php');
         exit;
     }
@@ -72,8 +82,8 @@ function scms_require_auth(): array
              WHERE id = :id AND status = \'active\'
              LIMIT 1'
         );
-        $statement->execute(['id' => $userId]);
-        $currentUser = $statement->fetch();
+        $statement->execute(['id' => $currentUser['id']]);
+        $verifiedUser = $statement->fetch();
     } catch (PDOException $exception) {
         error_log('SCMS dashboard database error: ' . $exception->getMessage());
         http_response_code(503);
@@ -84,18 +94,18 @@ function scms_require_auth(): array
         exit('The dashboard is not configured. Please contact the system administrator.');
     }
 
-    if ($currentUser === false || !in_array($currentUser['role'], ['admin', 'registrar', 'staff'], true)) {
-        unset($_SESSION['user_id']);
+    if ($verifiedUser === false || !in_array($verifiedUser['role'], ['admin', 'registrar', 'staff'], true)) {
+        unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['email'], $_SESSION['full_name'], $_SESSION['role'], $_SESSION['authenticated_at']);
         header('Location: login.php');
         exit;
     }
 
     return [
-        'id' => (int) $currentUser['id'],
-        'username' => $currentUser['username'],
-        'email' => $currentUser['email'],
-        'full_name' => $currentUser['full_name'],
-        'role' => $currentUser['role'],
+        'id' => (int) $verifiedUser['id'],
+        'username' => $verifiedUser['username'],
+        'email' => $verifiedUser['email'],
+        'full_name' => $verifiedUser['full_name'],
+        'role' => $verifiedUser['role'],
     ];
 }
 
