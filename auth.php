@@ -98,8 +98,8 @@ function scms_require_auth(): array
         exit('The dashboard is not configured. Please contact the system administrator.');
     }
 
-    if ($verifiedUser === false || !in_array($verifiedUser['role'], ['admin', 'registrar', 'staff'], true)) {
-        unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['email'], $_SESSION['first_name'], $_SESSION['last_name'], $_SESSION['role'], $_SESSION['authenticated_at']);
+    if ($verifiedUser === false || !in_array($verifiedUser['role_name'], ['school_admin', 'registrar', 'staff', 'super_admin', 'teacher'], true)) {
+        unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['email'], $_SESSION['first_name'], $_SESSION['last_name'], $_SESSION['role_id'], $_SESSION['school_id'], $_SESSION['role'], $_SESSION['authenticated_at']);
         header('Location: login.php');
         exit;
     }
