@@ -27,10 +27,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $database = scms_database();
             $statement = $database->prepare(
-                'SELECT id, username, email, first_name, last_name, password_hash, role
-                 FROM users
-                 WHERE (username = :username OR email = :email)
-                 AND status = \'active\'
+                'SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.password_hash, u.role_id, u.school_id, r.name as role_name
+                 FROM users u
+                 JOIN roles r ON r.id = u.role_id
+                 JOIN schools s ON s.id = u.school_id
+                 WHERE (u.username = :username OR u.email = :email)
+                 AND u.status = \'active\'
+                 AND s.status = \'active\'
                  LIMIT 1'
             );
             $statement->execute([
@@ -40,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $user = $statement->fetch();
 
             if ($user !== false && password_verify($password, $user['password_hash'])) {
-                if (!in_array($user['role'], ['admin', 'registrar', 'staff'], true)) {
+                if (!in_array($user['role_name'], ['school_admin', 'registrar', 'staff', 'super_admin'], true)) {
                     throw new RuntimeException('The account has an unsupported role.');
                 }
 
@@ -54,7 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['email'] = $user['email'];
                 $_SESSION['first_name'] = $user['first_name'];
                 $_SESSION['last_name'] = $user['last_name'];
-                $_SESSION['role'] = $user['role'];
+                $_SESSION['role_id'] = (int) $user['role_id'];
+                $_SESSION['school_id'] = (int) $user['school_id'];
+                $_SESSION['role'] = $user['role_name'];
                 $_SESSION['authenticated_at'] = time();
 
                 header('Location: dashboard.php');

@@ -11,13 +11,19 @@ try {
     exit('User management is temporarily unavailable.');
 }
 
-if ($currentUser['role'] !== 'admin') {
+if (!scms_has_permission('admin.users')) {
     http_response_code(403);
     exit('You do not have permission to manage user accounts.');
 }
 
 $database = scms_database();
-$roles = ['admin', 'registrar', 'staff'];
+$schoolId = scms_current_tenant();
+$roles = [];
+$rolesStmt = $database->prepare('SELECT id, name FROM roles WHERE school_id = :school_id ORDER BY name');
+$rolesStmt->execute(['school_id' => $schoolId]);
+foreach ($rolesStmt->fetchAll() as $r) {
+    $roles[$r['id']] = $r['name'];
+}
 $statuses = ['active', 'disabled'];
 $error = '';
 $success = '';
@@ -52,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         || strlen($formUser['last_name']) > 80
         || strlen($formUser['email']) > 254
         || !filter_var($formUser['email'], FILTER_VALIDATE_EMAIL)
-        || !in_array($formUser['role'], $roles, true)
+        || !isset($roles[(int) $formUser['role']])
         || !in_array($formUser['status'], $statuses, true)
         || !is_string($password)
         || strlen($password) > 4096
@@ -66,16 +72,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if ($formUser['id'] === '') {
                 $statement = $database->prepare(
-                    'INSERT INTO users (username, email, first_name, last_name, password_hash, role, status)
-                     VALUES (:username, :email, :first_name, :last_name, :password_hash, :role, :status)'
+                    'INSERT INTO users (school_id, username, email, first_name, last_name, image_path, telephone_number, password_hash, role_id, status)
+                     VALUES (:school_id, :username, :email, :first_name, :last_name, :image_path, :telephone_number, :password_hash, :role_id, :status)'
                 );
                 $statement->execute([
+                    'school_id' => $schoolId,
                     'username' => $formUser['username'],
                     'email' => $formUser['email'],
-                                'first_name' => $formUser['first_name'],
-                                'last_name' => $formUser['last_name'],
+                    'first_name' => $formUser['first_name'],
+                    'last_name' => $formUser['last_name'],
+                    'image_path' => null,
+                    'telephone_number' => null,
                     'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-                    'role' => $formUser['role'],
+                    'role_id' => (int) $formUser['role'],
                     'status' => $formUser['status'],
                 ]);
                 $success = 'The account was created.';
@@ -116,19 +125,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                      email = :email,
                                      first_name = :first_name,
                                      last_name = :last_name,
-                                     role = :role,
+                                     image_path = :image_path,
+                                     telephone_number = :telephone_number,
+                                     role_id = :role_id,
                                      status = :status
-                                 WHERE id = :id'
+                                 WHERE id = :id AND school_id = :school_id'
                         );
                         $statement->execute([
-                            'username' => $formUser['username'],
-                            'email' => $formUser['email'],
-                    'first_name' => $formUser['first_name'],
-                    'last_name' => $formUser['last_name'],
-                            'role' => $formUser['role'],
-                            'status' => $formUser['status'],
-                            'id' => $id,
-                        ]);
+                                'username' => $formUser['username'],
+                                'email' => $formUser['email'],
+                                'first_name' => $formUser['first_name'],
+                                'last_name' => $formUser['last_name'],
+                                'image_path' => null,
+                                'telephone_number' => null,
+                                'role_id' => (int) $formUser['role'],
+                                'status' => $formUser['status'],
+                                'id' => $id,
+                                'school_id' => $schoolId,
+                            ]);
 
                         if ($password !== '') {
                             $passwordUpdate = $database->prepare('UPDATE users SET password_hash = :password_hash WHERE id = :id');
@@ -163,23 +177,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['edit'])) {
     }
 
     $editStatement = $database->prepare(
-        'SELECT id, username, email, first_name, last_name, role, status FROM users WHERE id = :id'
+        'SELECT id, username, email, first_name, last_name, role_id, status FROM users WHERE id = :id AND school_id = :school_id'
     );
-    $editStatement->execute(['id' => $editId]);
+    $editStatement->execute(['id' => $editId, 'school_id' => $schoolId]);
     $editUser = $editStatement->fetch();
     if ($editUser === false) {
         http_response_code(404);
         exit('Account not found.');
     }
     $formUser = array_merge($formUser, $editUser);
+    $formUser['role'] = (string) $editUser['role_id'];
 }
 
 try {
-    $users = $database->query(
-        'SELECT id, username, email, first_name, last_name, role, status, created_at
-         FROM users
-         ORDER BY last_name, first_name, id'
-    )->fetchAll();
+    $users = $database->prepare(
+        'SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.role_id, u.status, u.created_at, r.name as role_name
+         FROM users u
+         JOIN roles r ON r.id = u.role_id
+         WHERE u.school_id = :school_id
+         ORDER BY u.last_name, u.first_name, u.id'
+    );
+    $users->execute(['school_id' => $schoolId]);
+    $users = $users->fetchAll();
 } catch (PDOException $exception) {
     error_log('SCMS user list database error: ' . $exception->getMessage());
     http_response_code(503);
@@ -227,7 +246,7 @@ $csrfToken = scms_csrf_token();
           <label>Last name<input name="last_name" maxlength="80" value="<?= scms_escape($formUser['last_name']) ?>" required></label>
           <label>Username<input name="username" maxlength="100" value="<?= scms_escape($formUser['username']) ?>" required></label>
           <label>Email<input name="email" type="email" maxlength="254" value="<?= scms_escape($formUser['email']) ?>" required></label>
-          <label>Role<select name="role"><?php foreach ($roles as $role): ?><option value="<?= scms_escape($role) ?>"<?= $formUser['role'] === $role ? ' selected' : '' ?>><?= scms_escape(ucfirst($role)) ?></option><?php endforeach; ?></select></label>
+          <label>Role<select name="role"><?php foreach ($roles as $roleId => $roleName): ?><option value="<?= (int) $roleId ?>"<?= (int) $formUser['role'] === $roleId ? ' selected' : '' ?>><?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?></option><?php endforeach; ?></select></label>
           <label>Status<select name="status"><?php foreach ($statuses as $status): ?><option value="<?= scms_escape($status) ?>"<?= $formUser['status'] === $status ? ' selected' : '' ?>><?= scms_escape(ucfirst($status)) ?></option><?php endforeach; ?></select></label>
           <label>Password<input name="password" type="password" minlength="12" maxlength="4096" autocomplete="new-password"<?= $formUser['id'] === '' ? ' required' : '' ?>></label>
           <button class="sign-in-button" type="submit"><?= $formUser['id'] === '' ? 'Create account' : 'Save account' ?><span aria-hidden="true">→</span></button>
@@ -244,7 +263,7 @@ $csrfToken = scms_csrf_token();
               <tr>
                 <td><strong><?= htmlspecialchars($listedUser['first_name'] . ' ' . $listedUser['last_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong><small>@<?= htmlspecialchars($listedUser['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small></td>
                 <td><?= scms_escape($listedUser['email']) ?></td>
-                <td><?= scms_escape(ucfirst($listedUser['role'])) ?></td>
+                <td><?= scms_escape(ucfirst(str_replace('_', ' ', $listedUser['role_name']))) ?></td>
                 <td><span class="user-status status-<?= htmlspecialchars($listedUser['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars(ucfirst($listedUser['status']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span></td>
                 <td><a class="users-edit-link" href="users.php?edit=<?= (int) $listedUser['id'] ?>">Edit</a></td>
               </tr>

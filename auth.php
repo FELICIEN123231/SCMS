@@ -54,7 +54,7 @@ function scms_current_user(): ?array
         return null;
     }
 
-    if (!isset($_SESSION['first_name'], $_SESSION['last_name'])) {
+    if (!isset($_SESSION['first_name'], $_SESSION['last_name'], $_SESSION['role_id'], $_SESSION['school_id'])) {
         return null;
     }
 
@@ -64,6 +64,8 @@ function scms_current_user(): ?array
         'email' => $_SESSION['email'],
         'first_name' => $_SESSION['first_name'],
         'last_name' => $_SESSION['last_name'],
+        'role_id' => $_SESSION['role_id'],
+        'school_id' => $_SESSION['school_id'],
         'role' => $_SESSION['role'],
     ];
 }
@@ -77,12 +79,13 @@ function scms_require_auth(): array
     }
 
     try {
-        $statement = scms_database()->prepare(
-            'SELECT id, username, email, first_name, last_name, role
-             FROM users
-             WHERE id = :id AND status = \'active\'
-             LIMIT 1'
-        );
+    $statement = scms_database()->prepare(
+        'SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.role_id, u.school_id, r.name as role_name
+         FROM users u
+         JOIN roles r ON r.id = u.role_id
+         WHERE u.id = :id AND u.status = \'active\'
+         LIMIT 1'
+    );
         $statement->execute(['id' => $currentUser['id']]);
         $verifiedUser = $statement->fetch();
     } catch (PDOException $exception) {
@@ -107,8 +110,125 @@ function scms_require_auth(): array
         'email' => $verifiedUser['email'],
         'first_name' => $verifiedUser['first_name'],
         'last_name' => $verifiedUser['last_name'],
-        'role' => $verifiedUser['role'],
+        'role_id' => (int) $verifiedUser['role_id'],
+        'school_id' => (int) $verifiedUser['school_id'],
+        'role' => $verifiedUser['role_name'],
     ];
+}
+
+function scms_current_tenant(): ?int
+{
+    return isset($_SESSION['school_id']) && is_int($_SESSION['school_id']) && $_SESSION['school_id'] > 0
+        ? $_SESSION['school_id']
+        : null;
+}
+
+function scms_resolve_tenant(): int
+{
+    $tenantId = scms_current_tenant();
+    if ($tenantId !== null) {
+        return $tenantId;
+    }
+
+    // Try subdomain resolution
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    $parts = explode('.', $host);
+    if (count($parts) >= 2) {
+        $subdomain = $parts[0];
+        if ($subdomain !== 'www' && $subdomain !== 'localhost' && $subdomain !== '127') {
+            try {
+                $stmt = scms_database()->prepare('SELECT id FROM schools WHERE slug = :slug AND status = \'active\' LIMIT 1');
+                $stmt->execute(['slug' => $subdomain]);
+                $school = $stmt->fetch();
+                if ($school !== false) {
+                    return (int) $school['id'];
+                }
+            } catch (PDOException $e) {
+                error_log('Tenant resolution error: ' . $e->getMessage());
+            }
+        }
+    }
+
+    // Default to first active school
+    try {
+        $stmt = scms_database()->prepare('SELECT id FROM schools WHERE status = \'active\' ORDER BY id LIMIT 1');
+        $stmt->execute();
+        $school = $stmt->fetch();
+        if ($school !== false) {
+            return (int) $school['id'];
+        }
+    } catch (PDOException $e) {
+        error_log('Default tenant resolution error: ' . $e->getMessage());
+    }
+
+    throw new RuntimeException('Unable to resolve tenant.');
+}
+
+function scms_has_permission(string $permission): bool
+{
+    $user = scms_current_user();
+    if ($user === null) {
+        return false;
+    }
+
+    try {
+        $stmt = scms_database()->prepare(
+            'SELECT COUNT(*) FROM role_permissions rp
+             JOIN permissions p ON p.id = rp.permission_id
+             WHERE rp.role_id = :role_id AND p.name = :permission'
+        );
+        $stmt->execute(['role_id' => $user['role_id'] ?? 0, 'permission' => $permission]);
+        return (int) $stmt->fetchColumn() > 0;
+    } catch (PDOException $e) {
+        error_log('Permission check error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+function scms_require_permission(string $permission): void
+{
+    if (!scms_has_permission($permission)) {
+        http_response_code(403);
+        exit('You do not have permission to perform this action.');
+    }
+}
+
+function scms_tenant_query(string $table, string $where = '', array $params = []): PDOStatement
+{
+    $schoolId = scms_current_tenant();
+    if ($schoolId === null) {
+        throw new RuntimeException('No tenant context.');
+    }
+    $sql = "SELECT * FROM {$table} WHERE school_id = :school_id";
+    if ($where !== '') {
+        $sql .= ' AND ' . $where;
+    }
+    $stmt = scms_database()->prepare($sql);
+    $stmt->execute(array_merge(['school_id' => $schoolId], $params));
+    return $stmt;
+}
+
+function scms_audit_log(string $action, ?string $entityType = null, ?int $entityId = null, ?array $metadata = null): void
+{
+    try {
+        $stmt = scms_database()->prepare(
+            'INSERT INTO audit_logs (school_id, user_id, action, entity_type, entity_id, ip_address, user_agent, metadata)
+             VALUES (:school_id, :user_id, :action, :entity_type, :entity_id, :ip_address, :user_agent, :metadata)'
+        );
+        $user = scms_current_user();
+        $stmt->execute([
+            'school_id' => scms_current_tenant() ?? 0,
+            'user_id' => $user['id'] ?? null,
+            'action' => $action,
+            'entity_type' => $entityType,
+            'entity_id' => $entityId,
+            'ip_address' => $_SERVER['REMOTE_ADDR'] ?? null,
+            'user_agent' => substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 500),
+            'metadata' => $metadata ? json_encode($metadata) : null,
+        ]);
+    } catch (PDOException $e) {
+        error_log('Audit log error: ' . $e->getMessage());
+    }
 }
 
 function scms_escape(string $value): string
