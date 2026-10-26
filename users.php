@@ -233,7 +233,7 @@ $csrfToken = scms_csrf_token();
             <tbody>
             <?php foreach ($users as $listedUser): ?>
               <tr>
-                <td><strong><?= scms_escape($listedUser['full_name']) ?></strong><small>@<?= scms_escape($listedUser['username']) ?></small></td>
+                <td><strong><?= htmlspecialchars($listedUser['full_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong><small>@<?= htmlspecialchars($listedUser['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small></td>
                 <td><?= scms_escape($listedUser['email']) ?></td>
                 <td><?= scms_escape(ucfirst($listedUser['role'])) ?></td>
                 <td><span class="user-status status-<?= htmlspecialchars($listedUser['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars(ucfirst($listedUser['status']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span></td>
