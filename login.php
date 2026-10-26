@@ -84,8 +84,10 @@ $csrfToken = scms_csrf_token();
   <meta name="theme-color" content="#102a43">
   <meta name="description" content="Sign in to the School Staff and Student ID Card Management System.">
   <title> welcome to SCMS </title>
+  <link rel="stylesheet" href="assets/css/normalize.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="login.css">
+  <script src="assets/js/feature-detect.js"></script>
   <script src="login.js" defer></script>
 </head>
 <body class="auth-page">

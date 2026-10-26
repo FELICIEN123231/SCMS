@@ -914,3 +914,120 @@ h1 span, .section-heading h2 span, .about-copy h2 span { color: var(--teal); }
   .stat-value { font-size: 20px; }
   .topbar-search { max-width: 100%; }
 }
+/* ===== Cross-Browser Compatibility Enhancements ===== */
+
+/* Backdrop filter fallbacks */
+.site-header {
+  background: rgba(255, 255, 255, 0.98);
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .site-header {
+    background: rgba(255, 255, 255, 0.94);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
+.dashboard-topbar {
+  background: rgba(255, 255, 255, 0.98);
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .dashboard-topbar {
+    background: rgba(255, 255, 255, 0.85);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+
+.welcome-card-preview {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .welcome-card-preview {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+}
+
+/* No backdrop-filter fallback */
+.no-backdrop-filter .site-header {
+  background: rgba(255, 255, 255, 0.99);
+}
+
+.no-backdrop-filter .dashboard-topbar {
+  background: rgba(255, 255, 255, 0.99);
+}
+
+/* Vendor prefixes for common properties */
+.btn-logout, .action-card, .stat-card, .status-card, .action-icon {
+  -webkit-transition: all 0.25s ease;
+  transition: all 0.25s ease;
+}
+
+.stat-card:hover, .action-card:hover {
+  -webkit-transform: translateY(-2px);
+  transform: translateY(-2px);
+}
+
+/* Flexbox gap fallback */
+.no-flex-gap .stats-grid,
+.no-flex-gap .actions-grid,
+.no-flex-gap .status-grid {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -ms-flex-wrap: wrap;
+  flex-wrap: wrap;
+}
+
+/* Touch device optimizations */
+.touch-device .action-card,
+.touch-device .stat-card,
+.touch-device .btn-logout {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
+}
+
+.touch-device .action-card:active {
+  -webkit-transform: scale(0.98);
+  transform: scale(0.98);
+}
+
+/* Reduced motion */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  -webkit-animation-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  -webkit-animation-iteration-count: 1 !important;
+  animation-iteration-count: 1 !important;
+  -webkit-transition-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Print styles */
+@media print {
+  .dashboard-sidebar,
+  .dashboard-topbar,
+  .quick-actions,
+  .system-status {
+    display: none !important;
+  }
+  .dashboard-main-area {
+    margin-left: 0 !important;
+  }
+  .dashboard-body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .welcome-banner {
+    background: #f1f5f9 !important;
+    color: #000 !important;
+  }
+  .welcome-banner h1,
+  .welcome-banner p {
+    color: #000 !important;
+  }
+}

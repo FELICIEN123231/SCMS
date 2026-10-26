@@ -195,6 +195,7 @@ $csrfToken = scms_csrf_token();
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102a43">
   <title>User management | SCMS</title>
+  <link rel="stylesheet" href="assets/css/normalize.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="login.css">
 </head>
