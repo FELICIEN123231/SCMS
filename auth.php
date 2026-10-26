@@ -54,7 +54,7 @@ function scms_current_user(): ?array
         return null;
     }
 
-    if (!isset($_SESSION['username'], $_SESSION['email'], $_SESSION['full_name'], $_SESSION['role'])) {
+    if (!isset($_SESSION['first_name'], $_SESSION['last_name'])) {
         return null;
     }
 
@@ -62,7 +62,8 @@ function scms_current_user(): ?array
         'id' => $_SESSION['user_id'],
         'username' => $_SESSION['username'],
         'email' => $_SESSION['email'],
-        'full_name' => $_SESSION['full_name'],
+        'first_name' => $_SESSION['first_name'],
+        'last_name' => $_SESSION['last_name'],
         'role' => $_SESSION['role'],
     ];
 }
@@ -77,7 +78,7 @@ function scms_require_auth(): array
 
     try {
         $statement = scms_database()->prepare(
-            'SELECT id, username, email, full_name, role
+            'SELECT id, username, email, first_name, last_name, role
              FROM users
              WHERE id = :id AND status = \'active\'
              LIMIT 1'
@@ -95,7 +96,7 @@ function scms_require_auth(): array
     }
 
     if ($verifiedUser === false || !in_array($verifiedUser['role'], ['admin', 'registrar', 'staff'], true)) {
-        unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['email'], $_SESSION['full_name'], $_SESSION['role'], $_SESSION['authenticated_at']);
+        unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['email'], $_SESSION['first_name'], $_SESSION['last_name'], $_SESSION['role'], $_SESSION['authenticated_at']);
         header('Location: login.php');
         exit;
     }
@@ -104,7 +105,8 @@ function scms_require_auth(): array
         'id' => (int) $verifiedUser['id'],
         'username' => $verifiedUser['username'],
         'email' => $verifiedUser['email'],
-        'full_name' => $verifiedUser['full_name'],
+        'first_name' => $verifiedUser['first_name'],
+        'last_name' => $verifiedUser['last_name'],
         'role' => $verifiedUser['role'],
     ];
 }

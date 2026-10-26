@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $database = scms_database();
             $statement = $database->prepare(
-                'SELECT id, username, email, full_name, password_hash, role
+                'SELECT id, username, email, first_name, last_name, password_hash, role
                  FROM users
                  WHERE (username = :username OR email = :email)
                  AND status = \'active\'
@@ -52,7 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['user_id'] = (int) $user['id'];
                 $_SESSION['username'] = $user['username'];
                 $_SESSION['email'] = $user['email'];
-                $_SESSION['full_name'] = $user['full_name'];
+                $_SESSION['first_name'] = $user['first_name'];
+                $_SESSION['last_name'] = $user['last_name'];
                 $_SESSION['role'] = $user['role'];
                 $_SESSION['authenticated_at'] = time();
 

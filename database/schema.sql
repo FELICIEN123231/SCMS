@@ -7,8 +7,9 @@ USE scms;
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   username VARCHAR(100) NOT NULL,
+  first_name VARCHAR(80) NOT NULL,
+  last_name VARCHAR(80) NOT NULL,
   email VARCHAR(254) NOT NULL,
-  full_name VARCHAR(160) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('admin', 'registrar', 'staff') NOT NULL,
   status ENUM('active', 'disabled') NOT NULL DEFAULT 'active',
@@ -20,12 +21,13 @@ CREATE TABLE IF NOT EXISTS users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Initial administrator account. Change its password after the first sign-in.
-INSERT INTO users (username, email, full_name, password_hash, role)
+INSERT INTO users (username, email, first_name, last_name, password_hash, role)
 SELECT
   'admin',
   'admin@example.org',
+  'System',
   'Administrator',
-  '$2y$10$82kzU6iuW89Wcv5GNhoxTef59AXB9CsFc6SzKMK7IKhar4lN4XAOy',
+  '$2y$10$EBpSRaAhJSIJNY6fxgdwl.rpXOB4W9JelH8.74QlTsV9utcNcEvPG',
   'admin'
 WHERE NOT EXISTS (
   SELECT 1 FROM users

@@ -43,7 +43,7 @@ $roleLabel = $roleLabels[$user['role']] ?? 'Authorized user';
     <section class="dashboard-card">
       <span class="dashboard-mark" aria-hidden="true">✓</span>
       <span class="auth-eyebrow"><span></span> Secure workspace</span>
-      <h1>Welcome, <span><?= scms_escape($user['full_name']) ?></span></h1>
+      <h1>Welcome, <span><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></span></h1>
       <p class="dashboard-role"><?= scms_escape($roleLabel) ?> account</p>
       <div class="dashboard-notice">
         <strong>You are signed in.</strong>

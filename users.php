@@ -25,7 +25,8 @@ $formUser = [
     'id' => '',
     'username' => '',
     'email' => '',
-    'full_name' => '',
+    'first_name' => '',
+    'last_name' => '',
     'role' => 'staff',
     'status' => 'active',
 ];
@@ -34,7 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $formUser['id'] = is_string($_POST['id'] ?? null) ? trim($_POST['id']) : '';
     $formUser['username'] = is_string($_POST['username'] ?? null) ? trim($_POST['username']) : '';
     $formUser['email'] = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
-    $formUser['full_name'] = is_string($_POST['full_name'] ?? null) ? trim($_POST['full_name']) : '';
+    $formUser['first_name'] = is_string($_POST['first_name'] ?? null) ? trim($_POST['first_name']) : '';
+    $formUser['last_name'] = is_string($_POST['last_name'] ?? null) ? trim($_POST['last_name']) : '';
     $formUser['role'] = is_string($_POST['role'] ?? null) ? $_POST['role'] : '';
     $formUser['status'] = is_string($_POST['status'] ?? null) ? $_POST['status'] : '';
     $password = $_POST['password'] ?? '';
@@ -44,8 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (
         $formUser['username'] === ''
         || strlen($formUser['username']) > 100
-        || $formUser['full_name'] === ''
-        || strlen($formUser['full_name']) > 160
+        || $formUser['first_name'] === ''
+        || strlen($formUser['first_name']) > 80
+        || $formUser['last_name'] === ''
+        || strlen($formUser['last_name']) > 80
         || strlen($formUser['email']) > 254
         || !filter_var($formUser['email'], FILTER_VALIDATE_EMAIL)
         || !in_array($formUser['role'], $roles, true)
@@ -62,13 +66,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if ($formUser['id'] === '') {
                 $statement = $database->prepare(
-                    'INSERT INTO users (username, email, full_name, password_hash, role, status)
-                     VALUES (:username, :email, :full_name, :password_hash, :role, :status)'
+                    'INSERT INTO users (username, email, first_name, last_name, password_hash, role, status)
+                     VALUES (:username, :email, :first_name, :last_name, :password_hash, :role, :status)'
                 );
                 $statement->execute([
                     'username' => $formUser['username'],
                     'email' => $formUser['email'],
-                    'full_name' => $formUser['full_name'],
+                                'first_name' => $formUser['first_name'],
+                                'last_name' => $formUser['last_name'],
                     'password_hash' => password_hash($password, PASSWORD_DEFAULT),
                     'role' => $formUser['role'],
                     'status' => $formUser['status'],
@@ -106,18 +111,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     if ($error === '') {
                         $statement = $database->prepare(
-                            'UPDATE users
-                             SET username = :username,
-                                 email = :email,
-                                 full_name = :full_name,
-                                 role = :role,
-                                 status = :status
-                             WHERE id = :id'
+                                'UPDATE users
+                                 SET username = :username,
+                                     email = :email,
+                                     first_name = :first_name,
+                                     last_name = :last_name,
+                                     role = :role,
+                                     status = :status
+                                 WHERE id = :id'
                         );
                         $statement->execute([
                             'username' => $formUser['username'],
                             'email' => $formUser['email'],
-                            'full_name' => $formUser['full_name'],
+                    'first_name' => $formUser['first_name'],
+                    'last_name' => $formUser['last_name'],
                             'role' => $formUser['role'],
                             'status' => $formUser['status'],
                             'id' => $id,
@@ -156,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['edit'])) {
     }
 
     $editStatement = $database->prepare(
-        'SELECT id, username, email, full_name, role, status FROM users WHERE id = :id'
+        'SELECT id, username, email, first_name, last_name, role, status FROM users WHERE id = :id'
     );
     $editStatement->execute(['id' => $editId]);
     $editUser = $editStatement->fetch();
@@ -169,9 +176,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['edit'])) {
 
 try {
     $users = $database->query(
-        'SELECT id, username, email, full_name, role, status, created_at
+        'SELECT id, username, email, first_name, last_name, role, status, created_at
          FROM users
-         ORDER BY full_name, id'
+         ORDER BY last_name, first_name, id'
     )->fetchAll();
 } catch (PDOException $exception) {
     error_log('SCMS user list database error: ' . $exception->getMessage());
@@ -207,7 +214,7 @@ $csrfToken = scms_csrf_token();
       <a class="users-back-link" href="dashboard.php">Back to dashboard</a>
     </div>
     <?php if ($error !== ''): ?><div class="users-alert" role="alert"><?= scms_escape($error) ?></div><?php endif; ?>
-    <?php if ($success !== ''): ?><div class="users-success" role="status"><?= scms_escape($success) ?></div><?php endif; ?>
+    <?php if ($success !== ''): ?><div class="users-success" role="status"><?= scms_escape((string) $success) ?></div><?php endif; ?>
     <div class="users-layout">
       <section class="users-panel">
         <h2><?= $formUser['id'] === '' ? 'Create an account' : 'Edit account' ?></h2>
@@ -215,7 +222,8 @@ $csrfToken = scms_csrf_token();
         <form method="post" action="users.php" class="users-form">
           <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
           <input type="hidden" name="id" value="<?= scms_escape($formUser['id']) ?>">
-          <label>Full name<input name="full_name" maxlength="160" value="<?= scms_escape($formUser['full_name']) ?>" required></label>
+          <label>First name<input name="first_name" maxlength="80" value="<?= scms_escape($formUser['first_name']) ?>" required></label>
+          <label>Last name<input name="last_name" maxlength="80" value="<?= scms_escape($formUser['last_name']) ?>" required></label>
           <label>Username<input name="username" maxlength="100" value="<?= scms_escape($formUser['username']) ?>" required></label>
           <label>Email<input name="email" type="email" maxlength="254" value="<?= scms_escape($formUser['email']) ?>" required></label>
           <label>Role<select name="role"><?php foreach ($roles as $role): ?><option value="<?= scms_escape($role) ?>"<?= $formUser['role'] === $role ? ' selected' : '' ?>><?= scms_escape(ucfirst($role)) ?></option><?php endforeach; ?></select></label>
@@ -233,7 +241,7 @@ $csrfToken = scms_csrf_token();
             <tbody>
             <?php foreach ($users as $listedUser): ?>
               <tr>
-                <td><strong><?= htmlspecialchars($listedUser['full_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong><small>@<?= htmlspecialchars($listedUser['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small></td>
+                <td><strong><?= htmlspecialchars($listedUser['first_name'] . ' ' . $listedUser['last_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong><small>@<?= htmlspecialchars($listedUser['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small></td>
                 <td><?= scms_escape($listedUser['email']) ?></td>
                 <td><?= scms_escape(ucfirst($listedUser['role'])) ?></td>
                 <td><span class="user-status status-<?= htmlspecialchars($listedUser['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars(ucfirst($listedUser['status']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span></td>

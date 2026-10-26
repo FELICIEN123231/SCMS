@@ -1,0 +1,4 @@
+.htaccess
+*.log
+uploads/avatars/*
+!uploads/avatars/.gitkeep
