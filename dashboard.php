@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
@@ -24,11 +24,77 @@ $schoolName = $isSuperAdmin ? 'SCMS Platform' : 'Your School';
 $totalUsers = 0;
 $totalStaff = 0;
 $recentUsers = [];
+$platformStats = [
+    'schools' => 0,
+    'students' => 0,
+    'staff' => 0,
+    'users' => 0,
+    'roles' => 0,
+    'database_size' => null,
+];
+$platformSchools = [];
+$platformActivity = [];
 
 try {
     $database = scms_database();
 
-    if (!$isSuperAdmin) {
+    if ($isSuperAdmin) {
+        $platformStats['schools'] = (int) $database->query(
+            "SELECT COUNT(*) FROM schools WHERE status = 'active'"
+        )->fetchColumn();
+
+        $platformStatsStatement = $database->query(
+            "SELECT
+                COUNT(DISTINCT CASE WHEN r.name = 'student' THEN u.id END) AS students,
+                COUNT(DISTINCT CASE WHEN r.name IN ('teacher', 'staff', 'registrar') THEN u.id END) AS staff,
+                COUNT(DISTINCT u.id) AS users
+             FROM users u
+             JOIN roles r ON r.id = u.role_id
+             WHERE u.status = 'active'"
+        );
+        $platformCounts = $platformStatsStatement->fetch();
+        if ($platformCounts !== false) {
+            $platformStats['students'] = (int) $platformCounts['students'];
+            $platformStats['staff'] = (int) $platformCounts['staff'];
+            $platformStats['users'] = (int) $platformCounts['users'];
+        }
+
+        $platformStats['roles'] = (int) $database->query(
+            'SELECT COUNT(DISTINCT name) FROM roles'
+        )->fetchColumn();
+
+        $platformSchoolsStatement = $database->query(
+            "SELECT s.id, s.name, s.status,
+                    COUNT(DISTINCT CASE WHEN r.name = 'student' AND u.status = 'active' THEN u.id END) AS students,
+                    COUNT(DISTINCT CASE WHEN r.name IN ('teacher', 'staff', 'registrar') AND u.status = 'active' THEN u.id END) AS staff
+             FROM schools s
+             LEFT JOIN users u ON u.school_id = s.id
+             LEFT JOIN roles r ON r.id = u.role_id
+             WHERE s.status != 'archived'
+             GROUP BY s.id, s.name, s.status
+             ORDER BY s.name
+             LIMIT 6"
+        );
+        $platformSchools = $platformSchoolsStatement->fetchAll();
+
+        $activityStatement = $database->query(
+            'SELECT a.action, a.entity_type, a.created_at, s.name AS school_name,
+                    u.first_name, u.last_name
+             FROM audit_logs a
+             LEFT JOIN schools s ON s.id = a.school_id
+             LEFT JOIN users u ON u.id = a.user_id
+             ORDER BY a.created_at DESC, a.id DESC
+             LIMIT 5'
+        );
+        $platformActivity = $activityStatement->fetchAll();
+
+        $databaseSize = $database->query(
+            'SELECT COALESCE(SUM(data_length + index_length), 0)
+             FROM information_schema.tables
+             WHERE table_schema = DATABASE()'
+        )->fetchColumn();
+        $platformStats['database_size'] = (int) $databaseSize;
+    } else {
         $schoolStatement = $database->prepare('SELECT name FROM schools WHERE id = :school_id LIMIT 1');
         $schoolStatement->execute(['school_id' => scms_current_tenant()]);
         $school = $schoolStatement->fetch();
@@ -311,4 +377,3 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
   </script>
 </body>
 </html>
-
