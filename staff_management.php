@@ -12,19 +12,26 @@ if (!scms_has_permission('admin.users') && $user['role'] !== 'super_admin') {
 }
 
 $database = scms_database();
-$schools = $database->query('SELECT id, name, slug FROM schools ORDER BY name')->fetchAll();
+$isSuperAdmin = $user['role'] === 'super_admin';
+$tenantSchoolId = scms_current_tenant();
+if ($isSuperAdmin) {
+    $schools = $database->query('SELECT id, name, slug FROM schools ORDER BY name')->fetchAll();
+} else {
+    if ($tenantSchoolId === null) {
+        http_response_code(403);
+        exit('Your account is not assigned to a school.');
+    }
 
-$defaultSchoolId = scms_current_tenant();
-if ($defaultSchoolId === null && !empty($schools)) {
-    $defaultSchoolId = (int) $schools[0]['id'];
+    $schoolStatement = $database->prepare('SELECT id, name, slug FROM schools WHERE id = :id LIMIT 1');
+    $schoolStatement->execute(['id' => $tenantSchoolId]);
+    $schools = $schoolStatement->fetchAll();
 }
 
-$selectedSchoolId = $defaultSchoolId;
-if (isset($_GET['school_id'])) {
-    $parsedSchoolId = filter_var($_GET['school_id'], FILTER_VALIDATE_INT);
-    if ($parsedSchoolId !== false && $parsedSchoolId > 0) {
-        $selectedSchoolId = (int) $parsedSchoolId;
-    }
+$schoolIds = array_map(static fn (array $school): int => (int) $school['id'], $schools);
+$selectedSchoolId = $isSuperAdmin ? ($schoolIds[0] ?? 0) : (int) ($tenantSchoolId ?? 0);
+$requestedSchoolId = filter_var($_GET['school_id'] ?? null, FILTER_VALIDATE_INT);
+if ($requestedSchoolId !== false && $requestedSchoolId !== null && in_array((int) $requestedSchoolId, $schoolIds, true)) {
+    $selectedSchoolId = (int) $requestedSchoolId;
 }
 
 $searchTerm = trim((string) ($_GET['search'] ?? ''));
@@ -45,8 +52,7 @@ $formData = [
     'staff_id' => '',
     'first_name' => '',
     'last_name' => '',
-    'image' => '',
-    'sdms_code' => '',
+    'employee_code' => '',
     'email' => '',
     'phone' => '',
     'department' => '',
@@ -89,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Your session is invalid or expired. Please refresh the page and try again.';
     } else {
         $submittedSchoolId = filter_var($_POST['school_id'] ?? $selectedSchoolId, FILTER_VALIDATE_INT);
-        if ($submittedSchoolId === false || $submittedSchoolId < 1) {
+        if ($submittedSchoolId === false || $submittedSchoolId < 1 || !in_array((int) $submittedSchoolId, $schoolIds, true)) {
             $error = 'The selected school is invalid.';
         } else {
             $selectedSchoolId = (int) $submittedSchoolId;
@@ -98,8 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'staff_id' => is_string($_POST['staff_id'] ?? null) ? trim($_POST['staff_id']) : '',
                 'first_name' => is_string($_POST['first_name'] ?? null) ? trim($_POST['first_name']) : '',
                 'last_name' => is_string($_POST['last_name'] ?? null) ? trim($_POST['last_name']) : '',
-'image' => is_string($_POST['image'] ?? null) ? trim($_POST['image']) : '',
-                'sdms_code' => is_string($_POST['sdms_code'] ?? null) ? trim($_POST['sdms_code']) : '',
+                'employee_code' => is_string($_POST['employee_code'] ?? null) ? trim($_POST['employee_code']) : '',
                 'email' => is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '',
                 'phone' => is_string($_POST['phone'] ?? null) ? trim($_POST['phone']) : '',
                 'department' => is_string($_POST['department'] ?? null) ? trim($_POST['department']) : '',
@@ -134,8 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             'staff_id' => '',
                             'first_name' => '',
                             'last_name' => '',
-                            'image' => '',
-    'sdms_code' => '',
+                            'employee_code' => '',
                             'email' => '',
                             'phone' => '',
                             'department' => '',
@@ -157,7 +161,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = 'Please enter a valid first name.';
                 } elseif ($formData['last_name'] === '' || mb_strlen($formData['last_name']) > 80) {
                     $error = 'Please enter a valid last name.';
-} elseif ($formData['sdms_code'] !== '' && mb_strlen($formData['sdms_code']) > 50) {
+                } elseif ($formData['employee_code'] === '' || mb_strlen($formData['employee_code']) > 50) {
                     $error = 'Please enter a valid employee code.';
                 } elseif ($formData['department'] === '' || mb_strlen($formData['department']) > 100) {
                     $error = 'Please enter a valid department name.';
@@ -180,7 +184,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 if ($error === '') {
-                    $sdmsCodeValue = $formData['sdms_code'] !== '' ? strtoupper($formData['sdms_code']) : null;
+                    $employeeCodeValue = strtoupper($formData['employee_code']);
                     $emailValue = $formData['email'] !== '' ? strtolower($formData['email']) : null;
                     $phoneValue = $formData['phone'] !== '' ? $formData['phone'] : null;
                     $hireDateValue = $formData['hire_date'] !== '' ? $formData['hire_date'] : null;
@@ -195,8 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                  SET school_id = :school_id,
                                      first_name = :first_name,
                                      last_name = :last_name,
-                                     image = :image,
-                                    sdms_code = :sdms_code,
+                                     employee_code = :employee_code,
                                      email = :email,
                                      phone = :phone,
                                      department = :department,
@@ -214,8 +217,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'school_id' => $selectedSchoolId,
                                 'first_name' => $formData['first_name'],
                                 'last_name' => $formData['last_name'],
-                                'image' => $formData['image'],
-                                'sdms_code' => $formData['sdms_code'] !== '' ? strtoupper($formData['sdms_code']) : null,
+                                'employee_code' => $employeeCodeValue,
                                 'email' => $emailValue,
                                 'phone' => $phoneValue,
                                 'department' => $formData['department'],
@@ -237,10 +239,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         } else {
                             $insert = $database->prepare(
                                 'INSERT INTO staff_members (
-                                    school_id, first_name, last_name, image, sdms_code, email, phone,
+                                    school_id, first_name, last_name, employee_code, email, phone,
                                     department, role, employment_type, gender, status, hire_date, salary, address
                                 ) VALUES (
-                                    :school_id, :first_name, :last_name, :image, :sdms_code, :email, :phone,
+                                    :school_id, :first_name, :last_name, :employee_code, :email, :phone,
                                     :department, :role, :employment_type, :gender, :status, :hire_date, :salary, :address
                                 )'
                             );
@@ -248,8 +250,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'school_id' => $selectedSchoolId,
                                 'first_name' => $formData['first_name'],
                                 'last_name' => $formData['last_name'],
-                                'image' => $formData['image'],
-                                'sdms_code' => $formData['sdms_code'] !== '' ? strtoupper($formData['sdms_code']) : null,
+                                'employee_code' => $employeeCodeValue,
                                 'email' => $emailValue,
                                 'phone' => $phoneValue,
                                 'department' => $formData['department'],
@@ -290,7 +291,7 @@ if ($searchTerm !== '') {
     $staffQuery .= ' AND (
         s.first_name LIKE :search OR
         s.last_name LIKE :search OR
-        s.sdms_code LIKE :search OR
+        s.employee_code LIKE :search OR
         s.department LIKE :search OR
         s.email LIKE :search OR
         s.phone LIKE :search
@@ -467,6 +468,7 @@ foreach ($schools as $school) {
 
         .content {
             flex: 1;
+            min-width: 0;
             padding: 22px 26px 32px;
         }
 
@@ -724,13 +726,15 @@ foreach ($schools as $school) {
             display: flex;
             align-items: center;
             gap: 12px;
+            flex-wrap: wrap;
             padding: 12px 18px;
             background: var(--card-alt);
             border-bottom: 1px solid var(--line);
         }
 
         .filter-select {
-            min-width: 180px;
+            min-width: min(180px, 100%);
+            flex: 1 1 180px;
             height: 36px;
             border: 1px solid var(--line);
             border-radius: 8px;
@@ -775,6 +779,7 @@ foreach ($schools as $school) {
 
         .table-wrap {
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
         }
 
         table {
@@ -962,13 +967,39 @@ foreach ($schools as $school) {
 
             .sidebar {
                 width: 100%;
+                padding: 12px;
+            }
+
+            .nav {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px;
+            }
+
+            .nav-item {
+                min-width: 0;
+                padding: 0 10px;
             }
 
             .content {
-                padding: 16px 14px 28px;
+                padding: 16px clamp(12px, 3vw, 20px) 28px;
             }
 
             .topbar {
+                flex-wrap: wrap;
+            }
+
+            .search-box {
+                flex: 1 1 100%;
+                min-width: 0;
+            }
+
+            .topbar-actions {
+                margin-left: auto;
+            }
+
+            .page-header {
+                align-items: flex-start;
                 flex-wrap: wrap;
             }
 
@@ -976,8 +1007,47 @@ foreach ($schools as $school) {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
+            .content-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
             .form-grid {
                 grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 440px) {
+            .summary-grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 10px;
+            }
+
+            .summary-card {
+                padding: 14px;
+            }
+
+            .page-header .cta {
+                width: 100%;
+            }
+
+            .filters {
+                padding: 10px 12px;
+            }
+
+            .filter-select,
+            .filters .ghost-button {
+                flex: 1 1 100%;
+                width: 100%;
+            }
+
+            .card-header {
+                align-items: flex-start;
+                flex-wrap: wrap;
+                padding: 14px 12px 10px;
+            }
+
+            .user-pill > div {
+                display: none;
             }
         }
     </style>
@@ -1032,7 +1102,7 @@ foreach ($schools as $school) {
                     </div>
                     <h1>Staff Management</h1>
                 </div>
-                <a class="cta" href="#staff-form">+ Add staff</a>
+                <a class="cta" href="add_staff.php?school_id=<?= (int) $selectedSchoolId ?>">+ Add staff</a>
             </div>
 
             <div class="summary-grid">
@@ -1100,10 +1170,11 @@ foreach ($schools as $school) {
                         <table id="staffTable" class="table table-hover staff-table" aria-label="Staff records table">
                             <thead>
                                 <tr>
+                                    <th>Image</th>
                                     <th>Name</th>
+                                    <th>SDMS Code</th>
                                     <th>Role</th>
                                     <th>Department</th>
-                                    <th>Employee code</th>
                                     <th>Contact</th>
                                     <th>Status</th>
                                     <th>Actions</th>
@@ -1120,14 +1191,18 @@ foreach ($schools as $school) {
                                     <?php foreach ($staffRows as $staffMember): ?>
                                         <tr>
                                             <td class="name-cell">
+                                                <?php if (!empty($staffMember['image'])): ?>
+                                                    <img src="<?= scms_escape($staffMember['image']) ?>" alt="Staff photo" style="width:40px;height:40px;border-radius:50%;object-fit:cover;margin-right:8px;vertical-align:middle;">
+                                                <?php else: ?>
+                                                    <span style="display:inline-block;width:40px;height:40px;border-radius:50%;background:#e2e8f0;text-align:center;line-height:40px;color:#64748b;margin-right:8px;vertical-align:middle;"><i class="fas fa-user"></i></span>
+                                                <?php endif; ?>
                                                 <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?><br>
                                                 <small style="color: var(--muted); font-weight:600;"><?= scms_escape($staffMember['email'] ?? '-') ?></small>
                                             </td>
+                                            <td><?= scms_escape($staffMember['sdms_code'] ?? '-') ?></td>
                                             <td><span class="role-text"><?= scms_escape(ucfirst(str_replace('_', ' ', $staffMember['role']))) ?></span></td>
                                             <td><?= scms_escape($staffMember['department']) ?></td>
-                                            <td><?= scms_escape($staffMember['sdms_code'] ?? '') ?></td>
                                             <td>
-                                                <?= scms_escape($staffMember['phone'] ?? '-') ?><br>
                                                 <small style="color: var(--muted);"><?= scms_escape($staffMember['email'] ?? 'No email') ?></small>
                                             </td>
                                             <td>
