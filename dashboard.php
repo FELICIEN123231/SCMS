@@ -251,8 +251,8 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
           <article class="platform-kpi kpi-blue"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 2 7v2h20V7L12 2ZM4 11v8H2v2h20v-2h-2v-8h-4v8h-2v-8h-4v8H8v-8H4Zm4-5v2h8V6h-8Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Schools</span><strong class="platform-kpi-value"><?= number_format($platformStats['schools']) ?></strong><small class="platform-kpi-note is-unavailable">Active schools</small></span></article>
           <article class="platform-kpi kpi-green"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM3 21v-1a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H3Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Students</span><strong class="platform-kpi-value"><?= number_format($platformStats['students']) ?></strong><small class="platform-kpi-note is-unavailable">Student accounts</small></span></article>
           <article class="platform-kpi kpi-purple"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17.7a4 4 0 0 1 0 7.4 5.8 5.8 0 0 1 4 5.5v.8h-2v-.8a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Staff</span><strong class="platform-kpi-value"><?= number_format($platformStats['staff']) ?></strong><small class="platform-kpi-note is-unavailable">Staff accounts</small></span></article>
-          <article class="platform-kpi kpi-teal"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Cards Issued</span><strong class="platform-kpi-value">—</strong><small class="platform-kpi-note is-unavailable">Card module not available</small></span></article>
-          <article class="platform-kpi kpi-orange"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Pending Cards</span><strong class="platform-kpi-value">—</strong><small class="platform-kpi-note is-unavailable">Card module not available</small></span></article>
+          <article class="platform-kpi kpi-teal"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Cards Issued</span><strong class="platform-kpi-value">ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</strong><small class="platform-kpi-note is-unavailable">Card module not available</small></span></article>
+          <article class="platform-kpi kpi-orange"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Pending Cards</span><strong class="platform-kpi-value">ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</strong><small class="platform-kpi-note is-unavailable">Card module not available</small></span></article>
         </section>
 
         <div class="platform-dashboard-grid">
@@ -283,7 +283,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             </section>
 
             <section class="platform-panel" id="platform-schools">
-              <header class="platform-panel-header"><h2>Schools Overview</h2><a href="#platform-schools" class="platform-panel-link">View All Schools <span aria-hidden="true">→</span></a></header>
+              <header class="platform-panel-header"><h2>Schools Overview</h2><a href="#platform-schools" class="platform-panel-link">View All Schools <span aria-hidden="true">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</span></a></header>
               <div class="platform-school-table-wrap">
                 <table class="platform-school-table">
                   <thead><tr><th>#</th><th>School Name</th><th>Type</th><th>Students</th><th>Staff</th><th>Cards Issued</th><th>Status</th><th>Actions</th></tr></thead>
@@ -293,7 +293,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                     <?php else: ?>
                     <?php foreach ($platformSchools as $index => $platformSchool): ?>
                     <tr data-platform-search="<?= scms_escape($platformSchool['name'] . ' ' . $platformSchool['status']) ?>" data-school-id="<?= (int) $platformSchool['id'] ?>">
-                      <td class="school-number"><?= $index + 1 ?></td><td class="platform-school-name"><?= scms_escape($platformSchool['name']) ?></td><td>—</td><td><?= number_format((int) $platformSchool['students']) ?></td><td><?= number_format((int) $platformSchool['staff']) ?></td><td>—</td><td><span class="platform-school-status"><?= scms_escape(ucfirst($platformSchool['status'])) ?></span></td><td><a class="platform-school-view" href="users.php">View</a></td>
+                      <td class="school-number"><?= $index + 1 ?></td><td class="platform-school-name"><?= scms_escape($platformSchool['name']) ?></td><td>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</td><td><?= number_format((int) $platformSchool['students']) ?></td><td><?= number_format((int) $platformSchool['staff']) ?></td><td>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</td><td><span class="platform-school-status"><?= scms_escape(ucfirst($platformSchool['status'])) ?></span></td><td><a class="platform-school-view" href="users.php">View</a></td>
                     </tr>
                     <?php endforeach; ?>
                     <?php endif; ?>
@@ -313,20 +313,20 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             <section class="platform-panel">
               <header class="platform-panel-header"><h2>Card Status Overview</h2></header>
               <div class="platform-donut-body">
-                <div class="platform-donut is-empty"><span class="platform-donut-center"><strong>—</strong><span>Total Cards</span></span></div>
+                <div class="platform-donut is-empty"><span class="platform-donut-center"><strong>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</strong><span>Total Cards</span></span></div>
                 <div class="platform-donut-legend">
-                  <div><i></i><span>Active</span><small>—</small></div>
-                  <div><i class="orange"></i><span>Expired</span><small>—</small></div>
-                  <div><i class="red"></i><span>Revoked</span><small>—</small></div>
-                  <div><i class="purple"></i><span>Lost</span><small>—</small></div>
-                  <div><i class="blue"></i><span>Damaged</span><small>—</small></div>
+                  <div><i></i><span>Active</span><small>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</small></div>
+                  <div><i class="orange"></i><span>Expired</span><small>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</small></div>
+                  <div><i class="red"></i><span>Revoked</span><small>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</small></div>
+                  <div><i class="purple"></i><span>Lost</span><small>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</small></div>
+                  <div><i class="blue"></i><span>Damaged</span><small>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</small></div>
                 </div>
               </div>
               <div class="platform-empty-state"><strong>Card tracking isn't configured</strong><span>Card statuses will be summarized here when the card module is available.</span></div>
             </section>
 
             <section class="platform-panel">
-              <header class="platform-panel-header"><h2>Recent Activities <small>(System Wide)</small></h2><a href="#platform-activity" class="platform-panel-link">View All <span aria-hidden="true">→</span></a></header>
+              <header class="platform-panel-header"><h2>Recent Activities <small>(System Wide)</small></h2><a href="#platform-activity" class="platform-panel-link">View All <span aria-hidden="true">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</span></a></header>
               <div class="platform-activity-list" id="platformActivity" aria-live="polite">
                 <?php if ($platformActivity === []): ?>
                 <div class="platform-empty-state"><strong>No system activity recorded</strong><span>Activity appears here when platform actions are logged.</span></div>
@@ -344,7 +344,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                   if ($activityDetails === '') {
                       $activityDetails = $platformLog['school_name'] ?? 'Platform event';
                   } elseif (!empty($platformLog['school_name'])) {
-                      $activityDetails .= ' · ' . $platformLog['school_name'];
+                      $activityDetails .= ' Ãƒâ€šÃ‚Â· ' . $platformLog['school_name'];
                   }
                 ?>
                 <div class="platform-activity-row" data-platform-search="<?= scms_escape($activityText . ' ' . $activityDetails) ?>" data-school-id="<?= (int) ($platformLog['school_id'] ?? 0) ?>">
@@ -358,7 +358,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             </section>
 
             <section class="platform-panel">
-              <header class="platform-panel-header"><h2>School Distribution</h2><a href="#platform-schools" class="platform-panel-link">View All <span aria-hidden="true">→</span></a></header>
+              <header class="platform-panel-header"><h2>School Distribution</h2><a href="#platform-schools" class="platform-panel-link">View All <span aria-hidden="true">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</span></a></header>
               <?php if ($platformSchools === []): ?>
               <div class="platform-empty-state"><strong>No school data available</strong></div>
               <?php else: ?>
@@ -393,20 +393,20 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1m4 0h1m-6 4h1m4 0h1M9 21v-4h6v4"/></svg><span>Total Schools</span><strong><?= number_format($platformStats['schools']) ?></strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2m2-9a4 4 0 0 0 0-8m1 11a6 6 0 0 1 3 5v1"/></svg><span>Total Users</span><strong><?= number_format($platformStats['users']) ?></strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 3 7v5c0 5 4 8 9 9 5-1 9-4 9-9V7l-9-4Z"/><path d="m9 12 2 2 4-5"/></svg><span>Total Roles</span><strong><?= number_format($platformStats['roles']) ?></strong></div>
-                <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Database Size</span><strong><?= $platformStats['database_size'] > 0 ? number_format($platformStats['database_size'] / 1048576, 1) . ' MB' : '—' ?></strong></div>
+                <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Database Size</span><strong><?= $platformStats['database_size'] > 0 ? number_format($platformStats['database_size'] / 1048576, 1) . ' MB' : 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â' ?></strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h8"/></svg><span>Application Version</span><strong>1.0.0</strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Last Backup</span><strong>Not configured</strong></div>
               </div>
             </section>
 
             <section class="platform-panel">
-              <header class="platform-panel-header"><h2>Pending Requests</h2><span class="platform-panel-link">View All <span aria-hidden="true">→</span></span></header>
+              <header class="platform-panel-header"><h2>Pending Requests</h2><span class="platform-panel-link">View All <span aria-hidden="true">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</span></span></header>
               <div class="platform-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><strong>Request tracking isn't configured</strong><span>Requests will appear here when an approvals workflow is available.</span></div>
             </section>
           </div>
         </div>
 
-        <footer class="platform-footer"><span class="platform-footer-copy"><span>School ID Manager</span><span>v1.0</span><span>Super Admin Panel</span></span><span class="platform-footer-right">Secure &nbsp;•&nbsp; Reliable &nbsp;•&nbsp; For a Better Tomorrow</span></footer>
+        <footer class="platform-footer"><span class="platform-footer-copy"><span>School ID Manager</span><span>v1.0</span><span>Super Admin Panel</span></span><span class="platform-footer-right">Secure &nbsp;ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢&nbsp; Reliable &nbsp;ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢&nbsp; For a Better Tomorrow</span></footer>
       </main>
     </div>
   </div>
@@ -622,19 +622,21 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
   <?php endif; ?>
   <script>
     (function () {
-      const toggle = document.getElementById('sidebarToggle');
+      const toggles = document.querySelectorAll('#sidebarToggle');
       const sidebar = document.getElementById('sidebar');
       const search = document.getElementById('dashboardSearch');
       const recentAccounts = document.getElementById('recentAccounts');
       const platformSearch = document.getElementById('platformSearch');
       const schoolFilter = document.getElementById('schoolFilter');
 
-      if (toggle && sidebar) {
-        toggle.addEventListener('click', function () {
-          const isOpen = sidebar.classList.toggle('is-open');
-          toggle.setAttribute('aria-expanded', String(isOpen));
-        });
-      }
+      toggles.forEach(function (toggle) {
+        if (toggle && sidebar) {
+          toggle.addEventListener('click', function () {
+            const isOpen = sidebar.classList.toggle('is-open');
+            toggle.setAttribute('aria-expanded', String(isOpen));
+          });
+        }
+      });
 
       if (search && recentAccounts) {
         search.addEventListener('input', function () {
@@ -644,6 +646,13 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
           });
         });
       }
+
+      // Notification button handlers
+      document.querySelectorAll('.scms-icon-button, .platform-notification').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          alert('Notifications are not configured yet.');
+        });
+      });
 
       if (platformSearch || schoolFilter) {
         const applyPlatformFilters = function () {
