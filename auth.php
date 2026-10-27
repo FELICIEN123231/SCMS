@@ -231,9 +231,9 @@ function scms_audit_log(string $action, ?string $entityType = null, ?int $entity
     }
 }
 
-function scms_escape(string $value): string
+function scms_escape(mixed $value): string
 {
-    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 scms_start_session();
