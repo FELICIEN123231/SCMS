@@ -6,7 +6,7 @@ require_once __DIR__ . '/auth.php';
 
 $user = scms_require_auth();
 
-if (!scms_has_permission('admin.users') && $user['role'] !== 'super_admin') {
+if (!scms_has_permission('staff.view')) {
     http_response_code(403);
     exit('You do not have permission to manage staff records.');
 }
@@ -469,7 +469,9 @@ foreach ($schools as $school) {
         .content {
             flex: 1;
             min-width: 0;
+            margin-left: 240px;
             padding: 22px 26px 32px;
+            transition: margin-left 0.3s ease;
         }
 
         .topbar {
@@ -967,6 +969,9 @@ foreach ($schools as $school) {
             .content-grid {
                 grid-template-columns: 1fr;
             }
+            .content {
+                margin-left: 60px;
+            }
         }
 
         @media (max-width: 760px) {
@@ -1062,29 +1067,13 @@ foreach ($schools as $school) {
     </style>
 </head>
 <body>
+    <?php include __DIR__ . '/sidebar.php'; ?>
     <div class="page-shell">
-        <aside class="sidebar">
-            <a href="dashboard.php" class="brand">
-                <span class="brand-mark" aria-hidden="true">SC</span>
-                <span class="brand-copy">
-                    <strong>SCMS</strong>
-                    <small>School system</small>
-                </span>
-            </a>
-
-            <nav class="nav" aria-label="Main navigation">
-                <a class="nav-item" href="dashboard.php"><span class="icon">âŒ‚</span>Dashboard</a>
-                <a class="nav-item" href="school%20management.php"><span class="icon">ðŸ«</span>Schools</a>
-                <a class="nav-item active" href="staff_management.php"><span class="icon">ðŸ‘¥</span>Staff</a>
-                <a class="nav-item" href="users.php"><span class="icon">ðŸ§‘â€ðŸ’¼</span>Users</a>
-            </nav>
-            <div class="sidebar-spacer"></div>
-        </aside>
 
         <main class="content">
             <header class="topbar">
                 <label class="search-box" aria-label="Search staff">
-                    <span aria-hidden="true">âŒ•</span>
+                    <span aria-hidden="true">Ã¢Å’â€¢</span>
                     <input type="search" form="staff-search-form" name="search" value="<?= scms_escape($searchTerm) ?>" placeholder="Search by staff name, code, department..." />
                 </label>
 
@@ -1118,7 +1107,7 @@ foreach ($schools as $school) {
                 <div class="summary-card">
                     <div class="summary-label">
                         <span>Total staff</span>
-                        <span class="summary-badge">ðŸ‘¥</span>
+                        <span class="summary-badge">Ã°Å¸â€˜Â¥</span>
                     </div>
                     <div class="summary-value"><?= (int) $summaryCounts['total'] ?></div>
                     <div class="summary-footer">All registered employees</div>
@@ -1126,7 +1115,7 @@ foreach ($schools as $school) {
                 <div class="summary-card">
                     <div class="summary-label">
                         <span>Active</span>
-                        <span class="summary-badge">âœ…</span>
+                        <span class="summary-badge">Ã¢Å“â€¦</span>
                     </div>
                     <div class="summary-value"><?= (int) $summaryCounts['active'] ?></div>
                     <div class="summary-footer">Currently active staff</div>
@@ -1134,7 +1123,7 @@ foreach ($schools as $school) {
                 <div class="summary-card">
                     <div class="summary-label">
                         <span>Teachers</span>
-                        <span class="summary-badge">ðŸŽ“</span>
+                        <span class="summary-badge">Ã°Å¸Å½â€œ</span>
                     </div>
                     <div class="summary-value"><?= (int) $summaryCounts['teachers'] ?></div>
                     <div class="summary-footer">Classroom teaching staff</div>
@@ -1142,7 +1131,7 @@ foreach ($schools as $school) {
                 <div class="summary-card">
                     <div class="summary-label">
                         <span>Head teachers</span>
-                        <span class="summary-badge">ðŸ†</span>
+                        <span class="summary-badge">Ã°Å¸Ââ€ </span>
                     </div>
                     <div class="summary-value"><?= (int) $summaryCounts['headteachers'] ?></div>
                     <div class="summary-footer">Leadership and oversight</div>
@@ -1158,7 +1147,7 @@ foreach ($schools as $school) {
             <div class="content-grid">
                 <section class="table-card">
                     <div class="card-header">
-                        <div class="card-title"><span class="icon">ðŸ“‹</span>Staff directory</div>
+                        <div class="card-title"><span class="icon">Ã°Å¸â€œâ€¹</span>Staff directory</div>
                         <span style="font-size:12px;color:var(--muted);font-weight:600;"><?= scms_escape($schoolName) ?></span>
                     </div>
 
@@ -1179,9 +1168,8 @@ foreach ($schools as $school) {
                         <table id="staffTable" class="table table-hover staff-table" aria-label="Staff records table">
                             <thead>
                                 <tr>
-                                    <th>Image</th>
                                     <th>Name</th>
-                                    <th>SDMS Code</th>
+                                    <th>Employee code</th>
                                     <th>Role</th>
                                     <th>Department</th>
                                     <th>Contact</th>
@@ -1190,25 +1178,18 @@ foreach ($schools as $school) {
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php if (empty($staffRows)): ?>
-                                    <tr>
-                                        <td colspan="7" style="text-align:center; color: var(--muted); font-weight:600; padding:28px 16px;">
-                                            No staff members found for this school.
-                                        </td>
-                                    </tr>
-                                <?php else: ?>
-                                    <?php foreach ($staffRows as $staffMember): ?>
+                                <?php foreach ($staffRows as $staffMember): ?>
                                         <tr>
                                             <td class="name-cell">
-                                                <?php if (!empty($staffMember['image'])): ?>
-                                                    <img src="<?= scms_escape($staffMember['image']) ?>" alt="Staff photo" style="width:40px;height:40px;border-radius:50%;object-fit:cover;margin-right:8px;vertical-align:middle;">
-                                                <?php else: ?>
-                                                    <span style="display:inline-block;width:40px;height:40px;border-radius:50%;background:#e2e8f0;text-align:center;line-height:40px;color:#64748b;margin-right:8px;vertical-align:middle;"><i class="fas fa-user"></i></span>
-                                                <?php endif; ?>
-                                                <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?><br>
-                                                <small style="color: var(--muted); font-weight:600;"><?= scms_escape($staffMember['email'] ?? '-') ?></small>
+                                                <span style="display:flex;align-items:center;gap:10px;">
+                                                    <img src="<?= scms_escape($staffMember['profile_image_path']) ?>" alt="" onerror="this.onerror=null;this.src='assets/images/staff-placeholder.svg';" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;">
+                                                    <span>
+                                                        <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?><br>
+                                                        <small style="color: var(--muted); font-weight:600;"><?= scms_escape($staffMember['email'] ?? '-') ?></small>
+                                                    </span>
+                                                </span>
                                             </td>
-                                            <td><?= scms_escape($staffMember['sdms_code'] ?? '-') ?></td>
+                                            <td><?= scms_escape($staffMember['employee_code']) ?></td>
                                             <td><span class="role-text"><?= scms_escape(ucfirst(str_replace('_', ' ', $staffMember['role']))) ?></span></td>
                                             <td><?= scms_escape($staffMember['department']) ?></td>
                                             <td>
@@ -1230,8 +1211,7 @@ foreach ($schools as $school) {
                                                 </div>
                                             </td>
                                         </tr>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
