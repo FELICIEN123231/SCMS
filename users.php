@@ -11,7 +11,7 @@ try {
     exit('User management is temporarily unavailable.');
 }
 
-if (!scms_has_permission('admin.users')) {
+if (!scms_has_permission('admin.users') || $currentUser['role'] !== 'super_admin') {
     http_response_code(403);
     exit('You do not have permission to manage user accounts.');
 }
