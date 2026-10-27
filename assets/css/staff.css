@@ -1,0 +1,51 @@
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --success: #16a34a;
+  --warning: #f59e0b;
+  --danger: #dc2626;
+  --bg: #f8fafc;
+  --card-bg: #ffffff;
+  --text: #1e293b;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.04);
+}
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+.staff-layout { display: flex; min-height: 100vh; }
+.staff-sidebar { width: 240px; background: #1e293b; color: #fff; padding: 1.5rem 0; position: fixed; top: 0; left: 0; bottom: 0; }
+.staff-sidebar a { display: flex; align-items: center; gap: 10px; padding: 10px 20px; color: #cbd5e1; text-decoration: none; transition: all .2s; }
+.staff-sidebar a:hover, .staff-sidebar a.active { background: rgba(255,255,255,.08); color: #fff; }
+.staff-sidebar a.active { border-left: 3px solid var(--primary); }
+.staff-main { margin-left: 240px; flex: 1; padding: 2rem; }
+.staff-topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+.staff-topbar h1 { font-size: 1.5rem; font-weight: 700; margin: 0; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.kpi-card { background: var(--card-bg); border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow); }
+.kpi-card span { color: var(--text-muted); font-size: .875rem; }
+.kpi-card strong { display: block; font-size: 1.75rem; font-weight: 700; margin-top: .25rem; }
+
+.card { background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.5rem; }
+
+.toast-notification {
+  position: fixed; bottom: 20px; right: 20px;
+  padding: 12px 20px; border-radius: 8px;
+  color: white; display: flex; align-items: center; gap: 8px;
+  animation: slideIn 0.3s ease; z-index: 9999;
+}
+.toast-success { background: var(--success); }
+.toast-error { background: var(--danger); }
+@keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+@media (max-width: 768px) {
+  .staff-sidebar { width: 60px; }
+  .staff-sidebar a span { display: none; }
+  .staff-main { margin-left: 60px; }
+  .staff-table thead { display: none; }
+  .staff-table tr { display: block; margin-bottom: 1rem; border: 1px solid var(--border); border-radius: var(--radius); }
+  .staff-table td { display: flex; justify-content: space-between; padding: 8px 12px; }
+  .staff-table td::before { content: attr(data-label); font-weight: 600; color: var(--text-muted); }
+}
