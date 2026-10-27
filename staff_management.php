@@ -13,6 +13,8 @@ if (!scms_has_permission('staff.view')) {
 
 $database = scms_database();
 $isSuperAdmin = $user['role'] === 'super_admin';
+$canImportStaff = $isSuperAdmin || scms_has_permission('staff.create');
+$canBulkUpdateStaff = $isSuperAdmin || scms_has_permission('staff.edit');
 $tenantSchoolId = scms_current_tenant();
 if ($isSuperAdmin) {
     $schools = $database->query('SELECT id, name, slug FROM schools ORDER BY name')->fetchAll();
@@ -52,7 +54,7 @@ $formData = [
     'staff_id' => '',
     'first_name' => '',
     'last_name' => '',
-    'employee_code' => '',
+    'sdms_code' => '',
     'email' => '',
     'phone' => '',
     'department' => '',
@@ -104,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'staff_id' => is_string($_POST['staff_id'] ?? null) ? trim($_POST['staff_id']) : '',
                 'first_name' => is_string($_POST['first_name'] ?? null) ? trim($_POST['first_name']) : '',
                 'last_name' => is_string($_POST['last_name'] ?? null) ? trim($_POST['last_name']) : '',
-                'employee_code' => is_string($_POST['employee_code'] ?? null) ? trim($_POST['employee_code']) : '',
+                'sdms_code' => is_string($_POST['sdms_code'] ?? null) ? trim($_POST['sdms_code']) : '',
                 'email' => is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '',
                 'phone' => is_string($_POST['phone'] ?? null) ? trim($_POST['phone']) : '',
                 'department' => is_string($_POST['department'] ?? null) ? trim($_POST['department']) : '',
@@ -139,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             'staff_id' => '',
                             'first_name' => '',
                             'last_name' => '',
-                            'employee_code' => '',
+                            'sdms_code' => '',
                             'email' => '',
                             'phone' => '',
                             'department' => '',
@@ -161,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = 'Please enter a valid first name.';
                 } elseif ($formData['last_name'] === '' || mb_strlen($formData['last_name']) > 80) {
                     $error = 'Please enter a valid last name.';
-                } elseif ($formData['employee_code'] === '' || mb_strlen($formData['employee_code']) > 50) {
+                } elseif ($formData['sdms_code'] === '' || mb_strlen($formData['sdms_code']) > 50) {
                     $error = 'Please enter a valid employee code.';
                 } elseif ($formData['department'] === '' || mb_strlen($formData['department']) > 100) {
                     $error = 'Please enter a valid department name.';
@@ -184,7 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 if ($error === '') {
-                    $employeeCodeValue = strtoupper($formData['employee_code']);
+                    $employeeCodeValue = strtoupper($formData['sdms_code']);
                     $emailValue = $formData['email'] !== '' ? strtolower($formData['email']) : null;
                     $phoneValue = $formData['phone'] !== '' ? $formData['phone'] : null;
                     $hireDateValue = $formData['hire_date'] !== '' ? $formData['hire_date'] : null;
@@ -199,7 +201,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                  SET school_id = :school_id,
                                      first_name = :first_name,
                                      last_name = :last_name,
-                                     employee_code = :employee_code,
+                                     sdms_code = :sdms_code,
                                      email = :email,
                                      phone = :phone,
                                      department = :department,
@@ -217,7 +219,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'school_id' => $selectedSchoolId,
                                 'first_name' => $formData['first_name'],
                                 'last_name' => $formData['last_name'],
-                                'employee_code' => $employeeCodeValue,
+                                'sdms_code' => $employeeCodeValue,
                                 'email' => $emailValue,
                                 'phone' => $phoneValue,
                                 'department' => $formData['department'],
@@ -239,10 +241,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         } else {
                             $insert = $database->prepare(
                                 'INSERT INTO staff_members (
-                                    school_id, first_name, last_name, employee_code, email, phone,
+                                    school_id, first_name, last_name, sdms_code, email, phone,
                                     department, role, employment_type, gender, status, hire_date, salary, address
                                 ) VALUES (
-                                    :school_id, :first_name, :last_name, :employee_code, :email, :phone,
+                                    :school_id, :first_name, :last_name, :sdms_code, :email, :phone,
                                     :department, :role, :employment_type, :gender, :status, :hire_date, :salary, :address
                                 )'
                             );
@@ -250,7 +252,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'school_id' => $selectedSchoolId,
                                 'first_name' => $formData['first_name'],
                                 'last_name' => $formData['last_name'],
-                                'employee_code' => $employeeCodeValue,
+                                'sdms_code' => $employeeCodeValue,
                                 'email' => $emailValue,
                                 'phone' => $phoneValue,
                                 'department' => $formData['department'],
@@ -291,7 +293,7 @@ if ($searchTerm !== '') {
     $staffQuery .= ' AND (
         s.first_name LIKE :search OR
         s.last_name LIKE :search OR
-        s.employee_code LIKE :search OR
+        s.sdms_code LIKE :search OR
         s.department LIKE :search OR
         s.email LIKE :search OR
         s.phone LIKE :search
@@ -307,22 +309,27 @@ $staffRows = $staffStatement->fetchAll();
 $summaryCounts = [
     'total' => 0,
     'active' => 0,
-    'teachers' => 0,
-    'headteachers' => 0,
+    'on_leave' => 0,
+    'suspended' => 0,
 ];
+$departmentCounts = [];
+$roleCounts = [];
+$recentStaffRows = $staffRows;
 
 foreach ($staffRows as $staffMember) {
     $summaryCounts['total']++;
-    if ($staffMember['status'] === 'active') {
-        $summaryCounts['active']++;
+    $status = (string) $staffMember['status'];
+    if (array_key_exists($status, $summaryCounts)) {
+        $summaryCounts[$status]++;
     }
-    if ($staffMember['role'] === 'teacher') {
-        $summaryCounts['teachers']++;
-    }
-    if ($staffMember['role'] === 'head_teacher') {
-        $summaryCounts['headteachers']++;
-    }
+    $department = (string) $staffMember['department'];
+    $departmentCounts[$department] = ($departmentCounts[$department] ?? 0) + 1;
+    $role = (string) $staffMember['role'];
+    $roleCounts[$role] = ($roleCounts[$role] ?? 0) + 1;
 }
+arsort($departmentCounts);
+usort($recentStaffRows, static fn (array $first, array $second): int => strcmp((string) $second['created_at'], (string) $first['created_at']));
+$recentStaffRows = array_slice($recentStaffRows, 0, 4);
 
 $schoolName = 'School';
 foreach ($schools as $school) {
@@ -339,752 +346,35 @@ foreach ($schools as $school) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Staff Management</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="assets/css/staff.css">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg: #f5f8ff;
-            --card: #ffffff;
-            --card-alt: #f7faff;
-            --line: #dde8f5;
-            --primary: #1d6df2;
-            --primary-dark: #114fb3;
-            --primary-soft: rgba(29, 109, 242, 0.1);
-            --text: #112b4f;
-            --muted: #657ea8;
-            --success: #1c9d63;
-            --success-bg: #eafaf2;
-            --warning: #d58b17;
-            --warning-bg: #fff8e8;
-            --danger: #d84f65;
-            --danger-bg: #fff1f3;
-            --shadow: 0 18px 38px rgba(17, 43, 79, 0.08);
-        }
-
-        * { box-sizing: border-box; }
-
-        html, body {
-            margin: 0;
-            min-height: 100%;
-            font-family: "Inter", "Segoe UI", Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-        }
-
-        body {
-            min-height: 100vh;
-        }
-
-        a, button, input, select, textarea {
-            font: inherit;
-        }
-
-        .page-shell {
-            display: flex;
-            min-height: 100vh;
-        }
-
-        .sidebar {
-            width: 240px;
-            background: linear-gradient(180deg, #0b2f57 0%, #0d243d 100%);
-            color: #edf4ff;
-            padding: 16px 12px 18px;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 8px 12px 18px;
-            text-decoration: none;
-            color: #fff;
-        }
-
-        .brand-mark {
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
-            display: grid;
-            place-items: center;
-            background: rgba(255, 255, 255, 0.08);
-            font-weight: 800;
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
-        }
-
-        .brand-copy {
-            display: flex;
-            flex-direction: column;
-            line-height: 1.1;
-        }
-
-        .brand-copy strong {
-            font-size: 14px;
-            letter-spacing: -0.02em;
-        }
-
-        .brand-copy small {
-            color: rgba(236, 244, 255, 0.72);
-            font-size: 10px;
-        }
-
-        .nav {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            margin-top: 6px;
-        }
-
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-height: 42px;
-            padding: 0 12px;
-            border-radius: 10px;
-            background: transparent;
-            color: rgba(236, 244, 255, 0.9);
-            text-decoration: none;
-            font-size: 12px;
-            font-weight: 500;
-        }
-
-        .nav-item.active {
-            background: linear-gradient(90deg, rgba(29,109,242,0.95), rgba(17,92,194,0.9));
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
-        }
-
-        .nav-item .icon { width: 18px; text-align: center; }
-
-        .sidebar-spacer {
-            flex: 1;
-        }
-
-        .content {
-            flex: 1;
-            min-width: 0;
-            margin-left: 240px;
-            padding: 22px 26px 32px;
-            transition: margin-left 0.3s ease;
-        }
-
-        .topbar {
-            display: flex;
-            align-items: center;
-            gap: 18px;
-            margin-bottom: 18px;
-        }
-
-        .search-box {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex: 1;
-            height: 42px;
-            background: rgba(255,255,255,0.7);
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            padding: 0 14px;
-            color: var(--muted);
-        }
-
-        .search-box input {
-            flex: 1;
-            border: 0;
-            outline: none;
-            background: transparent;
-            color: var(--text);
-            font-size: 13px;
-        }
-
-        .topbar-actions {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .notification {
-            position: relative;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.8);
-            border: 1px solid var(--line);
-            display: grid;
-            place-items: center;
-            color: var(--text);
-        }
-
-        .notification::after {
-            content: "";
-            position: absolute;
-            top: 7px;
-            right: 8px;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--danger);
-            border: 2px solid #fff;
-        }
-
-        .user-pill {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 6px 10px 6px 6px;
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            background: rgba(255,255,255,0.8);
-        }
-
-        .avatar {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            background: linear-gradient(135deg, #1f7cf3, #0e4ca9);
-            color: #fff;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .user-pill strong {
-            font-size: 12px;
-            display: block;
-        }
-
-        .user-pill small {
-            color: var(--muted);
-            font-size: 10px;
-            display: block;
-        }
-
-        .page-header {
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-
-        .breadcrumb {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: var(--muted);
-            font-size: 12px;
-            margin-bottom: 8px;
-        }
-
-        .breadcrumb .current {
-            color: var(--text);
-            font-weight: 600;
-        }
-
-        .page-header h1 {
-            margin: 0;
-            font-size: clamp(28px, 2vw, 38px);
-            letter-spacing: -0.05em;
-        }
-
-        .page-header .cta {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 42px;
-            padding: 0 18px;
-            border: 0;
-            border-radius: 10px;
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: #fff;
-            font-weight: 700;
-            text-decoration: none;
-            box-shadow: 0 14px 24px rgba(24, 97, 214, 0.18);
-        }
-
-        .summary-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 16px;
-            margin-bottom: 18px;
-        }
-
-        .summary-card {
-            background: var(--card);
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            box-shadow: var(--shadow);
-            padding: 18px 18px 16px;
-        }
-
-        .summary-label {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            color: var(--muted);
-            font-size: 12px;
-            font-weight: 600;
-            margin-bottom: 14px;
-        }
-
-        .summary-badge {
-            width: 30px;
-            height: 30px;
-            border-radius: 10px;
-            display: grid;
-            place-items: center;
-            background: var(--primary-soft);
-            color: var(--primary);
-            font-size: 16px;
-        }
-
-        .summary-value {
-            font-size: clamp(22px, 2vw, 30px);
-            font-weight: 800;
-            letter-spacing: -0.05em;
-        }
-
-        .summary-footer {
-            margin-top: 8px;
-            color: var(--muted);
-            font-size: 11px;
-            font-weight: 600;
-        }
-
-        .notice {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-height: 48px;
-            padding: 12px 14px;
-            border-radius: 10px;
-            margin-bottom: 18px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .notice.success {
-            background: var(--success-bg);
-            color: var(--success);
-            border: 1px solid rgba(28,157,99,0.22);
-        }
-
-        .notice.error {
-            background: var(--danger-bg);
-            color: var(--danger);
-            border: 1px solid rgba(216,79,101,0.18);
-        }
-
-        .content-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr);
-            gap: 18px;
-        }
-
-        .table-card, .form-card {
-            background: var(--card);
-            border: 1px solid var(--line);
-            border-radius: 16px;
-            box-shadow: var(--shadow);
-            overflow: hidden;
-            flex: 1 1 auto;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .table-card .table-wrap {
-            flex: 1 1 auto;
-            overflow: auto;
-        }
-
-        .card-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 18px 18px 12px;
-            border-bottom: 1px solid var(--line);
-        }
-
-        .card-title {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 14px;
-            font-weight: 700;
-        }
-
-        .card-title .icon {
-            width: 26px;
-            height: 26px;
-            border-radius: 8px;
-            display: grid;
-            place-items: center;
-            background: var(--primary-soft);
-            color: var(--primary);
-        }
-
-        .filters {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-            padding: 12px 18px;
-            background: var(--card-alt);
-            border-bottom: 1px solid var(--line);
-        }
-
-        .filter-select {
-            min-width: min(180px, 100%);
-            flex: 1 1 180px;
-            height: 36px;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            padding: 0 10px;
-            background: #fff;
-            color: var(--text);
-        }
-
-        .button,
-        .ghost-button,
-        .danger-button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 36px;
-            padding: 0 14px;
-            border-radius: 9px;
-            border: 1px solid transparent;
-            text-decoration: none;
-            font-weight: 700;
-            font-size: 12px;
-            cursor: pointer;
-        }
-
-        .button {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: #fff;
-            box-shadow: 0 12px 20px rgba(29,109,242,0.16);
-        }
-
-        .ghost-button {
-            background: #fff;
-            border-color: var(--line);
-            color: var(--text);
-        }
-
-        .danger-button {
-            background: #fff;
-            border-color: rgba(216,79,101,0.25);
-            color: var(--danger);
-        }
-
-        .table-wrap {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 760px;
-        }
-
-        th, td {
-            padding: 13px 16px;
-            border-bottom: 1px solid var(--line);
-            text-align: left;
-            vertical-align: middle;
-            font-size: 12px;
-        }
-
-        th {
-            background: #f8fbff;
-            color: var(--muted);
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-
-        td {
-            color: var(--text);
-        }
-
-        .name-cell {
-            font-weight: 700;
-        }
-
-        .pill {
-            display: inline-flex;
-            align-items: center;
-            min-height: 24px;
-            padding: 0 8px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            border: 1px solid transparent;
-        }
-
-        .pill.active {
-            background: var(--success-bg);
-            color: var(--success);
-            border-color: rgba(28,157,99,0.18);
-        }
-
-        .pill.on_leave {
-            background: var(--warning-bg);
-            color: var(--warning);
-            border-color: rgba(213,139,23,0.20);
-        }
-
-        .pill.suspended {
-            background: var(--danger-bg);
-            color: var(--danger);
-            border-color: rgba(216,79,101,0.18);
-        }
-
-        .pill.inactive {
-            background: #eef3fb;
-            color: #4d6588;
-            border-color: rgba(102,128,173,0.18);
-        }
-
-        .role-text {
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        .row-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .row-actions a {
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 10px;
-            min-height: 30px;
-            border-radius: 7px;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .row-actions a.edit {
-            background: var(--primary-soft);
-            color: var(--primary);
-        }
-
-        .row-actions form {
-            display: inline-block;
-            margin: 0;
-        }
-
-        .row-actions button {
-            border: 0;
-            background: var(--danger-bg);
-            color: var(--danger);
-            min-height: 30px;
-            padding: 0 10px;
-            border-radius: 7px;
-            cursor: pointer;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .form-body {
-            padding: 18px;
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 14px;
-        }
-
-        .field {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            min-width: 0;
-        }
-
-        .field.full {
-            grid-column: 1 / -1;
-        }
-
-        .field label {
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--text);
-        }
-
-        .field input,
-        .field select,
-        .field textarea {
-            width: 100%;
-            min-height: 40px;
-            padding: 9px 10px;
-            border: 1px solid var(--line);
-            border-radius: 9px;
-            background: #fff;
-            color: var(--text);
-            outline: none;
-        }
-
-        .field textarea {
-            min-height: 88px;
-            resize: vertical;
-        }
-
-        .field input:focus,
-        .field select:focus,
-        .field textarea:focus {
-            border-color: rgba(29,109,242,0.7);
-            box-shadow: 0 0 0 3px rgba(29,109,242,0.12);
-        }
-
-        .form-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            padding-top: 16px;
-            margin-top: 18px;
-            border-top: 1px solid var(--line);
-        }
-
-        @media (max-width: 980px) {
-            .content-grid {
-                grid-template-columns: 1fr;
-            }
-            .content {
-                margin-left: 60px;
-            }
-        }
-
-        @media (max-width: 760px) {
-            .page-shell {
-                display: block;
-            }
-
-            .sidebar {
-                width: 100%;
-                padding: 12px;
-            }
-
-            .nav {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 6px;
-            }
-
-            .nav-item {
-                min-width: 0;
-                padding: 0 10px;
-            }
-
-            .content {
-                padding: 16px clamp(12px, 3vw, 20px) 28px;
-            }
-
-            .topbar {
-                flex-wrap: wrap;
-            }
-
-            .search-box {
-                flex: 1 1 100%;
-                min-width: 0;
-            }
-
-            .topbar-actions {
-                margin-left: auto;
-            }
-
-            .page-header {
-                align-items: flex-start;
-                flex-wrap: wrap;
-            }
-
-            .summary-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .content-grid {
-                grid-template-columns: minmax(0, 1fr);
-            }
-
-            .form-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 440px) {
-            .summary-grid {
-                grid-template-columns: minmax(0, 1fr);
-                gap: 10px;
-            }
-
-            .summary-card {
-                padding: 14px;
-            }
-
-            .page-header .cta {
-                width: 100%;
-            }
-
-            .filters {
-                padding: 10px 12px;
-            }
-
-            .filter-select,
-            .filters .ghost-button {
-                flex: 1 1 100%;
-                width: 100%;
-            }
-
-            .card-header {
-                align-items: flex-start;
-                flex-wrap: wrap;
-                padding: 14px 12px 10px;
-            }
-
-            .user-pill > div {
-                display: none;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="assets/css/staff_management.css">
 </head>
-<body>
+<body class="staff-management-page">
     <?php include __DIR__ . '/sidebar.php'; ?>
     <div class="page-shell">
-
         <main class="content">
             <header class="topbar">
-                <label class="search-box" aria-label="Search staff">
-                    <span aria-hidden="true">Ã¢Å’â€¢</span>
-                    <input type="search" form="staff-search-form" name="search" value="<?= scms_escape($searchTerm) ?>" placeholder="Search by staff name, code, department..." />
+                <label class="search-box" aria-label="Search staff records">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" form="staff-search-form" name="search" value="<?= scms_escape($searchTerm) ?>" placeholder="Search schools, users, or anything..." />
                 </label>
 
                 <div class="topbar-actions">
-                    <div class="notification" aria-label="Notifications"></div>
+                    <button class="notification" type="button" aria-label="Notifications">
+                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                    </button>
                     <div class="user-pill">
                         <span class="avatar" aria-hidden="true"><?= scms_escape(substr($user['first_name'], 0, 1) . substr($user['last_name'], 0, 1)) ?></span>
                         <div>
                             <strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong>
                             <small><?= scms_escape(ucfirst(str_replace('_', ' ', $user['role']))) ?></small>
                         </div>
+                        <i class="fa-solid fa-chevron-down user-chevron" aria-hidden="true"></i>
                     </div>
                 </div>
             </header>
@@ -1092,49 +382,52 @@ foreach ($schools as $school) {
             <div class="page-header">
                 <div>
                     <div class="breadcrumb" aria-label="Breadcrumb">
-                        <span>Home</span>
+                        <i class="fa-solid fa-house" aria-hidden="true"></i>
                         <span>/</span>
-                        <span>Management</span>
+                        <span>All Students &amp; Staff</span>
                         <span>/</span>
                         <span class="current">Staff</span>
                     </div>
                     <h1>Staff Management</h1>
+                    <p>Manage all school staff members, add new staff, edit information, and assign roles.</p>
                 </div>
-                <a class="cta" href="add_staff.php?school_id=<?= (int) $selectedSchoolId ?>">+ Add staff</a>
+                <a class="cta" href="add_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add New Staff
+                </a>
             </div>
 
             <div class="summary-grid">
-                <div class="summary-card">
-                    <div class="summary-label">
-                        <span>Total staff</span>
-                        <span class="summary-badge">Ã°Å¸â€˜Â¥</span>
+                <div class="summary-card summary-total">
+                    <span class="summary-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">Total Staff</span>
+                        <strong class="summary-value"><?= (int) $summaryCounts['total'] ?></strong>
+                        <span class="summary-footer"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i> All registered employees</span>
                     </div>
-                    <div class="summary-value"><?= (int) $summaryCounts['total'] ?></div>
-                    <div class="summary-footer">All registered employees</div>
                 </div>
-                <div class="summary-card">
-                    <div class="summary-label">
-                        <span>Active</span>
-                        <span class="summary-badge">Ã¢Å“â€¦</span>
+                <div class="summary-card summary-active">
+                    <span class="summary-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">Active Staff</span>
+                        <strong class="summary-value"><?= (int) $summaryCounts['active'] ?></strong>
+                        <span class="summary-footer">Currently active staff</span>
                     </div>
-                    <div class="summary-value"><?= (int) $summaryCounts['active'] ?></div>
-                    <div class="summary-footer">Currently active staff</div>
                 </div>
-                <div class="summary-card">
-                    <div class="summary-label">
-                        <span>Teachers</span>
-                        <span class="summary-badge">Ã°Å¸Å½â€œ</span>
+                <div class="summary-card summary-leave">
+                    <span class="summary-icon"><i class="fa-regular fa-clock" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">On Leave</span>
+                        <strong class="summary-value"><?= (int) $summaryCounts['on_leave'] ?></strong>
+                        <span class="summary-footer">Currently on leave</span>
                     </div>
-                    <div class="summary-value"><?= (int) $summaryCounts['teachers'] ?></div>
-                    <div class="summary-footer">Classroom teaching staff</div>
                 </div>
-                <div class="summary-card">
-                    <div class="summary-label">
-                        <span>Head teachers</span>
-                        <span class="summary-badge">Ã°Å¸Ââ€ </span>
+                <div class="summary-card summary-suspended">
+                    <span class="summary-icon"><i class="fa-solid fa-ban" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">Suspended</span>
+                        <strong class="summary-value"><?= (int) $summaryCounts['suspended'] ?></strong>
+                        <span class="summary-footer">Suspended staff records</span>
                     </div>
-                    <div class="summary-value"><?= (int) $summaryCounts['headteachers'] ?></div>
-                    <div class="summary-footer">Leadership and oversight</div>
                 </div>
             </div>
 
@@ -1144,69 +437,91 @@ foreach ($schools as $school) {
                 <div class="notice error" role="alert"><?= scms_escape($error) ?></div>
             <?php endif; ?>
 
-            <div class="content-grid">
-                <section class="table-card">
-                    <div class="card-header">
-                        <div class="card-title"><span class="icon">Ã°Å¸â€œâ€¹</span>Staff directory</div>
-                        <span style="font-size:12px;color:var(--muted);font-weight:600;"><?= scms_escape($schoolName) ?></span>
-                    </div>
-
-                    <form id="staff-search-form" method="get" action="staff_management.php" style="margin:0;">
-                        <div class="filters">
-                            <select class="filter-select" name="school_id" onchange="this.form.submit()">
+            <div class="dashboard-grid">
+                <div class="staff-main-column">
+                    <form id="staff-search-form" method="get" action="staff_management.php">
+                        <div class="filter-toolbar">
+                            <label class="filter-search">
+                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                <input type="search" data-table-search placeholder="Search by name, employee ID, department, or phone" aria-label="Search staff list">
+                            </label>
+                            <select class="filter-select" name="school_id" aria-label="Filter by school" onchange="this.form.submit()">
                                 <?php foreach ($schools as $school): ?>
                                     <option value="<?= (int) $school['id'] ?>" <?= (int) $school['id'] === $selectedSchoolId ? 'selected' : '' ?>>
                                         <?= scms_escape($school['name']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
-                            <button type="submit" class="ghost-button">Apply</button>
+                            <select class="filter-select" data-table-filter="4" aria-label="Filter by department">
+                                <option value="">All Departments</option>
+                                <?php foreach (array_keys($departmentCounts) as $department): ?>
+                                    <option value="<?= scms_escape($department) ?>"><?= scms_escape($department) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <select class="filter-select" data-table-filter="5" aria-label="Filter by role">
+                                <option value="">All Roles</option>
+                                <?php foreach (array_keys($roleCounts) as $role): ?>
+                                    <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $role))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $role))) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <select class="filter-select" data-table-filter="7" aria-label="Filter by status">
+                                <option value="">All Statuses</option>
+                                <?php foreach (['active', 'on_leave', 'suspended', 'inactive'] as $status): ?>
+                                    <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $status))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $status))) ?></option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
                     </form>
 
+                    <section class="table-card">
+                        <div class="card-header">
+                            <h2 class="card-title">Staff List <span>(<?= (int) $summaryCounts['total'] ?>)</span></h2>
+                            <span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <?= scms_escape($schoolName) ?></span>
+                        </div>
                     <div class="table-wrap">
                         <table id="staffTable" class="table table-hover staff-table" aria-label="Staff records table">
                             <thead>
                                 <tr>
+                                    <th>#</th>
+                                    <th>Photo</th>
                                     <th>Name</th>
-                                    <th>Employee code</th>
-                                    <th>Role</th>
+                                    <th>Employee ID</th>
                                     <th>Department</th>
-                                    <th>Contact</th>
+                                    <th>Role</th>
+                                    <th>School</th>
                                     <th>Status</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($staffRows as $staffMember): ?>
+                                <?php foreach ($staffRows as $rowIndex => $staffMember): ?>
                                         <tr>
+                                            <td class="row-number"><?= (int) $rowIndex + 1 ?></td>
+                                            <td><img class="staff-photo" src="<?= scms_escape($staffMember['profile_image_path']) ?>" alt="" onerror="this.onerror=null;this.src='assets/images/staff-placeholder.svg';"></td>
                                             <td class="name-cell">
-                                                <span style="display:flex;align-items:center;gap:10px;">
-                                                    <img src="<?= scms_escape($staffMember['profile_image_path']) ?>" alt="" onerror="this.onerror=null;this.src='assets/images/staff-placeholder.svg';" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;">
-                                                    <span>
-                                                        <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?><br>
-                                                        <small style="color: var(--muted); font-weight:600;"><?= scms_escape($staffMember['email'] ?? '-') ?></small>
-                                                    </span>
-                                                </span>
+                                                <strong><?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?></strong>
+                                                <small><?= scms_escape($staffMember['email'] ?? '-') ?></small>
                                             </td>
-                                            <td><?= scms_escape($staffMember['employee_code']) ?></td>
-                                            <td><span class="role-text"><?= scms_escape(ucfirst(str_replace('_', ' ', $staffMember['role']))) ?></span></td>
+                                            <td class="employee-code"><?= scms_escape($staffMember['sdms_code']) ?></td>
                                             <td><?= scms_escape($staffMember['department']) ?></td>
-                                            <td>
-                                                <small style="color: var(--muted);"><?= scms_escape($staffMember['email'] ?? 'No email') ?></small>
-                                            </td>
+                                            <td><span class="role-badge role-<?= scms_escape($staffMember['role']) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $staffMember['role']))) ?></span></td>
+                                            <td><?= scms_escape($staffMember['school_name']) ?></td>
                                             <td>
                                                 <span class="pill <?= scms_escape($staffMember['status']) ?>"><?= scms_escape(str_replace('_', ' ', ucfirst($staffMember['status']))) ?></span>
                                             </td>
                                             <td>
                                                 <div class="row-actions">
-                                                    <a class="edit" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>&amp;edit=<?= (int) $staffMember['id'] ?>">Edit</a>
+                                                    <a class="action-button" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>&amp;edit=<?= (int) $staffMember['id'] ?>" aria-label="Edit <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?>" title="Edit staff">
+                                                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                                    </a>
                                                     <form method="post" action="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>" onsubmit="return confirm('Delete this staff record?');">
                                                         <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
                                                         <input type="hidden" name="action" value="delete">
                                                         <input type="hidden" name="school_id" value="<?= (int) $selectedSchoolId ?>">
                                                         <input type="hidden" name="staff_id" value="<?= (int) $staffMember['id'] ?>">
-                                                        <button type="submit">Delete</button>
+                                                        <button class="action-button action-delete" type="submit" aria-label="Delete <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?>" title="Delete staff">
+                                                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                                        </button>
                                                     </form>
                                                 </div>
                                             </td>
@@ -1215,8 +530,79 @@ foreach ($schools as $school) {
                             </tbody>
                         </table>
                     </div>
-                </section>
+                    </section>
+                </div>
 
+                <aside class="staff-side-column">
+                    <section class="side-card quick-actions-card">
+                        <h2 class="side-card-title">Quick Actions</h2>
+                        <?php if ($canImportStaff): ?>
+                            <a class="quick-action primary-action" href="add_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i> Add New Staff
+                            </a>
+                        <?php endif; ?>
+                        <?php if ($canImportStaff): ?>
+                            <a class="quick-action" href="import_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                                <i class="fa-solid fa-file-import" aria-hidden="true"></i> Import Staff (CSV)
+                            </a>
+                        <?php endif; ?>
+                        <?php if ($canBulkUpdateStaff): ?>
+                            <a class="quick-action" href="bulk_update_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Bulk Update
+                            </a>
+                        <?php endif; ?>
+                        <a class="quick-action" href="#staffTable">
+                            <i class="fa-regular fa-address-card" aria-hidden="true"></i> Browse Staff List
+                        </a>
+                        <button class="quick-action" type="button" onclick="window.print()">
+                            <i class="fa-solid fa-print" aria-hidden="true"></i> Print Staff List
+                        </button>
+                        <a class="quick-action" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">
+                            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear Search
+                        </a>
+                    </section>
+
+                    <section class="side-card department-card">
+                        <h2 class="side-card-title">Staff by Department</h2>
+                        <ul class="department-list">
+                            <?php $departmentIndex = 0; ?>
+                            <?php foreach ($departmentCounts as $department => $count): ?>
+                                <?php if ($departmentIndex++ >= 6) { break; } ?>
+                                <li>
+                                    <span class="department-icon department-icon-<?= (int) (($departmentIndex - 1) % 5) ?>">
+                                        <i class="fa-solid <?= ['fa-building', 'fa-chalkboard-user', 'fa-laptop', 'fa-kit-medical', 'fa-book'][($departmentIndex - 1) % 5] ?>" aria-hidden="true"></i>
+                                    </span>
+                                    <span class="department-name"><?= scms_escape($department) ?></span>
+                                    <strong><?= (int) $count ?></strong>
+                                </li>
+                            <?php endforeach; ?>
+                            <?php if ($departmentCounts === []): ?>
+                                <li class="empty-state">No staff departments yet.</li>
+                            <?php endif; ?>
+                        </ul>
+                    </section>
+
+                    <section class="side-card recent-card">
+                        <div class="side-card-heading">
+                            <h2 class="side-card-title">Recent Staff Additions</h2>
+                        </div>
+                        <ul class="recent-list">
+                            <?php foreach ($recentStaffRows as $staffMember): ?>
+                                <li>
+                                    <img src="<?= scms_escape($staffMember['profile_image_path']) ?>" alt="" onerror="this.onerror=null;this.src='assets/images/staff-placeholder.svg';">
+                                    <span class="recent-copy">
+                                        <strong><?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?></strong>
+                                        <small><?= scms_escape($staffMember['department']) ?></small>
+                                    </span>
+                                    <time datetime="<?= scms_escape($staffMember['created_at']) ?>"><?= scms_escape(date('M j', strtotime((string) $staffMember['created_at']))) ?></time>
+                                </li>
+                            <?php endforeach; ?>
+                            <?php if ($recentStaffRows === []): ?>
+                                <li class="empty-state">No staff records to show.</li>
+                            <?php endif; ?>
+                        </ul>
+                    </section>
+                </aside>
             </div>
         </main>
     </div>
@@ -1225,5 +611,59 @@ foreach ($schools as $school) {
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
 <script src="assets/js/staff.js"></script>
+<script>
+// AJAX search with debounce
+(function() {
+    var searchInput = document.querySelector('input[name="search"]');
+    if (searchInput) {
+        var debounceTimer;
+        searchInput.addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(function() {
+                var form = document.getElementById('staff-search-form');
+                if (form) form.submit();
+            }, 500);
+        });
+    }
+
+    document.querySelectorAll('[data-table-filter]').forEach(function(filter) {
+        filter.addEventListener('change', function() {
+            if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#staffTable')) {
+                jQuery('#staffTable').DataTable().column(filter.dataset.tableFilter).search(filter.value).draw();
+            }
+        });
+    });
+
+    var tableSearch = document.querySelector('[data-table-search]');
+    if (tableSearch) {
+        tableSearch.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') event.preventDefault();
+        });
+        tableSearch.addEventListener('input', function() {
+            if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#staffTable')) {
+                jQuery('#staffTable').DataTable().search(tableSearch.value).draw();
+            }
+        });
+    }
+})();
+
+// Toast notification helper
+function showToast(message, type) {
+    type = type || 'success';
+    var toast = document.createElement('div');
+    toast.className = 'toast toast-' + type;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 4000);
+}
+
+// Loading state for buttons
+document.querySelectorAll('form').forEach(function(form) {
+    form.addEventListener('submit', function() {
+        var btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.classList.add('btn-loading');
+    });
+});
+</script>
 </body>
 </html>

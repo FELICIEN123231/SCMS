@@ -163,58 +163,9 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
   <link rel="stylesheet" href="login.css">
 </head>
 <body class="dashboard-body">
+    <?php include __DIR__ . '/sidebar.php'; ?>
   <?php if ($isSuperAdmin): ?>
   <div class="platform-dashboard">
-    <aside class="platform-sidebar" id="sidebar" aria-label="Super administrator navigation">
-      <a href="dashboard.php" class="platform-brand">
-        <svg class="platform-brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-          <path d="M24 4 45 15.5 24 27 3 15.5 24 4Z" fill="currentColor"/>
-          <path d="M9 19v12l15 9 15-9V19L24 28 9 19Z" fill="currentColor"/>
-          <path d="M42 18v12" stroke="#dceaff" stroke-width="2.5" stroke-linecap="round"/>
-        </svg>
-        <span class="platform-brand-copy"><strong>School ID Manager</strong><small>Super Admin Panel</small></span>
-      </a>
-
-      <nav class="platform-nav" aria-label="Platform navigation">
-        <a href="dashboard.php" class="platform-nav-item is-current" aria-current="page">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5v10a.5.5 0 0 1-.5.5h-5.7v-6h-5.6v6H3.5a.5.5 0 0 1-.5-.5v-10Z"/></svg><span>Dashboard</span>
-        </a>
-        <span class="platform-nav-heading">School Management</span>
-        <a href="school%20management.php" class="platform-nav-item"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM3 20v-1a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H3Z"/></svg><span>Schools</span><svg class="platform-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></a>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/><path d="M3 5h3M18 5h3"/></svg><span>School Settings</span></span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18"/></svg><span>Academic Years</span></span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg><span>Classes &amp; Streams</span></span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg><span>Departments</span></span>
-        <span class="platform-nav-heading">People Management</span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm-8 9v-1.5A6.5 6.5 0 0 1 10.5 13h3a6.5 6.5 0 0 1 6.5 6.5V21H4Z"/></svg><span>Students</span><svg class="platform-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM3 21v-1a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H3Z"/></svg><span>Staff</span><svg class="platform-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Bulk Import</span></span>
-        <span class="platform-nav-heading">Card Management</span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h5"/></svg><span>Card Templates</span><svg class="platform-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 15h3"/></svg><span>Generate Cards</span><svg class="platform-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg><span>Print Cards</span><svg class="platform-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Card Records</span></span>
-        <span class="platform-nav-heading">System Administration</span>
-        <a href="users.php" class="platform-nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg><span>Users &amp; Permissions</span><svg class="platform-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></a>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7v5c0 5 4 8 9 9 5-1 9-4 9-9V7l-9-4Z"/><path d="m9 12 2 2 4-5"/></svg><span>Roles</span><svg class="platform-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Audit Logs</span></span>
-        <span class="platform-nav-heading">Reports &amp; Analytics</span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 16h2v2H8zm4-4h2v6h-2zm4-2h2v8h-2z"/></svg><span>Reports</span></span>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V10h5v10M10 20V4h5v16m2 0v-7h4v7M2 20h20"/></svg><span>Analytics</span></span>
-      </nav>
-
-      <div class="platform-sidebar-bottom">
-        <div class="platform-user-chip">
-          <span class="platform-avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
-          <span class="platform-user-copy"><strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong><small>System Administrator</small></span>
-        </div>
-        <span class="platform-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>My Account</span></span>
-        <form action="logout.php" method="post" class="platform-logout">
-          <input type="hidden" name="csrf_token" value="<?= scms_escape(scms_csrf_token()) ?>">
-          <button type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg><span>Logout</span></button>
-        </form>
-      </div>
-    </aside>
 
     <div class="platform-main">
       <header class="platform-topbar">
@@ -283,7 +234,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             </section>
 
             <section class="platform-panel" id="platform-schools">
-              <header class="platform-panel-header"><h2>Schools Overview</h2><a href="school%20management.php" class="platform-panel-link">View All Schools <span aria-hidden="true">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</span></a></header>
+              <header class="platform-panel-header"><h2>Schools Overview</h2><a href="school%20management.php" class="platform-panel-link">View All Schools <span aria-hidden="true"></span></a></header>
               <div class="platform-school-table-wrap">
                 <table class="platform-school-table">
                   <thead><tr><th>#</th><th>School Name</th><th>Type</th><th>Students</th><th>Staff</th><th>Cards Issued</th><th>Status</th><th>Actions</th></tr></thead>
@@ -313,20 +264,20 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             <section class="platform-panel">
               <header class="platform-panel-header"><h2>Card Status Overview</h2></header>
               <div class="platform-donut-body">
-                <div class="platform-donut is-empty"><span class="platform-donut-center"><strong>ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â</strong><span>Total Cards</span></span></div>
+                <div class="platform-donut is-empty"><span class="platform-donut-center"><strong></strong><span>Total Cards</span></span></div>
                 <div class="platform-donut-legend">
-                  <div><i></i><span>Active</span><small>ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â</small></div>
-                  <div><i class="orange"></i><span>Expired</span><small>ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â</small></div>
-                  <div><i class="red"></i><span>Revoked</span><small>ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â</small></div>
-                  <div><i class="purple"></i><span>Lost</span><small>ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â</small></div>
-                  <div><i class="blue"></i><span>Damaged</span><small>ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â</small></div>
+                  <div><i></i><span>Active</span><small></small></div>
+                  <div><i class="orange"></i><span>Expired</span><small></small></div>
+                  <div><i class="red"></i><span>Revoked</span><small></small></div>
+                  <div><i class="purple"></i><span>Lost</span><small></small></div>
+                  <div><i class="blue"></i><span>Damaged</span><small></small></div>
                 </div>
               </div>
               <div class="platform-empty-state"><strong>Card tracking isn't configured</strong><span>Card statuses will be summarized here when the card module is available.</span></div>
             </section>
 
             <section class="platform-panel">
-              <header class="platform-panel-header"><h2>Recent Activities <small>(System Wide)</small></h2><a href="#platform-activity" class="platform-panel-link">View All <span aria-hidden="true">ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢</span></a></header>
+              <header class="platform-panel-header"><h2>Recent Activities <small>(System Wide)</small></h2><a href="#platform-activity" class="platform-panel-link">View All <span aria-hidden="true"></span></a></header>
               <div class="platform-activity-list" id="platformActivity" aria-live="polite">
                 <?php if ($platformActivity === []): ?>
                 <div class="platform-empty-state"><strong>No system activity recorded</strong><span>Activity appears here when platform actions are logged.</span></div>
@@ -344,7 +295,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                   if ($activityDetails === '') {
                       $activityDetails = $platformLog['school_name'] ?? 'Platform event';
                   } elseif (!empty($platformLog['school_name'])) {
-                      $activityDetails .= ' ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· ' . $platformLog['school_name'];
+                      $activityDetails .= '  ' . $platformLog['school_name'];
                   }
                 ?>
                 <div class="platform-activity-row" data-platform-search="<?= scms_escape($activityText . ' ' . $activityDetails) ?>" data-school-id="<?= (int) ($platformLog['school_id'] ?? 0) ?>">
@@ -358,7 +309,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             </section>
 
             <section class="platform-panel">
-              <header class="platform-panel-header"><h2>School Distribution</h2><a href="school%20management.php" class="platform-panel-link">View All <span aria-hidden="true">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</span></a></header>
+              <header class="platform-panel-header"><h2>School Distribution</h2><a href="school%20management.php" class="platform-panel-link">View All <span aria-hidden="true"></span></a></header>
               <?php if ($platformSchools === []): ?>
               <div class="platform-empty-state"><strong>No school data available</strong></div>
               <?php else: ?>
@@ -393,78 +344,25 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1m4 0h1m-6 4h1m4 0h1M9 21v-4h6v4"/></svg><span>Total Schools</span><strong><?= number_format($platformStats['schools']) ?></strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2m2-9a4 4 0 0 0 0-8m1 11a6 6 0 0 1 3 5v1"/></svg><span>Total Users</span><strong><?= number_format($platformStats['users']) ?></strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 3 7v5c0 5 4 8 9 9 5-1 9-4 9-9V7l-9-4Z"/><path d="m9 12 2 2 4-5"/></svg><span>Total Roles</span><strong><?= number_format($platformStats['roles']) ?></strong></div>
-                <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Database Size</span><strong><?= $platformStats['database_size'] > 0 ? number_format($platformStats['database_size'] / 1048576, 1) . ' MB' : 'ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â' ?></strong></div>
+                <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Database Size</span><strong><?= $platformStats['database_size'] > 0 ? number_format($platformStats['database_size'] / 1048576, 1) . ' MB' : '' ?></strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h8"/></svg><span>Application Version</span><strong>1.0.0</strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Last Backup</span><strong>Not configured</strong></div>
               </div>
             </section>
 
             <section class="platform-panel">
-              <header class="platform-panel-header"><h2>Pending Requests</h2><span class="platform-panel-link">View All <span aria-hidden="true">ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢</span></span></header>
+              <header class="platform-panel-header"><h2>Pending Requests</h2><span class="platform-panel-link">View All <span aria-hidden="true"></span></span></header>
               <div class="platform-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><strong>Request tracking isn't configured</strong><span>Requests will appear here when an approvals workflow is available.</span></div>
             </section>
           </div>
         </div>
 
-        <footer class="platform-footer"><span class="platform-footer-copy"><span>School ID Manager</span><span>v1.0</span><span>Super Admin Panel</span></span><span class="platform-footer-right">Secure &nbsp;ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢&nbsp; Reliable &nbsp;ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢&nbsp; For a Better Tomorrow</span></footer>
+        <footer class="platform-footer"><span class="platform-footer-copy"><span>School ID Manager</span><span>v1.0</span><span>Super Admin Panel</span></span><span class="platform-footer-right">Secure &nbsp;&nbsp; Reliable &nbsp;&nbsp; For a Better Tomorrow</span></footer>
       </main>
     </div>
   </div>
   <?php else: ?>
   <div class="scms-dashboard">
-    <aside class="scms-sidebar" id="sidebar" aria-label="Dashboard sidebar">
-      <a href="dashboard.php" class="scms-brand" aria-label="School ID Manager dashboard">
-        <svg class="scms-brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-          <path d="M24 3 46 15 24 27 2 15 24 3Z" fill="currentColor"/>
-          <path d="M8 19v12l16 9 16-9V19L24 30 8 19Z" fill="currentColor"/>
-          <path d="M42 17v13" stroke="#d8e8ff" stroke-width="2.5" stroke-linecap="round"/>
-        </svg>
-        <span class="scms-brand-copy"><strong>School ID Manager</strong><small>Student &amp; Staff ID Card System</small></span>
-      </a>
-
-      <nav class="scms-navigation" aria-label="Main navigation">
-        <a href="dashboard.php" class="scms-nav-item is-active" aria-current="page">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-5.8v-6.2H9.3V21H3.5a.5.5 0 0 1-.5-.5v-9.7Z"/></svg>
-          <span>Dashboard</span>
-        </a>
-        <span class="scms-nav-group">People Management</span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm-8 9v-1.6A6.4 6.4 0 0 1 10.4 13h3.2a6.4 6.4 0 0 1 6.4 6.4V21H4Z"/></svg><span>Students</span><svg class="scms-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM3 21v-1a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H3Z"/></svg><span>Staff</span><svg class="scms-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Bulk Import</span></span>
-        <span class="scms-nav-group">Card Management</span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h5"/></svg><span>Card Templates</span><svg class="scms-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 15h3"/></svg><span>Generate Cards</span><svg class="scms-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg><span>Print Cards</span><svg class="scms-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Card Records</span></span>
-        <span class="scms-nav-group">Verification</span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v2M17 20h4M20 18v3"/></svg><span>QR Verification</span></span>
-        <span class="scms-nav-group">Administration</span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Classes &amp; Departments</span><svg class="scms-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h11l5 5v13H4z"/><path d="M14 3v6h6M8 13h8M8 17h8"/></svg><span>Reports</span><svg class="scms-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg><span>School Settings</span></span>
-        <?php if ($canManageUsers): ?>
-        <a href="users.php" class="scms-nav-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg><span>Users &amp; Permissions</span>
-        </a>
-        <?php else: ?>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/></svg><span>Users &amp; Permissions</span></span>
-        <?php endif; ?>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg><span>Audit Logs</span></span>
-        <a href="home.php" class="scms-nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V10Z"/></svg><span>Public Home</span></a>
-      </nav>
-
-      <div class="scms-sidebar-footer">
-        <div class="scms-user-chip">
-          <span class="scms-avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
-          <span class="scms-user-copy"><strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong><small><?= scms_escape($roleLabel) ?></small></span>
-        </div>
-        <span class="scms-nav-item is-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>My Account</span></span>
-        <form action="logout.php" method="post" class="scms-logout">
-          <input type="hidden" name="csrf_token" value="<?= scms_escape(scms_csrf_token()) ?>">
-          <button type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg><span>Logout</span></button>
-        </form>
-      </div>
-    </aside>
 
     <div class="scms-main">
       <header class="scms-topbar">

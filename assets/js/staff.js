@@ -11,9 +11,14 @@ document.addEventListener('DOMContentLoaded', function() {
     $('#staffTable').DataTable({
       responsive: true,
       pageLength: 10,
-      order: [[1, 'asc']],
-      language: { search: "_INPUT_", searchPlaceholder: "Search staff..." },
-      columnDefs: [{ orderable: false, targets: [0, 6] }]
+      order: [[2, 'asc']],
+      language: {
+        search: "_INPUT_",
+        searchPlaceholder: "Search staff...",
+        emptyTable: "No staff members found for this school.",
+        zeroRecords: "No matching staff members found."
+      },
+      columnDefs: [{ orderable: false, targets: [0, 1, 8] }]
     });
   }
 });

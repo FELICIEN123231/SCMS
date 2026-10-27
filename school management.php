@@ -237,32 +237,8 @@ $suspendedAngle = count($schools) > 0 ? (int) round($schoolCounts['suspended'] /
   <link rel="stylesheet" href="school-management.css">
 </head>
 <body class="school-management-body">
+    <?php include __DIR__ . '/sidebar.php'; ?>
 <div class="school-management">
-  <aside class="school-sidebar" id="schoolSidebar" aria-label="Super administrator navigation">
-    <a class="school-brand" href="dashboard.php">
-      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 4 45 15.5 24 27 3 15.5 24 4Z" fill="currentColor"/><path d="M9 19v12l15 9 15-9V19L24 28 9 19Z" fill="currentColor"/><path d="M42 18v12" stroke="#dceaff" stroke-width="2.5" stroke-linecap="round"/></svg>
-      <span><strong>School ID Manager</strong><small>Super Admin Panel</small></span>
-    </a>
-    <nav class="school-nav" aria-label="Platform navigation">
-      <a href="dashboard.php" class="school-nav-link"><span class="school-nav-icon">⌂</span>Dashboard</a>
-      <a href="school%20management.php" class="school-nav-link is-current" aria-current="page"><span class="school-nav-icon">▦</span>Schools</a>
-      <a href="users.php" class="school-nav-link"><span class="school-nav-icon">♙</span>Users &amp; Permissions</a>
-      <span class="school-nav-link is-disabled"><span class="school-nav-icon">▣</span>Roles &amp; Access Control</span>
-      <span class="school-nav-link is-disabled"><span class="school-nav-icon">▤</span>Global Card Templates</span>
-      <span class="school-nav-link is-disabled"><span class="school-nav-icon">▥</span>Reports &amp; Analytics</span>
-      <span class="school-nav-link is-disabled"><span class="school-nav-icon">◷</span>System-Wide Audit Logs</span>
-      <span class="school-nav-link is-disabled"><span class="school-nav-icon">▦</span>Academic Years</span>
-      <span class="school-nav-link is-disabled"><span class="school-nav-icon">⚙</span>System Settings</span>
-      <span class="school-nav-link is-disabled"><span class="school-nav-icon">▣</span>Backup &amp; System Health</span>
-    </nav>
-    <div class="school-sidebar-bottom">
-      <span class="school-nav-link is-disabled"><span class="school-nav-icon">♙</span>My Account</span>
-      <form action="logout.php" method="post">
-        <input type="hidden" name="csrf_token" value="<?= scms_escape(scms_csrf_token()) ?>">
-        <button class="school-nav-link school-logout" type="submit"><span class="school-nav-icon">⇥</span>Logout</button>
-      </form>
-    </div>
-  </aside>
 
   <div class="school-main">
     <header class="school-topbar">

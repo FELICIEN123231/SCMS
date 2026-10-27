@@ -889,41 +889,8 @@ $summaryStatus = ucfirst($formValues['status']);
     </style>
 </head>
 <body>
+    <?php include __DIR__ . '/sidebar.php'; ?>
     <div class="page-shell">
-        <aside class="sidebar">
-            <a class="brand" href="dashboard.php">
-                <span class="brand-mark" aria-hidden="true">
-                    <svg viewBox="0 0 48 48" fill="none"><path d="M24 4 45 15.5 24 27 3 15.5 24 4Z" fill="currentColor"/><path d="M9 19v12l15 9 15-9V19L24 28 9 19Z" fill="currentColor"/><path d="M42 18v12" stroke="#dceaff" stroke-width="2.5" stroke-linecap="round"/></svg>
-                </span>
-                <span class="brand-copy"><strong>SCMS</strong><small>Super Admin Panel</small></span>
-            </a>
-
-            <nav class="nav" aria-label="Main navigation">
-                <a href="dashboard.php" class="nav-item"><span class="nav-icon">⌂</span>Dashboard</a>
-                <a href="school%20management.php" class="nav-item active"><span class="nav-icon">▣</span>Schools</a>
-                <a href="users.php" class="nav-item"><span class="nav-icon">◉</span>All Students &amp; Staff</a>
-                <a href="users.php" class="nav-item"><span class="nav-icon">👥</span>Users &amp; Permissions</a>
-                <a href="#" class="nav-item disabled"><span class="nav-icon">⚙</span>Roles &amp; Access Control</a>
-                <a href="#" class="nav-item disabled"><span class="nav-icon">▤</span>Global Card Templates</a>
-                <a href="#" class="nav-item disabled"><span class="nav-icon">▥</span>Reports &amp; Analytics</a>
-                <a href="#" class="nav-item disabled"><span class="nav-icon">◷</span>System-Wide Audit Logs</a>
-                <a href="#" class="nav-item disabled"><span class="nav-icon">▦</span>Academic Years</a>
-                <a href="#" class="nav-item disabled"><span class="nav-icon">⚙</span>System Settings</a>
-                <a href="#" class="nav-item disabled"><span class="nav-icon">⌁</span>Backup &amp; System Health</a>
-            </nav>
-
-            <div class="nav-spacer"></div>
-
-            <div class="account-actions">
-                <a href="#" class="nav-item disabled"><span class="nav-icon">☰</span>My Account</a>
-                <form action="logout.php" method="post" style="margin:0;">
-                    <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
-                    <button type="submit" class="nav-item" style="width:100%; border:0; background:transparent; text-align:left; cursor:pointer; padding-left:12px;">
-                        <span class="nav-icon">⇥</span>Logout
-                    </button>
-                </form>
-            </div>
-        </aside>
 
         <main class="content">
             <header class="topbar" aria-label="Top navigation">
