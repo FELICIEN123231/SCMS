@@ -894,12 +894,12 @@ $summaryStatus = ucfirst($formValues['status']);
         <main class="content">
             <header class="topbar" aria-label="Top navigation">
                 <label class="search" aria-label="Search">
-                    <span aria-hidden="true">⌕</span>
+                    <span aria-hidden="true">âŒ•</span>
                     <input type="search" placeholder="Search schools, users, or anything..." aria-label="Search schools" />
                 </label>
                 <div class="topbar-spacer"></div>
                 <div class="notifications" aria-label="Notifications">
-                    <span aria-hidden="true">🔔</span>
+                    <span aria-hidden="true">ðŸ””</span>
                     <span class="dot" aria-hidden="true"></span>
                 </div>
                 <div class="user-profile" aria-label="Current user">
@@ -940,7 +940,7 @@ $summaryStatus = ucfirst($formValues['status']);
 
                         <div class="content-card" style="margin-bottom:18px;">
                             <div class="card-header">
-                                <span class="icon" aria-hidden="true">🏫</span>
+                                <span class="icon" aria-hidden="true">ðŸ«</span>
                                 <span>Basic Information</span>
                             </div>
 
@@ -985,7 +985,7 @@ $summaryStatus = ucfirst($formValues['status']);
 
                         <div class="content-card" style="margin-bottom:18px;">
                             <div class="card-header">
-                                <span class="icon" aria-hidden="true">☎</span>
+                                <span class="icon" aria-hidden="true">â˜Ž</span>
                                 <span>Contact Information</span>
                             </div>
 
@@ -1020,7 +1020,7 @@ $summaryStatus = ucfirst($formValues['status']);
 
                         <div class="content-card" style="margin-bottom:18px;">
                             <div class="card-header">
-                                <span class="icon" aria-hidden="true">📝</span>
+                                <span class="icon" aria-hidden="true">ðŸ“</span>
                                 <span>Additional Details</span>
                             </div>
 
@@ -1055,8 +1055,8 @@ $summaryStatus = ucfirst($formValues['status']);
                             </div>
 
                             <div class="actions-row">
-                                <a class="button secondary" href="school%20management.php">✕ Cancel</a>
-                                <button class="button primary" type="submit">💾 Save School</button>
+                                <a class="button secondary" href="school%20management.php">âœ• Cancel</a>
+                                <button class="button primary" type="submit">ðŸ’¾ Save School</button>
                             </div>
                         </div>
                     </form>
@@ -1065,13 +1065,13 @@ $summaryStatus = ucfirst($formValues['status']);
                 <aside class="sidebar-panel">
                     <div class="upload-card">
                         <div class="upload-header">
-                            <span class="icon" aria-hidden="true">🏫</span>
+                            <span class="icon" aria-hidden="true">ðŸ«</span>
                             <span>School Logo</span>
                         </div>
                         <div class="upload-content">
                             <label class="logo-dropzone">
                                 <input type="file" name="logo" form="school-form" accept="image/png,image/jpeg,image/webp,image/svg+xml">
-                                <span class="drop-text">⬆ Upload Logo</span>
+                                <span class="drop-text">â¬† Upload Logo</span>
                             </label>
                             <div class="logo-preview">
                                 <img id="logoPreview" src="" alt="" style="display:none;max-width:100%;max-height:120px;object-fit:contain;">
@@ -1084,15 +1084,15 @@ $summaryStatus = ucfirst($formValues['status']);
 
                     <div class="summary-card">
                         <div class="card-header">
-                            <span class="icon" aria-hidden="true">✦</span>
+                            <span class="icon" aria-hidden="true">âœ¦</span>
                             <span>Quick Summary</span>
                         </div>
                         <div class="summary-body">
-                            <div class="summary-item"><span class="icon-box">🏫</span><span>School Name</span><span id="summary-name"><?= scms_escape($summarySchoolName) ?></span></div>
-                            <div class="summary-item"><span class="icon-box">🔑</span><span>School Code</span><span id="summary-code"><?= scms_escape($summarySchoolCode) ?></span></div>
-                            <div class="summary-item"><span class="icon-box">🏷️</span><span>School Type</span><span id="summary-type"><?= scms_escape($summaryType) ?></span></div>
-                            <div class="summary-item"><span class="icon-box">📅</span><span>Academic Year</span><span id="summary-year"><?= scms_escape($summaryYear) ?></span></div>
-                            <div class="summary-item"><span class="icon-box">📌</span><span>Status</span><span id="summary-status"><?= scms_escape($summaryStatus) ?></span></div>
+                            <div class="summary-item"><span class="icon-box">ðŸ«</span><span>School Name</span><span id="summary-name"><?= scms_escape($summarySchoolName) ?></span></div>
+                            <div class="summary-item"><span class="icon-box">ðŸ”‘</span><span>School Code</span><span id="summary-code"><?= scms_escape($summarySchoolCode) ?></span></div>
+                            <div class="summary-item"><span class="icon-box">ðŸ·ï¸</span><span>School Type</span><span id="summary-type"><?= scms_escape($summaryType) ?></span></div>
+                            <div class="summary-item"><span class="icon-box">ðŸ“…</span><span>Academic Year</span><span id="summary-year"><?= scms_escape($summaryYear) ?></span></div>
+                            <div class="summary-item"><span class="icon-box">ðŸ“Œ</span><span>Status</span><span id="summary-status"><?= scms_escape($summaryStatus) ?></span></div>
                         </div>
                     </div>
                 </aside>
