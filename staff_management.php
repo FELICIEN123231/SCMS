@@ -1,0 +1,669 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/auth.php';
+
+$user = scms_require_auth();
+
+if (!scms_has_permission('staff.view')) {
+    http_response_code(403);
+    exit('You do not have permission to manage staff records.');
+}
+
+$database = scms_database();
+$isSuperAdmin = $user['role'] === 'super_admin';
+$canImportStaff = $isSuperAdmin || scms_has_permission('staff.create');
+$canBulkUpdateStaff = $isSuperAdmin || scms_has_permission('staff.edit');
+$tenantSchoolId = scms_current_tenant();
+if ($isSuperAdmin) {
+    $schools = $database->query('SELECT id, name, slug FROM schools ORDER BY name')->fetchAll();
+} else {
+    if ($tenantSchoolId === null) {
+        http_response_code(403);
+        exit('Your account is not assigned to a school.');
+    }
+
+    $schoolStatement = $database->prepare('SELECT id, name, slug FROM schools WHERE id = :id LIMIT 1');
+    $schoolStatement->execute(['id' => $tenantSchoolId]);
+    $schools = $schoolStatement->fetchAll();
+}
+
+$schoolIds = array_map(static fn (array $school): int => (int) $school['id'], $schools);
+$selectedSchoolId = $isSuperAdmin ? ($schoolIds[0] ?? 0) : (int) ($tenantSchoolId ?? 0);
+$requestedSchoolId = filter_var($_GET['school_id'] ?? null, FILTER_VALIDATE_INT);
+if ($requestedSchoolId !== false && $requestedSchoolId !== null && in_array((int) $requestedSchoolId, $schoolIds, true)) {
+    $selectedSchoolId = (int) $requestedSchoolId;
+}
+
+$searchTerm = trim((string) ($_GET['search'] ?? ''));
+$csrfToken = scms_csrf_token();
+
+$notice = '';
+$error = '';
+$editingStaffId = null;
+if (isset($_GET['edit'])) {
+    $editingStaffId = filter_var($_GET['edit'], FILTER_VALIDATE_INT);
+    if ($editingStaffId === false || $editingStaffId < 1) {
+        $editingStaffId = null;
+    }
+}
+
+$formData = [
+    'school_id' => $selectedSchoolId,
+    'staff_id' => '',
+    'first_name' => '',
+    'last_name' => '',
+    'sdms_code' => '',
+    'email' => '',
+    'phone' => '',
+    'department' => '',
+    'role' => 'teacher',
+    'employment_type' => 'full_time',
+    'gender' => 'prefer_not_to_say',
+    'status' => 'active',
+    'hire_date' => '',
+    'salary' => '',
+    'address' => '',
+];
+
+$editingRecord = null;
+if ($editingStaffId !== null) {
+    $editingStatement = $database->prepare(
+        'SELECT * FROM staff_members WHERE id = :id AND school_id = :school_id LIMIT 1'
+    );
+    $editingStatement->execute([
+        'id' => $editingStaffId,
+        'school_id' => $selectedSchoolId,
+    ]);
+    $editingRecord = $editingStatement->fetch();
+    if ($editingRecord !== false) {
+        foreach ($formData as $key => $value) {
+            if (array_key_exists($key, $editingRecord) && $editingRecord[$key] !== null) {
+                $formData[$key] = is_scalar($editingRecord[$key]) ? (string) $editingRecord[$key] : '';
+            }
+        }
+        $formData['staff_id'] = (string) $editingRecord['id'];
+        $formData['school_id'] = (int) $editingRecord['school_id'];
+    } else {
+        $editingStaffId = null;
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? 'save';
+
+    if (!scms_csrf_is_valid($_POST['csrf_token'] ?? null)) {
+        $error = 'Your session is invalid or expired. Please refresh the page and try again.';
+    } else {
+        $submittedSchoolId = filter_var($_POST['school_id'] ?? $selectedSchoolId, FILTER_VALIDATE_INT);
+        if ($submittedSchoolId === false || $submittedSchoolId < 1 || !in_array((int) $submittedSchoolId, $schoolIds, true)) {
+            $error = 'The selected school is invalid.';
+        } else {
+            $selectedSchoolId = (int) $submittedSchoolId;
+            $formData = [
+                'school_id' => $selectedSchoolId,
+                'staff_id' => is_string($_POST['staff_id'] ?? null) ? trim($_POST['staff_id']) : '',
+                'first_name' => is_string($_POST['first_name'] ?? null) ? trim($_POST['first_name']) : '',
+                'last_name' => is_string($_POST['last_name'] ?? null) ? trim($_POST['last_name']) : '',
+                'sdms_code' => is_string($_POST['sdms_code'] ?? null) ? trim($_POST['sdms_code']) : '',
+                'email' => is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '',
+                'phone' => is_string($_POST['phone'] ?? null) ? trim($_POST['phone']) : '',
+                'department' => is_string($_POST['department'] ?? null) ? trim($_POST['department']) : '',
+                'role' => is_string($_POST['role'] ?? null) ? $_POST['role'] : 'teacher',
+                'employment_type' => is_string($_POST['employment_type'] ?? null) ? $_POST['employment_type'] : 'full_time',
+                'gender' => is_string($_POST['gender'] ?? null) ? $_POST['gender'] : 'prefer_not_to_say',
+                'status' => is_string($_POST['status'] ?? null) ? $_POST['status'] : 'active',
+                'hire_date' => is_string($_POST['hire_date'] ?? null) ? trim($_POST['hire_date']) : '',
+                'salary' => is_string($_POST['salary'] ?? null) ? trim($_POST['salary']) : '',
+                'address' => is_string($_POST['address'] ?? null) ? trim($_POST['address']) : '',
+            ];
+
+            $allowedRoles = ['teacher', 'head_teacher', 'administrator', 'accountant', 'school_nurse', 'librarian', 'support_staff', 'other'];
+            $allowedEmploymentTypes = ['full_time', 'part_time', 'contract', 'temporary'];
+            $allowedGender = ['male', 'female', 'other', 'prefer_not_to_say'];
+            $allowedStatus = ['active', 'on_leave', 'suspended', 'inactive'];
+
+            if ($action === 'delete') {
+                $deleteId = filter_var($_POST['staff_id'] ?? null, FILTER_VALIDATE_INT);
+                if ($deleteId === false || $deleteId < 1) {
+                    $error = 'The selected staff record is invalid.';
+                } else {
+                    $deleteStatement = $database->prepare('DELETE FROM staff_members WHERE id = :id AND school_id = :school_id');
+                    $deleteStatement->execute([
+                        'id' => $deleteId,
+                        'school_id' => $selectedSchoolId,
+                    ]);
+                    if ($deleteStatement->rowCount() > 0) {
+                        $notice = 'The staff record was deleted successfully.';
+                        $formData = [
+                            'school_id' => $selectedSchoolId,
+                            'staff_id' => '',
+                            'first_name' => '',
+                            'last_name' => '',
+                            'sdms_code' => '',
+                            'email' => '',
+                            'phone' => '',
+                            'department' => '',
+                            'role' => 'teacher',
+                            'employment_type' => 'full_time',
+                            'gender' => 'prefer_not_to_say',
+                            'status' => 'active',
+                            'hire_date' => '',
+                            'salary' => '',
+                            'address' => '',
+                        ];
+                        $editingStaffId = null;
+                    } else {
+                        $error = 'The staff record could not be deleted.';
+                    }
+                }
+            } else {
+                if ($formData['first_name'] === '' || mb_strlen($formData['first_name']) > 80) {
+                    $error = 'Please enter a valid first name.';
+                } elseif ($formData['last_name'] === '' || mb_strlen($formData['last_name']) > 80) {
+                    $error = 'Please enter a valid last name.';
+                } elseif ($formData['sdms_code'] === '' || mb_strlen($formData['sdms_code']) > 50) {
+                    $error = 'Please enter a valid employee code.';
+                } elseif ($formData['department'] === '' || mb_strlen($formData['department']) > 100) {
+                    $error = 'Please enter a valid department name.';
+                } elseif (!in_array($formData['role'], $allowedRoles, true)) {
+                    $error = 'Please select a valid staff role.';
+                } elseif (!in_array($formData['employment_type'], $allowedEmploymentTypes, true)) {
+                    $error = 'Please select a valid employment type.';
+                } elseif (!in_array($formData['status'], $allowedStatus, true)) {
+                    $error = 'Please select a valid status.';
+                } elseif ($formData['gender'] !== '' && !in_array($formData['gender'], $allowedGender, true)) {
+                    $error = 'Please select a valid gender option.';
+                } elseif ($formData['email'] !== '' && (!filter_var($formData['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($formData['email']) > 255)) {
+                    $error = 'Please enter a valid email address.';
+                } elseif ($formData['phone'] !== '' && (!preg_match('/^\+?[0-9\s()\-]{7,30}$/', $formData['phone']) || mb_strlen($formData['phone']) > 30)) {
+                    $error = 'Please enter a valid phone number.';
+                } elseif ($formData['hire_date'] !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $formData['hire_date'])) {
+                    $error = 'Please use the YYYY-MM-DD format for the hire date.';
+                } elseif ($formData['salary'] !== '' && (!is_numeric($formData['salary']) || (float) $formData['salary'] < 0)) {
+                    $error = 'Salary must be a valid non-negative number.';
+                }
+
+                if ($error === '') {
+                    $employeeCodeValue = strtoupper($formData['sdms_code']);
+                    $emailValue = $formData['email'] !== '' ? strtolower($formData['email']) : null;
+                    $phoneValue = $formData['phone'] !== '' ? $formData['phone'] : null;
+                    $hireDateValue = $formData['hire_date'] !== '' ? $formData['hire_date'] : null;
+                    $salaryValue = $formData['salary'] !== '' ? (float) $formData['salary'] : null;
+
+                    try {
+                        $existingId = filter_var($formData['staff_id'] ?? '', FILTER_VALIDATE_INT);
+
+                        if ($existingId !== false && $existingId > 0) {
+                            $upsert = $database->prepare(
+                                'UPDATE staff_members
+                                 SET school_id = :school_id,
+                                     first_name = :first_name,
+                                     last_name = :last_name,
+                                     sdms_code = :sdms_code,
+                                     email = :email,
+                                     phone = :phone,
+                                     department = :department,
+                                     role = :role,
+                                     employment_type = :employment_type,
+                                     gender = :gender,
+                                     status = :status,
+                                     hire_date = :hire_date,
+                                     salary = :salary,
+                                     address = :address,
+                                     updated_at = CURRENT_TIMESTAMP
+                                 WHERE id = :id AND school_id = :school_id'
+                            );
+                            $upsert->execute([
+                                'school_id' => $selectedSchoolId,
+                                'first_name' => $formData['first_name'],
+                                'last_name' => $formData['last_name'],
+                                'sdms_code' => $employeeCodeValue,
+                                'email' => $emailValue,
+                                'phone' => $phoneValue,
+                                'department' => $formData['department'],
+                                'role' => $formData['role'],
+                                'employment_type' => $formData['employment_type'],
+                                'gender' => $formData['gender'],
+                                'status' => $formData['status'],
+                                'hire_date' => $hireDateValue,
+                                'salary' => $salaryValue,
+                                'address' => $formData['address'] !== '' ? $formData['address'] : null,
+                                'id' => $existingId,
+                            ]);
+                            if ($upsert->rowCount() > 0) {
+                                $notice = 'The staff record was updated successfully.';
+                            } else {
+                                $notice = 'No changes were made to the selected record.';
+                            }
+                            $editingStaffId = $existingId;
+                        } else {
+                            $insert = $database->prepare(
+                                'INSERT INTO staff_members (
+                                    school_id, first_name, last_name, sdms_code, email, phone,
+                                    department, role, employment_type, gender, status, hire_date, salary, address
+                                ) VALUES (
+                                    :school_id, :first_name, :last_name, :sdms_code, :email, :phone,
+                                    :department, :role, :employment_type, :gender, :status, :hire_date, :salary, :address
+                                )'
+                            );
+                            $insert->execute([
+                                'school_id' => $selectedSchoolId,
+                                'first_name' => $formData['first_name'],
+                                'last_name' => $formData['last_name'],
+                                'sdms_code' => $employeeCodeValue,
+                                'email' => $emailValue,
+                                'phone' => $phoneValue,
+                                'department' => $formData['department'],
+                                'role' => $formData['role'],
+                                'employment_type' => $formData['employment_type'],
+                                'gender' => $formData['gender'],
+                                'status' => $formData['status'],
+                                'hire_date' => $hireDateValue,
+                                'salary' => $salaryValue,
+                                'address' => $formData['address'] !== '' ? $formData['address'] : null,
+                            ]);
+                            $notice = 'A new staff record was created successfully.';
+                            $formData['staff_id'] = (string) $database->lastInsertId();
+                            $editingStaffId = null;
+                        }
+                    } catch (PDOException $exception) {
+                        error_log('SCMS staff management save error: ' . $exception->getMessage());
+                        if ((int) $exception->getCode() === 23000) {
+                            $error = 'This employee code is already assigned in the selected school.';
+                        } else {
+                            $error = 'The staff record could not be saved. Please try again later.';
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+$staffRows = [];
+$staffQuery = 'SELECT s.*, schools.name AS school_name
+               FROM staff_members s
+               INNER JOIN schools ON schools.id = s.school_id
+               WHERE s.school_id = :school_id';
+$staffParams = ['school_id' => $selectedSchoolId];
+
+if ($searchTerm !== '') {
+    $staffQuery .= ' AND (
+        s.first_name LIKE :search OR
+        s.last_name LIKE :search OR
+        s.sdms_code LIKE :search OR
+        s.department LIKE :search OR
+        s.email LIKE :search OR
+        s.phone LIKE :search
+    )';
+    $staffParams['search'] = '%' . $searchTerm . '%';
+}
+
+$staffQuery .= ' ORDER BY s.last_name, s.first_name';
+$staffStatement = $database->prepare($staffQuery);
+$staffStatement->execute($staffParams);
+$staffRows = $staffStatement->fetchAll();
+
+$summaryCounts = [
+    'total' => 0,
+    'active' => 0,
+    'on_leave' => 0,
+    'suspended' => 0,
+];
+$departmentCounts = [];
+$roleCounts = [];
+$recentStaffRows = $staffRows;
+
+foreach ($staffRows as $staffMember) {
+    $summaryCounts['total']++;
+    $status = (string) $staffMember['status'];
+    if (array_key_exists($status, $summaryCounts)) {
+        $summaryCounts[$status]++;
+    }
+    $department = (string) $staffMember['department'];
+    $departmentCounts[$department] = ($departmentCounts[$department] ?? 0) + 1;
+    $role = (string) $staffMember['role'];
+    $roleCounts[$role] = ($roleCounts[$role] ?? 0) + 1;
+}
+arsort($departmentCounts);
+usort($recentStaffRows, static fn (array $first, array $second): int => strcmp((string) $second['created_at'], (string) $first['created_at']));
+$recentStaffRows = array_slice($recentStaffRows, 0, 4);
+
+$schoolName = 'School';
+foreach ($schools as $school) {
+    if ((int) $school['id'] === $selectedSchoolId) {
+        $schoolName = $school['name'];
+        break;
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/staff.css">
+    <link rel="stylesheet" href="assets/css/staff_management.css">
+</head>
+<body class="staff-management-page">
+    <?php include __DIR__ . '/sidebar.php'; ?>
+    <div class="page-shell">
+        <main class="content">
+            <header class="topbar">
+                <label class="search-box" aria-label="Search staff records">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" form="staff-search-form" name="search" value="<?= scms_escape($searchTerm) ?>" placeholder="Search schools, users, or anything..." />
+                </label>
+
+                <div class="topbar-actions">
+                    <button class="notification" type="button" aria-label="Notifications">
+                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                    </button>
+                    <div class="user-pill">
+                        <span class="avatar" aria-hidden="true"><?= scms_escape(substr($user['first_name'], 0, 1) . substr($user['last_name'], 0, 1)) ?></span>
+                        <div>
+                            <strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong>
+                            <small><?= scms_escape(ucfirst(str_replace('_', ' ', $user['role']))) ?></small>
+                        </div>
+                        <i class="fa-solid fa-chevron-down user-chevron" aria-hidden="true"></i>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-header">
+                <div>
+                    <div class="breadcrumb" aria-label="Breadcrumb">
+                        <i class="fa-solid fa-house" aria-hidden="true"></i>
+                        <span>/</span>
+                        <span>All Students &amp; Staff</span>
+                        <span>/</span>
+                        <span class="current">Staff</span>
+                    </div>
+                    <h1>Staff Management</h1>
+                    <p>Manage all school staff members, add new staff, edit information, and assign roles.</p>
+                </div>
+                <a class="cta" href="add_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add New Staff
+                </a>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-card summary-total">
+                    <span class="summary-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">Total Staff</span>
+                        <strong class="summary-value"><?= (int) $summaryCounts['total'] ?></strong>
+                        <span class="summary-footer"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i> All registered employees</span>
+                    </div>
+                </div>
+                <div class="summary-card summary-active">
+                    <span class="summary-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">Active Staff</span>
+                        <strong class="summary-value"><?= (int) $summaryCounts['active'] ?></strong>
+                        <span class="summary-footer">Currently active staff</span>
+                    </div>
+                </div>
+                <div class="summary-card summary-leave">
+                    <span class="summary-icon"><i class="fa-regular fa-clock" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">On Leave</span>
+                        <strong class="summary-value"><?= (int) $summaryCounts['on_leave'] ?></strong>
+                        <span class="summary-footer">Currently on leave</span>
+                    </div>
+                </div>
+                <div class="summary-card summary-suspended">
+                    <span class="summary-icon"><i class="fa-solid fa-ban" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">Suspended</span>
+                        <strong class="summary-value"><?= (int) $summaryCounts['suspended'] ?></strong>
+                        <span class="summary-footer">Suspended staff records</span>
+                    </div>
+                </div>
+            </div>
+
+            <?php if ($notice !== ''): ?>
+                <div class="notice success" role="status"><?= scms_escape($notice) ?></div>
+            <?php elseif ($error !== ''): ?>
+                <div class="notice error" role="alert"><?= scms_escape($error) ?></div>
+            <?php endif; ?>
+
+            <div class="dashboard-grid">
+                <div class="staff-main-column">
+                    <form id="staff-search-form" method="get" action="staff_management.php">
+                        <div class="filter-toolbar">
+                            <label class="filter-search">
+                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                <input type="search" data-table-search placeholder="Search by name, employee ID, department, or phone" aria-label="Search staff list">
+                            </label>
+                            <select class="filter-select" name="school_id" aria-label="Filter by school" onchange="this.form.submit()">
+                                <?php foreach ($schools as $school): ?>
+                                    <option value="<?= (int) $school['id'] ?>" <?= (int) $school['id'] === $selectedSchoolId ? 'selected' : '' ?>>
+                                        <?= scms_escape($school['name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <select class="filter-select" data-table-filter="4" aria-label="Filter by department">
+                                <option value="">All Departments</option>
+                                <?php foreach (array_keys($departmentCounts) as $department): ?>
+                                    <option value="<?= scms_escape($department) ?>"><?= scms_escape($department) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <select class="filter-select" data-table-filter="5" aria-label="Filter by role">
+                                <option value="">All Roles</option>
+                                <?php foreach (array_keys($roleCounts) as $role): ?>
+                                    <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $role))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $role))) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <select class="filter-select" data-table-filter="7" aria-label="Filter by status">
+                                <option value="">All Statuses</option>
+                                <?php foreach (['active', 'on_leave', 'suspended', 'inactive'] as $status): ?>
+                                    <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $status))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $status))) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </form>
+
+                    <section class="table-card">
+                        <div class="card-header">
+                            <h2 class="card-title">Staff List <span>(<?= (int) $summaryCounts['total'] ?>)</span></h2>
+                            <span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <?= scms_escape($schoolName) ?></span>
+                        </div>
+                    <div class="table-wrap">
+                        <table id="staffTable" class="table table-hover staff-table" aria-label="Staff records table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Photo</th>
+                                    <th>Name</th>
+                                    <th>Employee ID</th>
+                                    <th>Department</th>
+                                    <th>Role</th>
+                                    <th>School</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($staffRows as $rowIndex => $staffMember): ?>
+                                        <tr>
+                                            <td class="row-number"><?= (int) $rowIndex + 1 ?></td>
+                                            <td><img class="staff-photo" src="<?= scms_escape($staffMember['profile_image_path']) ?>" alt="" onerror="this.onerror=null;this.src='assets/images/staff-placeholder.svg';"></td>
+                                            <td class="name-cell">
+                                                <strong><?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?></strong>
+                                                <small><?= scms_escape($staffMember['email'] ?? '-') ?></small>
+                                            </td>
+                                            <td class="employee-code"><?= scms_escape($staffMember['sdms_code']) ?></td>
+                                            <td><?= scms_escape($staffMember['department']) ?></td>
+                                            <td><span class="role-badge role-<?= scms_escape($staffMember['role']) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $staffMember['role']))) ?></span></td>
+                                            <td><?= scms_escape($staffMember['school_name']) ?></td>
+                                            <td>
+                                                <span class="pill <?= scms_escape($staffMember['status']) ?>"><?= scms_escape(str_replace('_', ' ', ucfirst($staffMember['status']))) ?></span>
+                                            </td>
+                                            <td>
+                                                <div class="row-actions">
+                                                    <a class="action-button" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>&amp;edit=<?= (int) $staffMember['id'] ?>" aria-label="Edit <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?>" title="Edit staff">
+                                                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                                    </a>
+                                                    <form method="post" action="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>" onsubmit="return confirm('Delete this staff record?');">
+                                                        <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
+                                                        <input type="hidden" name="action" value="delete">
+                                                        <input type="hidden" name="school_id" value="<?= (int) $selectedSchoolId ?>">
+                                                        <input type="hidden" name="staff_id" value="<?= (int) $staffMember['id'] ?>">
+                                                        <button class="action-button action-delete" type="submit" aria-label="Delete <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?>" title="Delete staff">
+                                                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    </section>
+                </div>
+
+                <aside class="staff-side-column">
+                    <section class="side-card quick-actions-card">
+                        <h2 class="side-card-title">Quick Actions</h2>
+                        <?php if ($canImportStaff): ?>
+                            <a class="quick-action primary-action" href="add_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i> Add New Staff
+                            </a>
+                        <?php endif; ?>
+                        <?php if ($canImportStaff): ?>
+                            <a class="quick-action" href="import_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                                <i class="fa-solid fa-file-import" aria-hidden="true"></i> Import Staff (CSV)
+                            </a>
+                        <?php endif; ?>
+                        <?php if ($canBulkUpdateStaff): ?>
+                            <a class="quick-action" href="bulk_update_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Bulk Update
+                            </a>
+                        <?php endif; ?>
+                        <a class="quick-action" href="#staffTable">
+                            <i class="fa-regular fa-address-card" aria-hidden="true"></i> Browse Staff List
+                        </a>
+                        <button class="quick-action" type="button" onclick="window.print()">
+                            <i class="fa-solid fa-print" aria-hidden="true"></i> Print Staff List
+                        </button>
+                        <a class="quick-action" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">
+                            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear Search
+                        </a>
+                    </section>
+
+                    <section class="side-card department-card">
+                        <h2 class="side-card-title">Staff by Department</h2>
+                        <ul class="department-list">
+                            <?php $departmentIndex = 0; ?>
+                            <?php foreach ($departmentCounts as $department => $count): ?>
+                                <?php if ($departmentIndex++ >= 6) { break; } ?>
+                                <li>
+                                    <span class="department-icon department-icon-<?= (int) (($departmentIndex - 1) % 5) ?>">
+                                        <i class="fa-solid <?= ['fa-building', 'fa-chalkboard-user', 'fa-laptop', 'fa-kit-medical', 'fa-book'][($departmentIndex - 1) % 5] ?>" aria-hidden="true"></i>
+                                    </span>
+                                    <span class="department-name"><?= scms_escape($department) ?></span>
+                                    <strong><?= (int) $count ?></strong>
+                                </li>
+                            <?php endforeach; ?>
+                            <?php if ($departmentCounts === []): ?>
+                                <li class="empty-state">No staff departments yet.</li>
+                            <?php endif; ?>
+                        </ul>
+                    </section>
+
+                    <section class="side-card recent-card">
+                        <div class="side-card-heading">
+                            <h2 class="side-card-title">Recent Staff Additions</h2>
+                        </div>
+                        <ul class="recent-list">
+                            <?php foreach ($recentStaffRows as $staffMember): ?>
+                                <li>
+                                    <img src="<?= scms_escape($staffMember['profile_image_path']) ?>" alt="" onerror="this.onerror=null;this.src='assets/images/staff-placeholder.svg';">
+                                    <span class="recent-copy">
+                                        <strong><?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?></strong>
+                                        <small><?= scms_escape($staffMember['department']) ?></small>
+                                    </span>
+                                    <time datetime="<?= scms_escape($staffMember['created_at']) ?>"><?= scms_escape(date('M j', strtotime((string) $staffMember['created_at']))) ?></time>
+                                </li>
+                            <?php endforeach; ?>
+                            <?php if ($recentStaffRows === []): ?>
+                                <li class="empty-state">No staff records to show.</li>
+                            <?php endif; ?>
+                        </ul>
+                    </section>
+                </aside>
+            </div>
+        </main>
+    </div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="assets/js/staff.js"></script>
+<script>
+// AJAX search with debounce
+(function() {
+    var searchInput = document.querySelector('input[name="search"]');
+    if (searchInput) {
+        var debounceTimer;
+        searchInput.addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(function() {
+                var form = document.getElementById('staff-search-form');
+                if (form) form.submit();
+            }, 500);
+        });
+    }
+
+    document.querySelectorAll('[data-table-filter]').forEach(function(filter) {
+        filter.addEventListener('change', function() {
+            if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#staffTable')) {
+                jQuery('#staffTable').DataTable().column(filter.dataset.tableFilter).search(filter.value).draw();
+            }
+        });
+    });
+
+    var tableSearch = document.querySelector('[data-table-search]');
+    if (tableSearch) {
+        tableSearch.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') event.preventDefault();
+        });
+        tableSearch.addEventListener('input', function() {
+            if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#staffTable')) {
+                jQuery('#staffTable').DataTable().search(tableSearch.value).draw();
+            }
+        });
+    }
+})();
+
+// Toast notification helper
+function showToast(message, type) {
+    type = type || 'success';
+    var toast = document.createElement('div');
+    toast.className = 'toast toast-' + type;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(function() { toast.remove(); }, 4000);
+}
+
+// Loading state for buttons
+document.querySelectorAll('form').forEach(function(form) {
+    form.addEventListener('submit', function() {
+        var btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.classList.add('btn-loading');
+    });
+});
+</script>
+</body>
+</html>
