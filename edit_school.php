@@ -1123,10 +1123,9 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
                                 <span class="drop-text">⬆ Upload Logo</span>
                             </label>
                             <div class="logo-preview">
-                                <div class="preview-badge">
-                                    <?php if ($currentLogoUrl !== ''): ?>
-                                        <img src="<?= scms_escape($currentLogoUrl) ?>" alt="<?= scms_escape((string) $school['name']) ?> logo" style="max-width:100%;max-height:100%;object-fit:contain;">
-                                    <?php else: ?>
+                                <img id="logoPreview" src="<?= $currentLogoUrl !== '' ? scms_escape($currentLogoUrl) : '' ?>" alt="Logo preview" style="<?= $currentLogoUrl !== '' ? 'max-width:100%;max-height:100%;object-fit:contain;' : 'display:none;max-width:100%;max-height:100%;object-fit:contain;' ?>">
+                                <div class="preview-badge" id="logoInitialsBadge" style="<?= $currentLogoUrl !== '' ? 'display:none;' : '' ?>">
+                                    <?php if ($currentLogoUrl === ''): ?>
                                         <div class="preview-mark" id="logoInitials"><?= scms_escape(substr($summarySchoolCode, 0, 2) ?: 'GH') ?></div>
                                     <?php endif; ?>
                                 </div>
@@ -1191,5 +1190,26 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
 
         updateSummary();
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var fileInput = document.querySelector('input[name="logo"]');
+    var preview = document.getElementById('logoPreview');
+    var badge = document.getElementById('logoInitialsBadge');
+    if (fileInput && preview) {
+        fileInput.addEventListener('change', function(e) {
+            var file = e.target.files[0];
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function(ev) {
+                    preview.src = ev.target.result;
+                    preview.style.display = 'block';
+                    if (badge) badge.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+});
+</script>
 </body>
 </html>

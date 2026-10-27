@@ -1075,7 +1075,8 @@ $summaryStatus = ucfirst($formValues['status']);
                                 <span class="drop-text">⬆ Upload Logo</span>
                             </label>
                             <div class="logo-preview">
-                                <div class="preview-badge">
+                                <img id="logoPreview" src="" alt="Logo preview" style="display:none;max-width:100%;max-height:120px;object-fit:contain;">
+                                <div class="preview-badge" id="logoInitialsBadge">
                                     <div class="preview-mark" id="logoInitials"><?= scms_escape(substr($summarySchoolCode, 0, 2) ?: 'GH') ?></div>
                                 </div>
                             </div>
@@ -1137,5 +1138,29 @@ $summaryStatus = ucfirst($formValues['status']);
 
         updateSummary();
     </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var fileInput = document.querySelector('input[name="logo"]');
+    var preview = document.getElementById('logoPreview');
+    var badge = document.getElementById('logoInitialsBadge');
+    if (fileInput && preview) {
+        fileInput.addEventListener('change', function(e) {
+            var file = e.target.files[0];
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function(ev) {
+                    preview.src = ev.target.result;
+                    preview.style.display = 'block';
+                    if (badge) badge.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.style.display = 'none';
+                if (badge) badge.style.display = 'block';
+            }
+        });
+    }
+});
+</script>
 </body>
 </html>
