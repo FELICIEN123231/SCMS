@@ -160,7 +160,7 @@ $csrfToken = scms_csrf_token();
               </span>
               <span><strong>SCMS</strong><small>School Staff &amp; Student ID Card System</small></span>
             </a>
-            <span class="login-status-tag">Secure access</span>
+            <span class="login-status-tag">Protected access</span>
           </div>
 
           <div class="login-heading-block">
@@ -168,7 +168,7 @@ $csrfToken = scms_csrf_token();
             <h2 id="login-heading">Sign in</h2>
           </div>
 
-          <p class="login-subheading">Access your SCMS dashboard to continue.</p>
+          <p class="login-subheading">Use your school credentials to access your dashboard.</p>
         </header>
 
         <?php if ($error !== ''): ?>

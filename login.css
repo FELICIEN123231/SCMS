@@ -428,7 +428,7 @@
   display: block;
   margin-top: 2px;
   color: #5f7ea7;
-  font-size: 8px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -441,7 +441,7 @@
   background: #edf5ff;
   border: 1px solid #d9e9ff;
   border-radius: 999px;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -461,7 +461,7 @@
 .login-page .login-kicker {
   margin: 0 0 6px;
   color: #5f7ea7;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -477,7 +477,7 @@
 .login-page .login-subheading {
   margin: 12px 0 0;
   color: #5d7aa4;
-  font-size: 8px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -575,17 +575,17 @@
 .login-page .login-card .sign-in-button {
   display: flex;
   width: 100%;
-  min-height: 52px;
+  min-height: 54px;
   align-items: center;
   justify-content: center;
   gap: 10px;
   margin-top: 10px;
   padding: 0 18px;
   color: #fff;
-  background: linear-gradient(100deg, #237fe9, #2072e2);
-  border: 0;
+  background: linear-gradient(100deg, #227ee8, #1d6fe7);
+  border: 1px solid rgba(25, 101, 220, 0.2);
   border-radius: 12px;
-  box-shadow: 0 10px 18px rgba(33, 110, 228, 0.2);
+  box-shadow: 0 12px 18px rgba(33, 110, 228, 0.18);
   font: 700 15px "Segoe UI", Arial, sans-serif;
   cursor: pointer;
   transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
@@ -594,7 +594,7 @@
 .login-page .login-card .sign-in-button:hover {
   background: #145fc9;
   transform: translateY(-1px);
-  box-shadow: 0 14px 20px rgba(33, 110, 228, 0.18);
+  box-shadow: 0 14px 20px rgba(33, 110, 228, 0.22);
 }
 
 .login-page .login-card .sign-in-button svg { width: 18px; height: 18px; }
@@ -604,7 +604,7 @@
   gap: 14px;
   margin: 24px 0 14px;
   color: #6883ab;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -615,7 +615,7 @@
 
 .login-page .login-card .verify-button {
   display: flex;
-  min-height: 52px;
+  min-height: 54px;
   align-items: center;
   justify-content: center;
   gap: 10px;
@@ -625,12 +625,13 @@
   border-radius: 12px;
   font-size: 15px;
   font-weight: 700;
-  transition: background .2s ease, transform .2s ease;
+  transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
 }
 
 .login-page .login-card .verify-button:hover {
   background: #f3f8ff;
   transform: translateY(-1px);
+  box-shadow: 0 8px 14px rgba(31, 104, 219, 0.08);
 }
 
 .login-page .login-card .verify-button svg { width: 20px; height: 20px; }
@@ -705,15 +706,4 @@
   .login-page .login-card .forgot-link { font-size: 8px; }
 }
 
-.login-page .login-card .input-wrap,
-.login-page .remember-option input,
-.login-page .login-card .sign-in-button,
-.login-page .login-card .verify-button {
-  transform: scale(.6);
-  transform-origin: center;
-}
-
-.login-page .login-card .sign-in-button:hover {
-  transform: scale(.6) translateY(-1px);
-}
 
