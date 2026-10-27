@@ -683,7 +683,7 @@ foreach ($schools as $school) {
 
         .content-grid {
             display: grid;
-            grid-template-columns: minmax(0, 1.7fr) minmax(320px, 0.78fr);
+            grid-template-columns: minmax(0, 1fr);
             gap: 18px;
         }
 
@@ -693,6 +693,15 @@ foreach ($schools as $school) {
             border-radius: 16px;
             box-shadow: var(--shadow);
             overflow: hidden;
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .table-card .table-wrap {
+            flex: 1 1 auto;
+            overflow: auto;
         }
 
         .card-header {
