@@ -283,7 +283,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             </section>
 
             <section class="platform-panel" id="platform-schools">
-              <header class="platform-panel-header"><h2>Schools Overview</h2><a href="school%20management.php" class="platform-panel-link">View All Schools <span aria-hidden="true">→</span></a></header>
+              <header class="platform-panel-header"><h2>Schools Overview</h2><a href="school%20management.php" class="platform-panel-link">View All Schools <span aria-hidden="true">Ã¢â€ â€™</span></a></header>
               <div class="platform-school-table-wrap">
                 <table class="platform-school-table">
                   <thead><tr><th>#</th><th>School Name</th><th>Type</th><th>Students</th><th>Staff</th><th>Cards Issued</th><th>Status</th><th>Actions</th></tr></thead>
@@ -313,20 +313,20 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             <section class="platform-panel">
               <header class="platform-panel-header"><h2>Card Status Overview</h2></header>
               <div class="platform-donut-body">
-                <div class="platform-donut is-empty"><span class="platform-donut-center"><strong>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</strong><span>Total Cards</span></span></div>
+                <div class="platform-donut is-empty"><span class="platform-donut-center"><strong>ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â</strong><span>Total Cards</span></span></div>
                 <div class="platform-donut-legend">
-                  <div><i></i><span>Active</span><small>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</small></div>
-                  <div><i class="orange"></i><span>Expired</span><small>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</small></div>
-                  <div><i class="red"></i><span>Revoked</span><small>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</small></div>
-                  <div><i class="purple"></i><span>Lost</span><small>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</small></div>
-                  <div><i class="blue"></i><span>Damaged</span><small>ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â</small></div>
+                  <div><i></i><span>Active</span><small>ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â</small></div>
+                  <div><i class="orange"></i><span>Expired</span><small>ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â</small></div>
+                  <div><i class="red"></i><span>Revoked</span><small>ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â</small></div>
+                  <div><i class="purple"></i><span>Lost</span><small>ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â</small></div>
+                  <div><i class="blue"></i><span>Damaged</span><small>ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â</small></div>
                 </div>
               </div>
               <div class="platform-empty-state"><strong>Card tracking isn't configured</strong><span>Card statuses will be summarized here when the card module is available.</span></div>
             </section>
 
             <section class="platform-panel">
-              <header class="platform-panel-header"><h2>Recent Activities <small>(System Wide)</small></h2><a href="#platform-activity" class="platform-panel-link">View All <span aria-hidden="true">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</span></a></header>
+              <header class="platform-panel-header"><h2>Recent Activities <small>(System Wide)</small></h2><a href="#platform-activity" class="platform-panel-link">View All <span aria-hidden="true">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢</span></a></header>
               <div class="platform-activity-list" id="platformActivity" aria-live="polite">
                 <?php if ($platformActivity === []): ?>
                 <div class="platform-empty-state"><strong>No system activity recorded</strong><span>Activity appears here when platform actions are logged.</span></div>
@@ -344,7 +344,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                   if ($activityDetails === '') {
                       $activityDetails = $platformLog['school_name'] ?? 'Platform event';
                   } elseif (!empty($platformLog['school_name'])) {
-                      $activityDetails .= ' Ãƒâ€šÃ‚Â· ' . $platformLog['school_name'];
+                      $activityDetails .= ' ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· ' . $platformLog['school_name'];
                   }
                 ?>
                 <div class="platform-activity-row" data-platform-search="<?= scms_escape($activityText . ' ' . $activityDetails) ?>" data-school-id="<?= (int) ($platformLog['school_id'] ?? 0) ?>">
@@ -358,7 +358,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             </section>
 
             <section class="platform-panel">
-              <header class="platform-panel-header"><h2>School Distribution</h2><a href="school%20management.php" class="platform-panel-link">View All <span aria-hidden="true">→</span></a></header>
+              <header class="platform-panel-header"><h2>School Distribution</h2><a href="school%20management.php" class="platform-panel-link">View All <span aria-hidden="true">Ã¢â€ â€™</span></a></header>
               <?php if ($platformSchools === []): ?>
               <div class="platform-empty-state"><strong>No school data available</strong></div>
               <?php else: ?>
@@ -379,11 +379,11 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             <section class="platform-panel">
               <header class="platform-panel-header"><h2>Quick Actions</h2></header>
               <div class="platform-actions">
-                <a href="school%20management.php" class="platform-action platform-action-blue"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 2 7v2h20V7L12 2ZM4 11v8H2v2h20v-2h-2v-8h-4v8h-2v-8h-4v8H8v-8H4Z"/></svg>Manage Schools</a>
-                <span class="platform-action platform-action-green is-unavailable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>Add School</span>
+                <?php if (scms_has_permission("admin.settings")): ?><a href="school%20management.php" class="platform-action platform-action-blue"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 2 7v2h20V7L12 2ZM4 11v8H2v2h20v-2h-2v-8h-4v8h-2v-8h-4v8H8v-8H4Z"/></svg>Manage Schools</a><?php endif; ?>
+                <?php if ($isSuperAdmin): ?><span class="platform-action platform-action-green is-unavailable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>Add School</span><?php endif; ?>
                 <span class="platform-action platform-action-purple is-unavailable"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Z"/></svg>View All Students</span>
                 <a href="users.php" class="platform-action platform-action-orange"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17a4 4 0 0 1 0 7.5 6 6 0 0 1 4 5.5v1h-2v-1a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9.1Z"/></svg>View All Staff</a>
-                <span class="platform-action platform-action-teal is-unavailable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3.1 1.3v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3.1-1.3l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-1.3-3.1h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 1.3-3.1l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3.1-1.3v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3.1 1.3l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 1.3 3.1h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-1.3 3.1Z"/></svg>System Settings</span>
+                <?php if ($isSuperAdmin): ?><span class="platform-action platform-action-teal is-unavailable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3.1 1.3v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3.1-1.3l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-1.3-3.1h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 1.3-3.1l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3.1-1.3v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3.1 1.3l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 1.3 3.1h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-1.3 3.1Z"/></svg>System Settings</span><?php endif; ?>
               </div>
             </section>
 
@@ -393,20 +393,20 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1m4 0h1m-6 4h1m4 0h1M9 21v-4h6v4"/></svg><span>Total Schools</span><strong><?= number_format($platformStats['schools']) ?></strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2m2-9a4 4 0 0 0 0-8m1 11a6 6 0 0 1 3 5v1"/></svg><span>Total Users</span><strong><?= number_format($platformStats['users']) ?></strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 3 7v5c0 5 4 8 9 9 5-1 9-4 9-9V7l-9-4Z"/><path d="m9 12 2 2 4-5"/></svg><span>Total Roles</span><strong><?= number_format($platformStats['roles']) ?></strong></div>
-                <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Database Size</span><strong><?= $platformStats['database_size'] > 0 ? number_format($platformStats['database_size'] / 1048576, 1) . ' MB' : 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â' ?></strong></div>
+                <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Database Size</span><strong><?= $platformStats['database_size'] > 0 ? number_format($platformStats['database_size'] / 1048576, 1) . ' MB' : 'ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â' ?></strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h8"/></svg><span>Application Version</span><strong>1.0.0</strong></div>
                 <div class="platform-system-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Last Backup</span><strong>Not configured</strong></div>
               </div>
             </section>
 
             <section class="platform-panel">
-              <header class="platform-panel-header"><h2>Pending Requests</h2><span class="platform-panel-link">View All <span aria-hidden="true">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</span></span></header>
+              <header class="platform-panel-header"><h2>Pending Requests</h2><span class="platform-panel-link">View All <span aria-hidden="true">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢</span></span></header>
               <div class="platform-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><strong>Request tracking isn't configured</strong><span>Requests will appear here when an approvals workflow is available.</span></div>
             </section>
           </div>
         </div>
 
-        <footer class="platform-footer"><span class="platform-footer-copy"><span>School ID Manager</span><span>v1.0</span><span>Super Admin Panel</span></span><span class="platform-footer-right">Secure &nbsp;ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢&nbsp; Reliable &nbsp;ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢&nbsp; For a Better Tomorrow</span></footer>
+        <footer class="platform-footer"><span class="platform-footer-copy"><span>School ID Manager</span><span>v1.0</span><span>Super Admin Panel</span></span><span class="platform-footer-right">Secure &nbsp;ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢&nbsp; Reliable &nbsp;ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢&nbsp; For a Better Tomorrow</span></footer>
       </main>
     </div>
   </div>
@@ -549,10 +549,10 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
           <article class="scms-panel scms-quick-panel">
             <header class="scms-panel-heading"><h2>Quick Actions</h2></header>
             <div class="scms-quick-actions">
-              <span class="scms-action scms-action-blue is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9v-1.5A5.5 5.5 0 0 1 7.5 14h3a5.5 5.5 0 0 1 5.5 5.5V21H2Zm17-10v3h-3v2h3v3h2v-3h3v-2h-3v-3h-2Z"/></svg>Register Student</span>
-              <span class="scms-action scms-action-green is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17a4 4 0 0 1 0 7.5 6 6 0 0 1 4 5.5v1h-2v-1a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9.1Z"/></svg>Register Staff</span>
-              <span class="scms-action scms-action-purple is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg>Generate Card</span>
-              <span class="scms-action scms-action-orange is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Print Cards</span>
+              <?php if (scms_has_permission("students.create")): ?><a href="register-student.php" class="scms-action scms-action-blue"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9v-1.5A5.5 5.5 0 0 1 7.5 14h3a5.5 5.5 0 0 1 5.5 5.5V21H2Zm17-10v3h-3v2h3v3h2v-3h3v-2h-3v-3h-2Z"/></svg>Register Student</a><?php else: ?><span class="scms-action scms-action-blue is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9v-1.5A5.5 5.5 0 0 1 7.5 14h3a5.5 5.5 0 0 1 5.5 5.5V21H2Zm17-10v3h-3v2h3v3h2v-3h3v-2h-3v-3h-2Z"/></svg>Register Student</span><?php endif; ?>
+              <?php if (scms_has_permission("staff.create")): ?><a href="register-staff.php" class="scms-action scms-action-green"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17a4 4 0 0 1 0 7.5 6 6 0 0 1 4 5.5v1h-2v-1a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9.1Z"/></svg>Register Staff</a><?php else: ?><span class="scms-action scms-action-green is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17a4 4 0 0 1 0 7.5 6 6 0 0 1 4 5.5v1h-2v-1a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9.1Z"/></svg>Register Staff</span><?php endif; ?>
+              <?php if (scms_has_permission("cards.generate")): ?><a href="generate-card.php" class="scms-action scms-action-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg>Generate Card</a><?php else: ?><span class="scms-action scms-action-purple is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg>Generate Card</span><?php endif; ?>
+              <?php if (scms_has_permission("cards.print")): ?><a href="print-cards.php" class="scms-action scms-action-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Print Cards</a><?php else: ?><span class="scms-action scms-action-orange is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Print Cards</span><?php endif; ?>
             </div>
           </article>
         </section>
