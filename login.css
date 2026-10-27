@@ -169,3 +169,402 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+.login-page {
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow-x: hidden;
+  color: #18345e;
+  background: #f7faff;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.login-page .auth-screen {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.login-page .auth-showcase {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 50px clamp(32px, 7.15vw, 110px) 48px;
+  color: #fff;
+  background: #1762ac;
+}
+
+.login-page .auth-showcase::before,
+.login-page .auth-showcase::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+}
+
+.login-page .auth-showcase::before {
+  background: url("images/hp-school-cards.jpg") center 28% / cover no-repeat;
+  filter: blur(2px);
+  transform: scale(1.08);
+}
+
+.login-page .auth-showcase::after {
+  background: linear-gradient(180deg, rgb(18 91 168 / 55%) 0%, rgb(4 49 107 / 72%) 100%);
+}
+
+.login-page .auth-brand,
+.login-page .showcase-copy,
+.login-page .showcase-tagline {
+  position: relative;
+  z-index: 1;
+}
+
+.login-page .auth-brand {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 20px;
+  color: #fff;
+}
+
+.login-page .auth-brand-mark {
+  display: grid;
+  width: 63px;
+  height: 58px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #fff;
+}
+
+.login-page .auth-brand-mark svg,
+.login-page .login-brand-mark svg {
+  width: 100%;
+  height: 100%;
+}
+
+.login-page .auth-brand > span:last-child,
+.login-page .login-brand > span:last-child {
+  display: grid;
+  line-height: 1.15;
+}
+
+.login-page .auth-brand strong {
+  font-size: 36px;
+  font-weight: 750;
+  letter-spacing: .01em;
+}
+
+.login-page .auth-brand small {
+  margin-top: 2px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.login-page .showcase-copy {
+  margin-top: clamp(70px, 8.8vh, 90px);
+}
+
+.login-page .showcase-copy h1 {
+  margin: 0 0 19px;
+  color: #fff;
+  font-size: clamp(36px, 3.25vw, 50px);
+  font-weight: 750;
+  letter-spacing: -.035em;
+  line-height: 1.19;
+}
+
+.login-page .showcase-copy > p {
+  margin: 0;
+  color: #f1f7ff;
+  font-size: 20px;
+  line-height: 1.55;
+}
+
+.login-page .showcase-features {
+  display: grid;
+  gap: 27px;
+  margin: 37px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.login-page .showcase-features li {
+  display: flex;
+  min-height: 80px;
+  align-items: center;
+  gap: 25px;
+}
+
+.login-page .showcase-icon {
+  display: grid;
+  width: 67px;
+  height: 67px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #fff;
+  background: #2381ed;
+  border-radius: 50%;
+}
+
+.login-page .showcase-icon svg { width: 35px; height: 35px; }
+.login-page .showcase-features li > span:last-child { display: grid; gap: 2px; }
+.login-page .showcase-features strong { color: #fff; font-size: 18px; font-weight: 700; }
+.login-page .showcase-features small { color: #f3f7ff; font-size: 15px; line-height: 1.45; }
+
+.login-page .showcase-tagline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: fit-content;
+  margin: auto 0 35px;
+  color: #fff;
+  font-family: "Segoe Print", "Bradley Hand", cursive;
+  font-size: 17px;
+  font-style: italic;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+}
+
+.login-page .showcase-tagline i { font-style: normal; }
+
+.login-page .showcase-tagline > span {
+  position: absolute;
+  right: 19%;
+  bottom: -12px;
+  left: 35%;
+  height: 2px;
+  background: #fff;
+  transform: rotate(-2deg);
+}
+
+.login-page .auth-panel {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  place-items: center;
+  padding: 48px 40px;
+  background: radial-gradient(ellipse at 51% 48%, #fff 0%, #fbfdff 60%, #f5f9ff 100%);
+}
+
+.login-page .auth-panel::before,
+.login-page .auth-panel::after {
+  position: absolute;
+  z-index: 0;
+  width: 190px;
+  height: 190px;
+  content: "";
+  background: #d6e6ff;
+  border-radius: 50%;
+}
+
+.login-page .auth-panel::before { top: -92px; right: -25px; }
+.login-page .auth-panel::after { right: -104px; bottom: -98px; width: 190px; height: 280px; }
+
+.login-page .login-card {
+  position: relative;
+  z-index: 1;
+  width: min(424px, 100%);
+  padding: 30px 30px 24px;
+  background: rgb(255 255 255 / 93%);
+  border: 1px solid #e7f0fb;
+  border-radius: 16px;
+  box-shadow: 0 12px 34px rgb(48 108 180 / 9%);
+  transform: none;
+}
+
+.login-page .login-card-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 0 41px;
+  text-align: center;
+}
+
+.login-page .login-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #0c2856;
+}
+
+.login-page .login-brand-mark {
+  display: grid;
+  width: 88px;
+  height: 80px;
+  place-items: center;
+  color: #176fe0;
+}
+
+.login-page .login-brand strong { font-size: 42px; font-weight: 750; letter-spacing: -.02em; }
+.login-page .login-brand small { margin-top: 2px; color: #17396e; font-size: 12px; white-space: nowrap; }
+.login-page .login-card-heading h2 { margin: 39px 0 4px; color: #0b2856; font: 750 34px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: -.025em; }
+.login-page .login-card-heading > p { margin: 0; color: #506f9e; font-size: 16px; }
+.login-page .login-card .form-alert { width: 100%; margin: -23px 0 18px; padding: 11px 13px; border-radius: 8px; font-size: 13px; }
+.login-page .login-card .login-form { display: grid; gap: 22px; }
+
+.login-page .login-card .input-wrap {
+  position: relative;
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  gap: 15px;
+  padding: 0 15px;
+  background: #fff;
+  border: 1px solid #cbdcf2;
+  border-radius: 9px;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.login-page .login-card .input-wrap:focus-within { border-color: #3d8af0; box-shadow: 0 0 0 3px rgb(36 120 229 / 12%); }
+.login-page .login-card .input-wrap > svg { width: 22px; height: 22px; flex: 0 0 auto; color: #5879a8; }
+.login-page .login-card .input-wrap > label { position: absolute; }
+.login-page .login-card .input-wrap input { width: 100%; min-width: 0; height: 56px; padding: 0; color: #15396e; background: transparent; border: 0; outline: 0; font: 400 16px "Segoe UI", Arial, sans-serif; }
+.login-page .login-card .input-wrap input::placeholder { color: #8ca5ca; opacity: 1; }
+.login-page .login-card .password-wrap { gap: 14px; }
+.login-page .login-card .password-wrap input { flex: 1 1 auto; }
+.login-page .login-card .password-toggle { display: grid; width: 30px; height: 36px; flex: 0 0 auto; place-items: center; padding: 0; color: #7892b6; background: transparent; border: 0; cursor: pointer; }
+.login-page .login-card .password-toggle svg { width: 23px; height: 23px; }
+
+.login-page .login-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1px;
+  color: #5674a2;
+  font-size: 14px;
+}
+
+.login-page .remember-option { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; }
+.login-page .remember-option input { width: 21px; height: 21px; margin: 0; accent-color: #1976e8; }
+.login-page .login-card .forgot-link { color: #0874f5; font-size: 14px; font-weight: 600; }
+.login-page .login-card .forgot-link:hover,
+.login-page .register-prompt a:hover { text-decoration: underline; }
+
+.login-page .login-card .sign-in-button {
+  display: flex;
+  width: 100%;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 13px;
+  padding: 0 18px;
+  color: #fff;
+  background: linear-gradient(100deg, #237fe9, #2072e2);
+  border: 0;
+  border-radius: 9px;
+  box-shadow: none;
+  font: 700 16px "Segoe UI", Arial, sans-serif;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.login-page .login-card .sign-in-button:hover { background: #145fc9; transform: translateY(-1px); }
+.login-page .login-card .sign-in-button svg { width: 21px; height: 21px; }
+.login-page .login-card .login-divider { display: flex; align-items: center; gap: 14px; margin: 28px 0 14px; color: #6883ab; font-size: 14px; font-weight: 500; }
+.login-page .login-card .login-divider::before,
+.login-page .login-card .login-divider::after { height: 1px; flex: 1; content: ""; background: #dce7f5; }
+
+.login-page .login-card .verify-button {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #0872ee;
+  background: #fff;
+  border: 1px solid #398aff;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 700;
+  transition: background .2s ease;
+}
+
+.login-page .login-card .verify-button:hover { background: #f3f8ff; }
+.login-page .login-card .verify-button svg { width: 22px; height: 22px; }
+.login-page .login-card .register-prompt { margin: 42px 0 0; color: #6883ab; font-size: 14px; text-align: center; }
+.login-page .login-card .register-prompt a { margin-left: 6px; color: #0872ee; font-weight: 700; }
+
+@media (max-width: 1150px) and (min-width: 761px) {
+  .login-page .auth-showcase { padding-right: 38px; padding-left: 50px; }
+  .login-page .showcase-copy { margin-top: 58px; }
+  .login-page .showcase-copy h1 { font-size: clamp(34px, 4vw, 46px); }
+  .login-page .showcase-copy > p { font-size: 17px; }
+  .login-page .showcase-features { gap: 17px; margin-top: 33px; }
+  .login-page .showcase-features li { gap: 17px; }
+  .login-page .showcase-icon { width: 57px; height: 57px; }
+  .login-page .showcase-features small { font-size: 13px; }
+  .login-page .auth-panel { padding: 30px; }
+  .login-page .login-card { padding: 30px 28px; }
+  .login-page .login-brand-mark { width: 69px; height: 64px; }
+  .login-page .login-brand strong { font-size: 35px; }
+  .login-page .login-card-heading h2 { margin-top: 32px; font-size: 29px; }
+  .login-page .login-card-heading { margin-bottom: 30px; }
+}
+
+@media (max-width: 760px) {
+  .login-page .auth-screen { grid-template-columns: 1fr; }
+  .login-page .auth-showcase { min-height: 0; padding: 28px 28px 25px; }
+  .login-page .auth-brand-mark { width: 48px; height: 44px; }
+  .login-page .auth-brand strong { font-size: 27px; }
+  .login-page .auth-brand small { font-size: 12px; }
+  .login-page .showcase-copy { margin-top: 35px; }
+  .login-page .showcase-copy h1 { margin-bottom: 12px; font-size: clamp(30px, 7vw, 42px); }
+  .login-page .showcase-copy > p { font-size: 15px; }
+  .login-page .showcase-break { display: none; }
+  .login-page .showcase-features { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px 12px; margin-top: 26px; }
+  .login-page .showcase-features li { min-height: 58px; gap: 11px; }
+  .login-page .showcase-icon { width: 45px; height: 45px; }
+  .login-page .showcase-icon svg { width: 25px; height: 25px; }
+  .login-page .showcase-features strong { font-size: 14px; }
+  .login-page .showcase-features small { font-size: 11px; }
+  .login-page .showcase-tagline { flex-wrap: wrap; margin: 25px 0 4px; font-size: 14px; white-space: normal; }
+  .login-page .auth-panel { min-height: auto; padding: 35px 22px; }
+  .login-page .login-card { width: min(364px, 100%); padding: 24px 22px; }
+  .login-page .login-card-heading { margin-bottom: 28px; }
+  .login-page .login-card-heading h2 { margin-top: 22px; font-size: 28px; }
+  .login-page .login-card-heading > p { font-size: 14px; }
+  .login-page .login-card .register-prompt { margin-top: 25px; }
+}
+
+@media (max-width: 480px) {
+  .login-page .auth-showcase { padding-inline: 20px; }
+  .login-page .auth-brand { gap: 10px; }
+  .login-page .auth-brand small { font-size: 10px; }
+  .login-page .showcase-features { grid-template-columns: 1fr; }
+  .login-page .showcase-features li { gap: 14px; }
+  .login-page .showcase-features small br { display: none; }
+  .login-page .showcase-tagline { font-size: 12px; }
+  .login-page .login-card { padding: 21px 16px; }
+  .login-page .login-brand-mark { width: 55px; height: 51px; }
+  .login-page .login-brand strong { font-size: 32px; }
+  .login-page .login-brand small { font-size: 10px; }
+  .login-page .login-card .login-options { gap: 12px; font-size: 12px; }
+  .login-page .login-card .forgot-link { font-size: 12px; }
+}
+
+.login-page .login-card .input-wrap,
+.login-page .remember-option input,
+.login-page .login-card .sign-in-button,
+.login-page .login-card .verify-button {
+  transform: scale(.6);
+  transform-origin: center;
+}
+
+.login-page .login-card .sign-in-button:hover {
+  transform: scale(.6) translateY(-1px);
+}

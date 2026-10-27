@@ -9,12 +9,20 @@ if (scms_current_user() !== null) {
 }
 
 $error = '';
-$identifier = '';
+$identifier = isset($_COOKIE['scms_remembered_identifier'])
+    && is_string($_COOKIE['scms_remembered_identifier'])
+    && strlen($_COOKIE['scms_remembered_identifier']) <= 254
+        ? trim($_COOKIE['scms_remembered_identifier'])
+        : '';
 $configurationError = false;
+$rememberIdentifier = true;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postedIdentifier = $_POST['identifier'] ?? '';
     $identifier = is_string($postedIdentifier) ? trim($postedIdentifier) : '';
+    $rememberIdentifier = isset($_POST['remember_identifier'])
+        && is_string($_POST['remember_identifier'])
+        && $_POST['remember_identifier'] === '1';
     $password = $_POST['password'] ?? '';
 
     if (!scms_csrf_is_valid($_POST['csrf_token'] ?? null)) {
@@ -62,6 +70,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['role'] = $user['role_name'];
                 $_SESSION['authenticated_at'] = time();
 
+                $cookieOptions = [
+                    'expires' => $rememberIdentifier ? time() + (30 * 24 * 60 * 60) : time() - 3600,
+                    'path' => '/',
+                    'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ];
+                setcookie('scms_remembered_identifier', $rememberIdentifier ? $identifier : '', $cookieOptions);
+
                 header('Location: dashboard.php');
                 exit;
             }
@@ -86,68 +103,73 @@ $csrfToken = scms_csrf_token();
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102a43">
+  <meta name="theme-color" content="#216fbe">
   <meta name="description" content="Sign in to the School Staff and Student ID Card Management System.">
-  <title> welcome to SCMS </title>
+  <title>Sign in | SCMS</title>
   <link rel="stylesheet" href="assets/css/normalize.css">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="login.css?v=<?= (int) filemtime(__DIR__ . '/login.css') ?>">
   <script src="assets/js/feature-detect.js"></script>
   <script src="login.js" defer></script>
 </head>
-<body class="auth-page">
+<body class="auth-page login-page">
   <a class="skip-link" href="#main-content">Skip to sign in</a>
-  <header class="site-header auth-header">
-    <div class="container header-inner">
-      <a class="brand" href="home.php" aria-label="SCMS home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 40 40" fill="none">
-            <path d="M20 4 35 12.5v15L20 36 5 27.5v-15L20 4Z" fill="currentColor" opacity=".15"/>
-            <path d="M12 27V14h3.2l4.8 6.2 4.8-6.2H28v13h-3.5v-7.5L20 25l-4.5-5.5V27H12Z" fill="currentColor"/>
-          </svg>
+  <main class="auth-screen" id="main-content">
+    <section class="auth-showcase" aria-labelledby="showcase-heading">
+      <a class="auth-brand" href="home.php" aria-label="SCMS home">
+        <span class="auth-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 52 48" fill="none"><path d="M3 12 26 1l23 11-23 12L3 12Z" fill="currentColor"/><path d="M10 18v13l16 9 16-9V18L26 27 10 18Z" fill="currentColor"/><path d="M5 14v13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="5" cy="30" r="2.5" fill="currentColor"/></svg>
         </span>
-        <span class="brand-copy"><strong>School Staff & Student
-ID Card Management System</strong><small>School ID management</small></span>
+        <span><strong>SCMS</strong><small>School Staff &amp; Student ID Card System</small></span>
       </a>
-      <a class="auth-home-link" href="home.php"><span aria-hidden="true">←</span> Back to home</a>
-    </div>
-  </header>
 
-  <main class="auth-main" id="main-content">
-    <div class="auth-layout">
-      <section class="auth-intro" aria-labelledby="welcome-heading">
-        <span class="auth-eyebrow"><span></span> Your school community, connected</span>
-        <h1 id="welcome-heading">Good to see <span>you again.</span></h1>
-        <p>Sign in to manage school identities and continue where your work matters.</p>
-        <div class="auth-illustration" aria-hidden="true">
-          <div class="auth-ring ring-one"></div>
-          <div class="auth-ring ring-two"></div>
-          <div class="auth-card">
-            <div class="auth-card-header">
-              <span class="auth-card-logo">M</span>
-              <span><strong>SCHOOL ID</strong><small>IDENTITY CARD</small></span>
-              <span class="auth-card-dot"></span>
-            </div>
-            <div class="auth-card-body">
-              <span class="auth-card-avatar"></span>
-              <span class="auth-card-lines"><i></i><i></i><i></i></span>
-            </div>
-            <div class="auth-card-footer">SCHOOL COMMUNITY <span>SCMS</span></div>
+      <div class="showcase-copy">
+        <h1 id="showcase-heading">Smart Identification<br>for a Safer School</h1>
+        <p>Manage student and staff records, generate secure<br class="showcase-break"> ID cards, and verify identities using QR codes.</p>
+
+        <ul class="showcase-features">
+          <li>
+            <span class="showcase-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2H4Z"/></svg></span>
+            <span><strong>Students</strong><small>Register and manage student profiles<br>with ease.</small></span>
+          </li>
+          <li>
+            <span class="showcase-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="7" r="4"/><circle cx="18" cy="9" r="3"/><path d="M1 21v-2a8 8 0 0 1 16 0v2H1Zm15-8a6 6 0 0 1 7 6v2h-4v-2a10 10 0 0 0-3-6Z"/></svg></span>
+            <span><strong>Staff</strong><small>Manage teachers and employees<br>efficiently.</small></span>
+          </li>
+          <li>
+            <span class="showcase-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="10" r="2.5" fill="#2373c3"/><path d="M4 17c.4-2.1 1.7-3.2 4-3.2s3.6 1.1 4 3.2H4Zm9-7h6v1.6h-6zm0 3.5h6v1.6h-6z" fill="#2373c3"/></svg></span>
+            <span><strong>ID Cards</strong><small>Create and print identification cards<br>with QR codes.</small></span>
+          </li>
+          <li>
+            <span class="showcase-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 21 6v6c0 5-3.5 8.7-9 10-5.5-1.3-9-5-9-10V6l9-4Z"/><path d="m12 6 1.6 3.7 4 .3-3 2.6 1 3.9-3.6-2-3.6 2 1-3.9-3-2.6 4-.3L12 6Z" fill="#2373c3"/></svg></span>
+            <span><strong>QR Verification</strong><small>Quickly verify card authenticity<br>and validity.</small></span>
+          </li>
+        </ul>
+      </div>
+
+      <p class="showcase-tagline">Better Management <i>·</i> Safer Schools <i>·</i> Brighter Future<span aria-hidden="true"></span></p>
+    </section>
+
+    <section class="auth-panel" aria-labelledby="login-heading">
+      <div class="login-card">
+        <header class="login-card-heading">
+          <div class="login-brand-row">
+            <a class="login-brand" href="home.php" aria-label="SCMS home">
+              <span class="login-brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 52 48" fill="none"><path d="M3 12 26 1l23 11-23 12L3 12Z" fill="currentColor"/><path d="M10 18v13l16 9 16-9V18L26 27 10 18Z" fill="currentColor"/><path d="M5 14v13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="5" cy="30" r="2.5" fill="currentColor"/></svg>
+              </span>
+              <span><strong>SCMS</strong><small>School Staff &amp; Student ID Card System</small></span>
+            </a>
+            <span class="login-status-tag">Secure access</span>
           </div>
-          <span class="auth-float auth-float-top"><i>✓</i> Secure access</span>
-          <span class="auth-float auth-float-bottom"><i>▦</i> One school, one identity</span>
-        </div>
-        <div class="auth-trust"><span aria-hidden="true">✓</span> Your account is protected with secure sign-in.</div>
-      </section>
 
-      <section class="login-card" aria-labelledby="login-heading">
-        <div class="login-card-heading">
-          <span class="login-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 4.5 6v5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 12.2 11.2 14l3.5-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-          <h2 id="login-heading">Sign in to SCMS</h2>
-          <p>Enter your account details to access your workspace.</p>
-        </div>
+          <div class="login-heading-block">
+            <p class="login-kicker">Welcome back</p>
+            <h2 id="login-heading">Sign in</h2>
+          </div>
+
+          <p class="login-subheading">Access your SCMS dashboard to continue.</p>
+        </header>
 
         <?php if ($error !== ''): ?>
           <div class="form-alert<?= $configurationError ? ' form-alert-info' : '' ?>" role="alert">
@@ -159,38 +181,40 @@ ID Card Management System</strong><small>School ID management</small></span>
         <form class="login-form" action="login.php" method="post">
           <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
 
-          <div class="form-field">
-            <label for="identifier">Username or email</label>
-            <div class="input-wrap">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.6"/><path d="M5 20v-1.5a5.5 5.5 0 0 1 5.5-5.5h3a5.5 5.5 0 0 1 5.5 5.5V20H5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-              <input id="identifier" name="identifier" type="text" value="<?= scms_escape($identifier) ?>" placeholder="Enter your username or email" autocomplete="username" maxlength="254" required autofocus>
-            </div>
+          <div class="input-wrap">
+            <label class="sr-only" for="identifier">Username or email address</label>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M5 20v-1.5a5.5 5.5 0 0 1 5.5-5.5h3a5.5 5.5 0 0 1 5.5 5.5V20H5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <input id="identifier" name="identifier" type="text" value="<?= scms_escape($identifier) ?>" placeholder="Username or Email Address" autocomplete="username" maxlength="254" required autofocus>
           </div>
 
-          <div class="form-field">
-            <div class="label-row">
-              <label for="password">Password</label>
-              <a class="forgot-link" href="forgot-password.php">Forgot password?</a>
-            </div>
-            <div class="input-wrap password-wrap">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-              <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" maxlength="4096" required>
-              <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password">Show</button>
-            </div>
+          <div class="input-wrap password-wrap">
+            <label class="sr-only" for="password">Password</label>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <input id="password" name="password" type="password" placeholder="Password" autocomplete="current-password" maxlength="4096" required>
+            <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3 21 21M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c5.5 0 9 7 9 7a16 16 0 0 1-3.1 4.1M6.2 6.2C3.9 7.8 3 12 3 12s3.5 7 9 7c1 0 1.9-.2 2.8-.6"/></svg>
+            </button>
           </div>
 
-          <button class="sign-in-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+          <div class="login-options">
+            <label class="remember-option"><input type="checkbox" name="remember_identifier" value="1"<?= $rememberIdentifier ? ' checked' : '' ?>><span>Remember me</span></label>
+            <a class="forgot-link" href="forgot-password.php">Forgot password?</a>
+          </div>
+
+          <button class="sign-in-button" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+            Sign In
+          </button>
         </form>
 
-        <div class="login-divider"><span>Authorized access only</span></div>
-        <p class="login-support">Having trouble signing in? <a href="forgot-password.php">Get account help</a></p>
-        <a class="public-verify-link" href="verify.php"><span aria-hidden="true">▦</span> Public ID verification <span aria-hidden="true">→</span></a>
-      </section>
-    </div>
+        <div class="login-divider"><span>OR</span></div>
+        <a class="verify-button" href="home.php#features">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9.5 12.2 1.7 1.8 3.5-4"/></svg>
+          Verify ID Card
+        </a>
+        <p class="register-prompt">Don’t have an account? <a href="home.php#contact">Register here</a></p>
+      </div>
+    </section>
   </main>
-  <footer class="auth-footer">
-    <span>© <?= date('Y') ?> SCMS</span>
-    <span><i></i> School community, connected</span>
-  </footer>
 </body>
 </html>
