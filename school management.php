@@ -281,7 +281,7 @@ $suspendedAngle = count($schools) > 0 ? (int) round($schoolCounts['suspended'] /
           <span class="school-title-icon" aria-hidden="true">▦</span>
           <div><h1>Schools Management</h1><p>Manage all registered schools in the system. Add, edit, or manage school status.</p></div>
         </div>
-        <button class="school-button school-button-primary" type="button" data-open-create><span aria-hidden="true">＋</span> Add New School</button>
+        <a class="school-button school-button-primary" href="add_school.php"><span aria-hidden="true">＋</span> Add New School</a>
       </header>
 
       <?php if ($notice !== ''): ?><div class="school-feedback is-success" role="status"><?= scms_escape($notice) ?></div><?php endif; ?>
@@ -339,7 +339,7 @@ $suspendedAngle = count($schools) > 0 ? (int) round($schoolCounts['suspended'] /
                     <td><span class="school-status status-<?= scms_escape($schoolStatus) ?>"><?= scms_escape(ucfirst($schoolStatus)) ?></span></td>
                     <td><div class="school-row-actions">
                       <a class="school-icon-button" href="school%20management.php?school=<?= (int) $school['id'] ?>" aria-label="View <?= scms_escape((string) $school['name']) ?>" title="View details">◉</a>
-                      <button class="school-icon-button" type="button" data-edit-school aria-label="Edit <?= scms_escape((string) $school['name']) ?>" title="Edit school">✎</button>
+                      <a class="school-icon-button" href="edit_school.php?id=<?= (int) $school['id'] ?>" aria-label="Edit <?= scms_escape((string) $school['name']) ?>" title="Edit school">✎</a>
                       <?php if ($schoolStatus !== 'archived'): ?>
                       <form method="post" class="school-archive-form" data-school-name="<?= scms_escape((string) $school['name']) ?>">
                         <input type="hidden" name="csrf_token" value="<?= scms_escape(scms_csrf_token()) ?>">
@@ -373,7 +373,7 @@ $suspendedAngle = count($schools) > 0 ? (int) round($schoolCounts['suspended'] /
                 <div><dt><span aria-hidden="true">◷</span>Last Updated</dt><dd><?= scms_escape((new DateTimeImmutable((string) $selectedSchool['updated_at']))->format('M j, Y')) ?></dd></div>
                 <div><dt><span aria-hidden="true">▦</span>Academic Year</dt><dd><?= $dateToday->format('Y') ?> - <?= $dateToday->modify('+1 year')->format('Y') ?></dd></div>
               </dl>
-              <div class="school-detail-buttons"><button class="school-button school-button-primary" type="button" data-edit-selected>Edit School</button><a class="school-button school-button-outline" href="#schoolDetailContent">View Details</a></div>
+              <div class="school-detail-buttons"><a class="school-button school-button-primary" href="edit_school.php?id=<?= (int) $selectedSchool['id'] ?>">Edit School</a><a class="school-button school-button-outline" href="#schoolDetailContent">View Details</a></div>
               <?php else: ?>
               <div class="school-empty-detail"><strong>No school selected</strong><span>Create a school or choose a record from the list.</span></div>
               <?php endif; ?>
