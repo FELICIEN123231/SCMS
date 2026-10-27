@@ -1123,7 +1123,7 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
                                 <span class="drop-text">⬆ Upload Logo</span>
                             </label>
                             <div class="logo-preview">
-                                <img id="logoPreview" src="<?= $currentLogoUrl !== '' ? scms_escape($currentLogoUrl) : '' ?>" alt="Logo preview" style="<?= $currentLogoUrl !== '' ? 'max-width:100%;max-height:100%;object-fit:contain;' : 'display:none;max-width:100%;max-height:100%;object-fit:contain;' ?>">
+                                <img id="logoPreview" src="<?= $currentLogoUrl !== '' ? scms_escape($currentLogoUrl) : '' ?>" alt="" style="<?= $currentLogoUrl !== '' ? 'max-width:100%;max-height:100%;object-fit:contain;' : 'display:none;max-width:100%;max-height:100%;object-fit:contain;' ?>">
                                 <div class="preview-badge" id="logoInitialsBadge" style="<?= $currentLogoUrl !== '' ? 'display:none;' : '' ?>">
                                     <?php if ($currentLogoUrl === ''): ?>
                                         <div class="preview-mark" id="logoInitials"><?= scms_escape(substr($summarySchoolCode, 0, 2) ?: 'GH') ?></div>

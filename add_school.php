@@ -169,7 +169,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $csrfToken = scms_csrf_token();
 $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_name'], 0, 1));
-$logoPreviewText = strtoupper(substr($formValues['name'] ?: 'School', 0, 16));
 $summarySchoolName = $formValues['name'] !== '' ? $formValues['name'] : 'Greenwood High School';
 $summarySchoolCode = $formValues['slug'] !== '' ? strtoupper($formValues['slug']) : 'GHS001';
 $summaryType = $formValues['school_type'] !== '' ? $formValues['school_type'] : 'Secondary School';
@@ -1075,7 +1074,7 @@ $summaryStatus = ucfirst($formValues['status']);
                                 <span class="drop-text">⬆ Upload Logo</span>
                             </label>
                             <div class="logo-preview">
-                                <img id="logoPreview" src="" alt="Logo preview" style="display:none;max-width:100%;max-height:120px;object-fit:contain;">
+                                <img id="logoPreview" src="" alt="" style="display:none;max-width:100%;max-height:120px;object-fit:contain;">
                                 <div class="preview-badge" id="logoInitialsBadge">
                                     <div class="preview-mark" id="logoInitials"><?= scms_escape(substr($summarySchoolCode, 0, 2) ?: 'GH') ?></div>
                                 </div>
