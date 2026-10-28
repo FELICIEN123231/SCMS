@@ -480,40 +480,305 @@ $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_na
             .form-actions { display: grid; grid-template-columns: 1fr; }
             .form-actions > * { width: 100%; }
         }
+        body.staff-page {
+            background: linear-gradient(135deg, #f3f8ff 0%, #f8fbff 52%, #edf5ff 100%);
+            color: #0c2d5b;
+        }
+        .staff-content {
+            min-height: 100vh;
+            margin-left: var(--sidebar-width, 240px);
+            padding: 0 20px 24px;
+        }
+        .staff-topbar {
+            min-height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(198, 218, 244, .6);
+        }
+        .staff-topbar .user-pill { border: 0; background: transparent; }
+        .staff-topbar .avatar { width: 36px; height: 36px; }
+        .staff-page-header { margin: 0 0 18px; }
+        .staff-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 8px;
+            color: #315d98;
+            font-size: 11px;
+        }
+        .staff-breadcrumb a { color: inherit; text-decoration: none; }
+        .staff-breadcrumb .current { color: #092b5d; font-weight: 600; }
+        .staff-title-row { display: flex; align-items: center; gap: 12px; }
+        .staff-title-icon {
+            display: grid;
+            place-items: center;
+            width: 35px;
+            height: 35px;
+            border-radius: 10px;
+            color: #0874f9;
+            background: #e4f0ff;
+            font-size: 21px;
+            font-weight: 700;
+        }
+        .staff-page-header h1 {
+            margin: 0;
+            color: #08295a;
+            font-size: 25px;
+            line-height: 1.2;
+            letter-spacing: -.035em;
+        }
+        .staff-page-header p {
+            margin: 4px 0 0 47px;
+            color: #5879a7;
+            font-size: 11px;
+        }
+        .staff-notices { margin-bottom: 12px; }
+        .staff-notices .notice { margin: 0 0 10px; }
+        .staff-form-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 2.3fr) minmax(290px, 1fr);
+            align-items: start;
+            gap: 11px;
+        }
+        .staff-main-column, .staff-side-column { min-width: 0; }
+        .staff-card {
+            overflow: hidden;
+            margin-bottom: 11px;
+            border: 1px solid #d5e5fb;
+            border-radius: 7px;
+            background: rgba(255,255,255,.92);
+            box-shadow: 0 4px 16px rgba(32, 83, 145, .035);
+        }
+        .staff-card-heading {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            padding: 11px 15px 3px;
+            color: #082f68;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .staff-card-heading .heading-icon {
+            display: inline-grid;
+            place-items: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            color: #0874f9;
+            background: #e7f2ff;
+            font-size: 14px;
+        }
+        .staff-card-body { padding: 8px 15px 13px; }
+        .staff-fields {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 22px;
+            row-gap: 11px;
+        }
+        .staff-field { display: flex; flex-direction: column; min-width: 0; gap: 5px; }
+        .staff-field.full { grid-column: 1 / -1; }
+        .staff-field > label, .staff-field-label {
+            color: #153763;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .staff-field input:not([type="radio"]):not([type="file"]),
+        .staff-field select,
+        .staff-field textarea {
+            width: 100%;
+            min-height: 34px;
+            padding: 7px 10px;
+            border: 1px solid #d0e0f6;
+            border-radius: 5px;
+            outline: 0;
+            background: #fff;
+            color: #163765;
+            font-family: inherit;
+            font-size: 10px;
+        }
+        .staff-field textarea { min-height: 56px; resize: vertical; }
+        .staff-field input:focus, .staff-field select:focus, .staff-field textarea:focus {
+            border-color: #4a95fa;
+            box-shadow: 0 0 0 3px rgba(29,109,242,.1);
+        }
+        .staff-field small { color: #6483ad; font-size: 9px; line-height: 1.45; }
+        .name-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+        .gender-options {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            min-height: 34px;
+        }
+        .gender-options label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #274c7d;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        .gender-options input { margin: 0; accent-color: #0874f9; }
+        .upload-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+        .photo-upload {
+            display: flex;
+            min-height: 146px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px dashed #b9d5fa;
+            border-radius: 6px;
+            background: #f9fcff;
+            color: #163d73;
+            text-align: center;
+            cursor: pointer;
+        }
+        .photo-upload:focus-within, .photo-upload:hover { background: #f1f7ff; border-color: #4b96fa; }
+        .photo-placeholder {
+            display: grid;
+            place-items: center;
+            width: 56px;
+            height: 56px;
+            overflow: hidden;
+            border-radius: 50%;
+            background: #dceaff;
+            color: #387ab9;
+        }
+        .photo-placeholder svg { width: 34px; height: 34px; fill: currentColor; }
+        .photo-preview {
+            display: none;
+            width: 58px;
+            height: 58px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 0 0 1px #d5e5fb;
+        }
+        .photo-upload strong { font-size: 10px; }
+        .photo-upload small { color: #5578aa; font-size: 9px; }
+        .photo-file-name {
+            display: none;
+            margin-top: 9px;
+            color: #315c91;
+            font-size: 10px;
+            overflow-wrap: anywhere;
+        }
+        .summary-list { padding: 0 15px 9px; }
+        .summary-row {
+            display: grid;
+            grid-template-columns: 22px minmax(70px, .75fr) minmax(0, 1fr);
+            align-items: center;
+            min-height: 32px;
+            gap: 7px;
+            border-bottom: 1px solid #edf3fa;
+            font-size: 9px;
+        }
+        .summary-row:last-child { border-bottom: 0; }
+        .summary-row .summary-icon {
+            display: grid;
+            place-items: center;
+            width: 21px;
+            height: 21px;
+            border-radius: 50%;
+            color: #1673d1;
+            background: #edf6ff;
+            font-size: 10px;
+        }
+        .summary-row span:nth-child(2) { color: #436997; }
+        .summary-row strong {
+            overflow: hidden;
+            color: #15509a;
+            font-weight: 500;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .summary-status {
+            display: inline-block;
+            width: fit-content;
+            padding: 4px 10px;
+            border-radius: 20px;
+            color: #07875d !important;
+            background: #d9f8ed;
+            font-weight: 700 !important;
+        }
+        .staff-important {
+            margin: 4px 14px 14px;
+            padding: 10px 11px;
+            border: 1px solid #c8f1e2;
+            border-radius: 5px;
+            background: #effcf7;
+            color: #158360;
+            font-size: 10px;
+            line-height: 1.55;
+        }
+        .staff-important strong { display: block; margin-bottom: 3px; }
+        .staff-important p { margin: 0; }
+        .staff-form-actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            border: 1px solid #d5e5fb;
+            border-radius: 6px;
+            background: rgba(255,255,255,.4);
+            grid-column: 1 / -1;
+        }
+        .staff-form-actions .button, .staff-form-actions .ghost-button {
+            min-height: 37px;
+            padding: 0 15px;
+            border-radius: 6px;
+            font-size: 11px;
+        }
+        .staff-form-actions .ghost-button { color: #126cf0; border-color: #70aafa; }
+        .staff-form-actions .button { background: #0874f9; box-shadow: 0 4px 10px rgba(8,116,249,.18); }
+        @media (max-width: 768px) {
+            .staff-content { margin-left: var(--sidebar-collapsed, 60px); padding: 0 14px 20px; }
+            .staff-form-layout { grid-template-columns: minmax(0, 1.7fr) minmax(255px, .9fr); }
+        }
+        @media (max-width: 620px) {
+            .staff-form-layout { grid-template-columns: 1fr; }
+            .staff-topbar { min-height: 52px; }
+        }
+        @media (max-width: 440px) {
+            .staff-fields { grid-template-columns: 1fr; }
+            .staff-field.full { grid-column: auto; }
+            .staff-page-header h1 { font-size: 22px; }
+            .staff-page-header p { margin-left: 0; }
+            .staff-form-actions { flex-direction: column-reverse; }
+            .staff-form-actions > * { width: 100%; }
+        }
     </style>
 </head>
-<body>
+<body class="staff-page">
     <?php include __DIR__ . '/sidebar.php'; ?>
-    <div class="page-shell">
-
-        <main class="content">
-            <header class="topbar">
-                <div class="user-pill">
-                    <span class="avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
-                    <div>
-                        <strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong>
-                        <small><?= scms_escape(ucfirst(str_replace('_', ' ', $user['role']))) ?></small>
-                    </div>
+    <main class="staff-content">
+        <header class="staff-topbar">
+            <div class="user-pill">
+                <span class="avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
+                <div>
+                    <strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong>
+                    <small><?= scms_escape(ucfirst(str_replace('_', ' ', $user['role']))) ?></small>
                 </div>
-            </header>
-
-            <div class="page-header">
-                <div class="breadcrumb" aria-label="Breadcrumb">
-                    <span>Home</span><span>/</span><a href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>" style="color:inherit;text-decoration:none;">Staff</a><span>/</span><span class="current">Add staff</span>
-                </div>
-                <h1>Add staff member</h1>
-                <p>Register a staff member and assign their role, department, and school information.</p>
             </div>
-
-            <section class="form-card" aria-labelledby="staff-form-title">
-                <div class="card-header">
-                    <span class="card-icon" aria-hidden="true">＋</span>
-                    <div>
-                        <h2 id="staff-form-title">Staff details</h2>
-                        <p>Fields marked <span class="required">*</span> are required.</p>
-                    </div>
-                </div>
-
+        </header>
+        <div class="staff-page-header">
+            <div class="staff-breadcrumb" aria-label="Breadcrumb">
+                <span aria-hidden="true">⌂</span><span>/</span>
+                <a href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">Staff</a><span>/</span>
+                <span class="current">Add staff member</span>
+            </div>
+            <div class="staff-title-row">
+                <span class="staff-title-icon" aria-hidden="true">♟</span>
+                <h1>Add Staff Member</h1>
+            </div>
+            <p>Register a new staff member in the system. Fill in the details below and click Save.</p>
+        </div>
+        <?php if ($successMessage !== '' || $errors !== []): ?>
+            <div class="staff-notices">
                 <?php if ($successMessage !== ''): ?>
                     <div class="notice success" role="status"><?= scms_escape($successMessage) ?></div>
                 <?php endif; ?>
@@ -526,120 +791,266 @@ $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_na
                         </ul>
                     </div>
                 <?php endif; ?>
-
-                <form method="post" action="add_staff.php" class="form-body" enctype="multipart/form-data">
-                    <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
-
-                    <section class="form-section" aria-labelledby="employment-details">
-                        <h3 class="section-title" id="employment-details">Employment details</h3>
-                        <div class="form-grid">
-                            <div class="field full">
-                                <label for="profile_image">Profile image</label>
-                                <input id="profile_image" name="profile_image" type="file" accept="image/jpeg,image/png,image/webp">
-                                <small>Optional. JPG, PNG, or WebP, up to 5 MB. A default avatar is used if no image is selected.</small>
+            </div>
+        <?php endif; ?>
+        <form method="post" action="add_staff.php" class="staff-form-layout" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
+            <div class="staff-main-column">
+                <section class="staff-card" aria-labelledby="personal-information-title">
+                    <h2 class="staff-card-heading" id="personal-information-title">
+                        <span class="heading-icon" aria-hidden="true">●</span>Personal Information
+                    </h2>
+                    <div class="staff-card-body staff-fields">
+                        <div class="staff-field">
+                            <label for="first_name">Full Name <span class="required">*</span></label>
+                            <div class="name-pair">
+                                <input id="first_name" name="first_name" type="text" maxlength="80" placeholder="First name" aria-label="First name" value="<?= scms_escape($formValues['first_name']) ?>" required autocomplete="given-name" data-summary="staff-name">
+                                <input id="last_name" name="last_name" type="text" maxlength="80" placeholder="Last name" aria-label="Last name" value="<?= scms_escape($formValues['last_name']) ?>" required autocomplete="family-name" data-summary="staff-name">
                             </div>
-                            <div class="field">
-                                <label for="school_id">School <span class="required">*</span></label>
-                                <select id="school_id" name="school_id" required <?= $schools === [] ? 'disabled' : '' ?>>
-                                    <?php foreach ($schools as $school): ?>
-                                        <option value="<?= (int) $school['id'] ?>" <?= (int) $school['id'] === $selectedSchoolId ? 'selected' : '' ?>>
-                                            <?= scms_escape($school['name']) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="field">
-                                <label for="sdms_code">SDMS Code</label>
-                                <input id="sdms_code" name="sdms_code" type="text" maxlength="50" value="<?= scms_escape($formValues['sdms_code']) ?>" required autocomplete="off">
-                            </div>
-                            <div class="field">
-                                <label for="department">Department <span class="required">*</span></label>
-                                <input id="department" name="department" type="text" maxlength="100" value="<?= scms_escape($formValues['department']) ?>" required>
-                            </div>
-                            <div class="field">
-                                <label for="role">Staff role <span class="required">*</span></label>
-                                <select id="role" name="role" required>
-                                    <option value="teacher" <?= $formValues['role'] === 'teacher' ? 'selected' : '' ?>>Teacher</option>
-                                    <option value="head_teacher" <?= $formValues['role'] === 'head_teacher' ? 'selected' : '' ?>>Head teacher</option>
-                                    <option value="administrator" <?= $formValues['role'] === 'administrator' ? 'selected' : '' ?>>Administrator</option>
-                                    <option value="accountant" <?= $formValues['role'] === 'accountant' ? 'selected' : '' ?>>Accountant</option>
-                                    <option value="school_nurse" <?= $formValues['role'] === 'school_nurse' ? 'selected' : '' ?>>School nurse</option>
-                                    <option value="librarian" <?= $formValues['role'] === 'librarian' ? 'selected' : '' ?>>Librarian</option>
-                                    <option value="support_staff" <?= $formValues['role'] === 'support_staff' ? 'selected' : '' ?>>Support staff</option>
-                                    <option value="other" <?= $formValues['role'] === 'other' ? 'selected' : '' ?>>Other</option>
-                                </select>
-                            </div>
-                            <div class="field">
-                                <label for="employment_type">Employment type</label>
-                                <select id="employment_type" name="employment_type">
-                                    <option value="full_time" <?= $formValues['employment_type'] === 'full_time' ? 'selected' : '' ?>>Full-time</option>
-                                    <option value="part_time" <?= $formValues['employment_type'] === 'part_time' ? 'selected' : '' ?>>Part-time</option>
-                                    <option value="contract" <?= $formValues['employment_type'] === 'contract' ? 'selected' : '' ?>>Contract</option>
-                                    <option value="temporary" <?= $formValues['employment_type'] === 'temporary' ? 'selected' : '' ?>>Temporary</option>
-                                </select>
-                            </div>
-                            <div class="field">
-                                <label for="status">Status</label>
-                                <select id="status" name="status">
-                                    <option value="active" <?= $formValues['status'] === 'active' ? 'selected' : '' ?>>Active</option>
-                                    <option value="on_leave" <?= $formValues['status'] === 'on_leave' ? 'selected' : '' ?>>On leave</option>
-                                    <option value="suspended" <?= $formValues['status'] === 'suspended' ? 'selected' : '' ?>>Suspended</option>
-                                    <option value="inactive" <?= $formValues['status'] === 'inactive' ? 'selected' : '' ?>>Inactive</option>
-                                </select>
-                            </div>
-                            <div class="field">
-                                <label for="hire_date">Hire date</label>
-                                <input id="hire_date" name="hire_date" type="date" max="2026-10-27" value="<?= scms_escape($formValues['hire_date']) ?>">
-                            </div>
-                            <div class="field">
-                                <label for="salary">Salary</label>
-                                <input id="salary" name="salary" type="number" min="0" step="0.01" value="<?= scms_escape($formValues['salary']) ?>">
+                            <small>Enter the staff member's full name.</small>
+                        </div>
+                        <div class="staff-field">
+                            <label for="sdms_code">Employee ID <span class="required">*</span></label>
+                            <input id="sdms_code" name="sdms_code" type="text" maxlength="50" value="<?= scms_escape($formValues['sdms_code']) ?>" required autocomplete="off" data-summary="staff-id">
+                            <small>Unique staff identifier (e.g., STF001).</small>
+                        </div>
+                        <div class="staff-field">
+                            <span class="staff-field-label">Gender</span>
+                            <div class="gender-options">
+                                <label><input name="gender" type="radio" value="male" <?= $formValues['gender'] === 'male' ? 'checked' : '' ?>> Male</label>
+                                <label><input name="gender" type="radio" value="female" <?= $formValues['gender'] === 'female' ? 'checked' : '' ?>> Female</label>
+                                <label><input name="gender" type="radio" value="other" <?= $formValues['gender'] === 'other' ? 'checked' : '' ?>> Other</label>
+                                <label><input name="gender" type="radio" value="prefer_not_to_say" <?= $formValues['gender'] === 'prefer_not_to_say' ? 'checked' : '' ?>> Prefer not to say</label>
                             </div>
                         </div>
-                    </section>
-
-                    <section class="form-section" aria-labelledby="personal-details">
-                        <h3 class="section-title" id="personal-details">Personal information</h3>
-                        <div class="form-grid">
-                            <div class="field">
-                                <label for="first_name">First name <span class="required">*</span></label>
-                                <input id="first_name" name="first_name" type="text" maxlength="80" value="<?= scms_escape($formValues['first_name']) ?>" required autocomplete="given-name">
-                            </div>
-                            <div class="field">
-                                <label for="last_name">Last name <span class="required">*</span></label>
-                                <input id="last_name" name="last_name" type="text" maxlength="80" value="<?= scms_escape($formValues['last_name']) ?>" required autocomplete="family-name">
-                            </div>
-                            <div class="field">
-                                <label for="email">Email address</label>
-                                <input id="email" name="email" type="email" maxlength="255" value="<?= scms_escape($formValues['email']) ?>" autocomplete="email">
-                            </div>
-                            <div class="field">
-                                <label for="phone">Phone number</label>
-                                <input id="phone" name="phone" type="tel" maxlength="30" value="<?= scms_escape($formValues['phone']) ?>" autocomplete="tel">
-                            </div>
-                            <div class="field">
-                                <label for="gender">Gender</label>
-                                <select id="gender" name="gender">
-                                    <option value="prefer_not_to_say" <?= $formValues['gender'] === 'prefer_not_to_say' ? 'selected' : '' ?>>Prefer not to say</option>
-                                    <option value="female" <?= $formValues['gender'] === 'female' ? 'selected' : '' ?>>Female</option>
-                                    <option value="male" <?= $formValues['gender'] === 'male' ? 'selected' : '' ?>>Male</option>
-                                    <option value="other" <?= $formValues['gender'] === 'other' ? 'selected' : '' ?>>Other</option>
-                                </select>
-                            </div>
-                            <div class="field full">
-                                <label for="address">Address</label>
-                                <textarea id="address" name="address" maxlength="65535"><?= scms_escape($formValues['address']) ?></textarea>
-                            </div>
+                        <div class="staff-field">
+                            <label for="hire_date">Hire Date</label>
+                            <input id="hire_date" name="hire_date" type="date" value="<?= scms_escape($formValues['hire_date']) ?>">
+                            <small>Select the staff member's hire date.</small>
                         </div>
-                    </section>
-
-                    <div class="form-actions">
-                        <a class="ghost-button" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">Cancel</a>
-                        <button class="button" type="submit" <?= $schools === [] ? 'disabled' : '' ?>>Add staff member</button>
                     </div>
-                </form>
-            </section>
-        </main>
-    </div>
+                </section>
+                <section class="staff-card" aria-labelledby="contact-information-title">
+                    <h2 class="staff-card-heading" id="contact-information-title">
+                        <span class="heading-icon" aria-hidden="true">☎</span>Contact Information
+                    </h2>
+                    <div class="staff-card-body staff-fields">
+                        <div class="staff-field">
+                            <label for="phone">Phone</label>
+                            <input id="phone" name="phone" type="tel" maxlength="30" value="<?= scms_escape($formValues['phone']) ?>" autocomplete="tel">
+                            <small>Include country code (e.g., +250).</small>
+                        </div>
+                        <div class="staff-field">
+                            <label for="email">Email</label>
+                            <input id="email" name="email" type="email" maxlength="255" value="<?= scms_escape($formValues['email']) ?>" autocomplete="email">
+                            <small>Official school email address.</small>
+                        </div>
+                    </div>
+                </section>
+                <section class="staff-card" aria-labelledby="employment-details-title">
+                    <h2 class="staff-card-heading" id="employment-details-title">
+                        <span class="heading-icon" aria-hidden="true">▣</span>Employment Details
+                    </h2>
+                    <div class="staff-card-body staff-fields">
+                        <div class="staff-field">
+                            <label for="department">Department <span class="required">*</span></label>
+                            <input id="department" name="department" type="text" maxlength="100" value="<?= scms_escape($formValues['department']) ?>" required data-summary="staff-department">
+                            <small>Select the department.</small>
+                        </div>
+                        <div class="staff-field">
+                            <label for="role">Role <span class="required">*</span></label>
+                            <select id="role" name="role" required data-summary="staff-role">
+                                <option value="teacher" <?= $formValues['role'] === 'teacher' ? 'selected' : '' ?>>Teacher</option>
+                                <option value="head_teacher" <?= $formValues['role'] === 'head_teacher' ? 'selected' : '' ?>>Head teacher</option>
+                                <option value="administrator" <?= $formValues['role'] === 'administrator' ? 'selected' : '' ?>>Administrator</option>
+                                <option value="accountant" <?= $formValues['role'] === 'accountant' ? 'selected' : '' ?>>Accountant</option>
+                                <option value="school_nurse" <?= $formValues['role'] === 'school_nurse' ? 'selected' : '' ?>>School nurse</option>
+                                <option value="librarian" <?= $formValues['role'] === 'librarian' ? 'selected' : '' ?>>Librarian</option>
+                                <option value="support_staff" <?= $formValues['role'] === 'support_staff' ? 'selected' : '' ?>>Support staff</option>
+                                <option value="other" <?= $formValues['role'] === 'other' ? 'selected' : '' ?>>Other</option>
+                            </select>
+                            <small>Select the staff role.</small>
+                        </div>
+                        <div class="staff-field">
+                            <label for="school_id">School <span class="required">*</span></label>
+                            <select id="school_id" name="school_id" required <?= $schools === [] ? 'disabled' : '' ?> data-summary="staff-school">
+                                <?php foreach ($schools as $school): ?>
+                                    <option value="<?= (int) $school['id'] ?>" <?= (int) $school['id'] === $selectedSchoolId ? 'selected' : '' ?>>
+                                        <?= scms_escape($school['name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <small>Select the school.</small>
+                        </div>
+                        <div class="staff-field">
+                            <label for="employment_type">Employment Type</label>
+                            <select id="employment_type" name="employment_type">
+                                <option value="full_time" <?= $formValues['employment_type'] === 'full_time' ? 'selected' : '' ?>>Full-time</option>
+                                <option value="part_time" <?= $formValues['employment_type'] === 'part_time' ? 'selected' : '' ?>>Part-time</option>
+                                <option value="contract" <?= $formValues['employment_type'] === 'contract' ? 'selected' : '' ?>>Contract</option>
+                                <option value="temporary" <?= $formValues['employment_type'] === 'temporary' ? 'selected' : '' ?>>Temporary</option>
+                            </select>
+                            <small>Select employment type.</small>
+                        </div>
+                    </div>
+                </section>
+                <section class="staff-card" aria-labelledby="account-access-title">
+                    <h2 class="staff-card-heading" id="account-access-title">
+                        <span class="heading-icon" aria-hidden="true">●</span>Account &amp; Access
+                    </h2>
+                    <div class="staff-card-body staff-fields">
+                        <div class="staff-field">
+                            <label for="status">Status</label>
+                            <select id="status" name="status" data-summary="staff-status">
+                                <option value="active" <?= $formValues['status'] === 'active' ? 'selected' : '' ?>>Active</option>
+                                <option value="on_leave" <?= $formValues['status'] === 'on_leave' ? 'selected' : '' ?>>On leave</option>
+                                <option value="suspended" <?= $formValues['status'] === 'suspended' ? 'selected' : '' ?>>Suspended</option>
+                                <option value="inactive" <?= $formValues['status'] === 'inactive' ? 'selected' : '' ?>>Inactive</option>
+                            </select>
+                            <small>Set the staff member's status.</small>
+                        </div>
+                        <div class="staff-field">
+                            <label for="salary">Salary</label>
+                            <input id="salary" name="salary" type="number" min="0" step="0.01" value="<?= scms_escape($formValues['salary']) ?>">
+                            <small>Optional salary information.</small>
+                        </div>
+                        <div class="staff-field full">
+                            <label for="address">Address</label>
+                            <textarea id="address" name="address" maxlength="65535"><?= scms_escape($formValues['address']) ?></textarea>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <aside class="staff-side-column">
+                <section class="staff-card" aria-labelledby="profile-photo-title">
+                    <h2 class="staff-card-heading" id="profile-photo-title">
+                        <span class="heading-icon" aria-hidden="true">♟</span>Profile Photo
+                    </h2>
+                    <div class="staff-card-body">
+                        <label class="photo-upload" for="profile_image">
+                            <span class="photo-placeholder" id="photoPlaceholder" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2c-4.1 0-7.4 2.1-7.4 4.7V21h14.8v-2.3c0-2.6-3.3-4.7-7.4-4.7Z"/>
+                                </svg>
+                            </span>
+                            <img class="photo-preview" id="photoPreview" alt="Selected staff profile photo preview">
+                            <strong>Click to upload photo</strong>
+                            <small>PNG, JPG or WebP (Max 5MB)</small>
+                            <small>Recommended size: 400 × 400 px</small>
+                            <input class="upload-input" id="profile_image" name="profile_image" type="file" accept="image/jpeg,image/png,image/webp">
+                        </label>
+                        <div class="photo-file-name" id="photoFileName" aria-live="polite"></div>
+                    </div>
+                </section>
+                <section class="staff-card" aria-labelledby="staff-summary-title">
+                    <h2 class="staff-card-heading" id="staff-summary-title">
+                        <span class="heading-icon" aria-hidden="true">●</span>Staff Summary
+                    </h2>
+                    <div class="summary-list">
+                        <div class="summary-row">
+                            <span class="summary-icon" aria-hidden="true">●</span><span>Name</span>
+                            <strong id="summaryName">—</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-icon" aria-hidden="true">▣</span><span>Employee ID</span>
+                            <strong id="summaryId">—</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-icon" aria-hidden="true">▣</span><span>Department</span>
+                            <strong id="summaryDepartment">—</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-icon" aria-hidden="true">●</span><span>Role</span>
+                            <strong id="summaryRole">—</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-icon" aria-hidden="true">▣</span><span>School</span>
+                            <strong id="summarySchool">—</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span class="summary-icon" aria-hidden="true">●</span><span>Status</span>
+                            <strong class="summary-status" id="summaryStatus">Active</strong>
+                        </div>
+                    </div>
+                    <div class="staff-important">
+                        <strong>✓ &nbsp;Important</strong>
+                        <p>Ensure the information is accurate. The employee ID must be unique and the photo should be clear and recent. This account will be used for ID card generation and system records.</p>
+                    </div>
+                </section>
+            </aside>
+            <div class="staff-form-actions">
+                <a class="ghost-button" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">× &nbsp; Cancel</a>
+                <button class="button" type="submit" <?= $schools === [] ? 'disabled' : '' ?>>▣ &nbsp; Save Staff Member</button>
+            </div>
+        </form>
+    </main>
+    <script>
+        (function () {
+            var summaryFields = {
+                'staff-name': document.getElementById('summaryName'),
+                'staff-id': document.getElementById('summaryId'),
+                'staff-department': document.getElementById('summaryDepartment'),
+                'staff-role': document.getElementById('summaryRole'),
+                'staff-school': document.getElementById('summarySchool'),
+                'staff-status': document.getElementById('summaryStatus')
+            };
+
+            function updateSummary() {
+                Object.keys(summaryFields).forEach(function (key) {
+                    var target = summaryFields[key];
+                    var controls = document.querySelectorAll('[data-summary="' + key + '"]');
+                    var value;
+                    if (key === 'staff-name') {
+                        value = Array.prototype.map.call(controls, function (control) {
+                            return control.value.trim();
+                        }).filter(Boolean).join(' ');
+                    } else {
+                        value = controls.length ? controls[0].value.trim() : '';
+                        if (key === 'staff-role' || key === 'staff-status' || key === 'staff-school') {
+                            value = controls.length ? controls[0].options[controls[0].selectedIndex].text.trim() : '';
+                        }
+                    }
+                    target.textContent = value || '—';
+                    if (key === 'staff-status') {
+                        target.classList.toggle('summary-status', value.toLowerCase() === 'active');
+                    }
+                });
+            }
+
+            document.querySelectorAll('[data-summary]').forEach(function (control) {
+                control.addEventListener('input', updateSummary);
+                control.addEventListener('change', updateSummary);
+            });
+            updateSummary();
+
+            var imageInput = document.getElementById('profile_image');
+            var preview = document.getElementById('photoPreview');
+            var placeholder = document.getElementById('photoPlaceholder');
+            var fileName = document.getElementById('photoFileName');
+            var previewUrl = null;
+
+            imageInput.addEventListener('change', function () {
+                var file = imageInput.files && imageInput.files[0];
+                if (!file) {
+                    if (previewUrl !== null) URL.revokeObjectURL(previewUrl);
+                    previewUrl = null;
+                    preview.removeAttribute('src');
+                    preview.style.display = 'none';
+                    placeholder.style.display = 'grid';
+                    fileName.style.display = 'none';
+                    fileName.textContent = '';
+                    return;
+                }
+                if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return;
+                if (previewUrl !== null) URL.revokeObjectURL(previewUrl);
+                previewUrl = URL.createObjectURL(file);
+                preview.src = previewUrl;
+                preview.style.display = 'block';
+                placeholder.style.display = 'none';
+                fileName.textContent = file.name;
+                fileName.style.display = 'block';
+            });
+        })();
+    </script>
 </body>
 </html>

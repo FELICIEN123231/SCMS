@@ -266,10 +266,18 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
             font: inherit;
         }
 
+        :root {
+            --school-sidebar-width: 240px;
+            --school-sidebar-collapsed-width: 60px;
+        }
+
         .page-shell {
             display: flex;
+            width: calc(100% - var(--school-sidebar-width));
             min-height: 100vh;
+            margin-left: var(--school-sidebar-width);
             background: var(--page-bg);
+            overflow-x: hidden;
         }
 
         .sidebar {
@@ -885,6 +893,19 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
             }
         }
 
+        @media (max-width: 768px) {
+            .page-shell,
+            .scms-sidebar.is-open + .page-shell {
+                width: calc(100% - var(--school-sidebar-collapsed-width));
+                margin-left: var(--school-sidebar-collapsed-width);
+            }
+
+            .scms-sidebar.is-open + .page-shell {
+                width: calc(100% - var(--school-sidebar-width));
+                margin-left: var(--school-sidebar-width);
+            }
+        }
+
         @media (max-width: 760px) {
             .page-shell {
                 display: block;
@@ -941,7 +962,7 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
                 </label>
                 <div class="topbar-spacer"></div>
                 <div class="notifications" aria-label="Notifications">
-                    <span aria-hidden="true">ðŸ””</span>
+                    <span aria-hidden="true"></span>
                     <span class="dot" aria-hidden="true"></span>
                 </div>
                 <div class="user-profile" aria-label="Current user">
@@ -983,7 +1004,7 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
 
                         <div class="content-card" style="margin-bottom:18px;">
                             <div class="card-header">
-                                <span class="icon" aria-hidden="true">ðŸ«</span>
+                                <span class="icon" aria-hidden="true"></span>
                                 <span>Basic Information</span>
                             </div>
 
@@ -1048,7 +1069,7 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
 
                                     <div class="field">
                                         <label for="email">Email <span class="required">*</span></label>
-                                        <input id="email" name="email" type="email" placeholder="info@greenwoodhigh.edu.rw" value="<?= scms_escape($formValues['email']) ?>">
+                                        <input id="email" name="email" type="email" placeholder="alphatechdesign1@gmail.com.rw" value="<?= scms_escape($formValues['email']) ?>">
                                         <div class="field-help">Official school email address.</div>
                                     </div>
 
@@ -1069,7 +1090,7 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
 
                         <div class="content-card" style="margin-bottom:18px;">
                             <div class="card-header">
-                                <span class="icon" aria-hidden="true">ðŸ“</span>
+                                <span class="icon" aria-hidden="true"></span>
                                 <span>Additional Details</span>
                             </div>
 
@@ -1114,7 +1135,7 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
                 <aside class="sidebar-panel">
                     <div class="upload-card">
                         <div class="upload-header">
-                            <span class="icon" aria-hidden="true">ðŸ«</span>
+                            <span class="icon" aria-hidden="true"></span>
                             <span>School Logo</span>
                         </div>
                         <div class="upload-content">
@@ -1139,11 +1160,11 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
                             <span>Quick Summary</span>
                         </div>
                         <div class="summary-body">
-                            <div class="summary-item"><span class="icon-box">ðŸ«</span><span>School Name</span><span id="summary-name"><?= scms_escape($summarySchoolName) ?></span></div>
-                            <div class="summary-item"><span class="icon-box">ðŸ”‘</span><span>School Code</span><span id="summary-code"><?= scms_escape($summarySchoolCode) ?></span></div>
-                            <div class="summary-item"><span class="icon-box">ðŸ·ï¸</span><span>School Type</span><span id="summary-type"><?= scms_escape($summaryType) ?></span></div>
-                            <div class="summary-item"><span class="icon-box">ðŸ“…</span><span>Academic Year</span><span id="summary-year"><?= scms_escape($summaryYear) ?></span></div>
-                            <div class="summary-item"><span class="icon-box">ðŸ“Œ</span><span>Status</span><span id="summary-status"><?= scms_escape($summaryStatus) ?></span></div>
+                            <div class="summary-item"><span class="icon-box"></span><span>School Name</span><span id="summary-name"><?= scms_escape($summarySchoolName) ?></span></div>
+                            <div class="summary-item"><span class="icon-box"></span><span>School Code</span><span id="summary-code"><?= scms_escape($summarySchoolCode) ?></span></div>
+                            <div class="summary-item"><span class="icon-box"></span><span>School Type</span><span id="summary-type"><?= scms_escape($summaryType) ?></span></div>
+                            <div class="summary-item"><span class="icon-box"></span><span>Academic Year</span><span id="summary-year"><?= scms_escape($summaryYear) ?></span></div>
+                            <div class="summary-item"><span class="icon-box"></span><span>Status</span><span id="summary-status"><?= scms_escape($summaryStatus) ?></span></div>
                         </div>
                     </div>
                 </aside>

@@ -242,7 +242,7 @@ $suspendedAngle = count($schools) > 0 ? (int) round($schoolCounts['suspended'] /
 
   <div class="school-main">
     <header class="school-topbar">
-      <button class="school-menu-toggle" id="schoolMenuToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+      <button class="school-menu-toggle" id="schoolMenuToggle" data-scms-sidebar-toggle type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">☰</button>
       <label class="school-global-search"><span aria-hidden="true">⌕</span><input id="globalSearch" type="search" placeholder="Search schools, users, or anything..." aria-label="Search schools"><span aria-hidden="true">⌕</span></label>
       <span class="school-topbar-spacer"></span>
       <span class="school-notifications" aria-label="Notifications">♧</span>

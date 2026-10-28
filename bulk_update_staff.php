@@ -260,7 +260,7 @@ foreach ($schools as $school) {
             </label>
             <label class="staff-tool-field">
                 <span>Find staff</span>
-                <input type="search" name="search" value="<?= scms_escape($searchTerm) ?>" placeholder="Search name, employee ID, or department">
+                <input type="search" name="search" value="<?= scms_escape($searchTerm) ?>" placeholder="Search name, SDMS, or department">
             </label>
             <button class="staff-tool-button secondary" type="submit">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search
@@ -279,7 +279,7 @@ foreach ($schools as $school) {
                         <tr>
                             <th><input type="checkbox" id="select-all-staff" aria-label="Select all displayed staff"></th>
                             <th>Name</th>
-                            <th>Employee ID</th>
+                            <th>SDMS</th>
                             <th>Department</th>
                             <th>Role</th>
                             <th>Status</th>

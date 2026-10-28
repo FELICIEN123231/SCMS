@@ -15,21 +15,21 @@ $lastName = $currentUser['last_name'] ?? '';
 $initials = strtoupper(substr($firstName, 0, 1) . substr($lastName, 0, 1));
 $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
 ?>
-<aside class="scms-sidebar" id="scmsSidebar">
+<aside class="scms-sidebar" id="scmsSidebar" aria-label="Main navigation">
     <div class="scms-sidebar-header">
         <div class="scms-sidebar-logo">SCMS</div>
-        <button type="button" class="scms-sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
-            <i class="fas fa-bars"></i>
+        <button type="button" class="scms-sidebar-toggle" data-scms-sidebar-toggle aria-controls="scmsSidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
         </button>
     </div>
 
-    <nav class="scms-sidebar-nav">
+    <nav class="scms-sidebar-nav" aria-label="Primary">
         <a href="dashboard.php" class="scms-nav-item<?= $currentPage === 'dashboard.php' ? ' is-active' : '' ?>">
             <i class="fas fa-home"></i><span>Dashboard</span>
         </a>
 
         <?php if (scms_has_permission('staff.view')): ?>
-        <a href="staff_management.php" class="scms-nav-item<?= $currentPage === 'staff_management.php' ? ' is-active' : '' ?>">
+        <a href="staff_management.php" class="scms-nav-item<?= in_array($currentPage, ['staff_management.php', 'add_staff.php'], true) ? ' is-active' : '' ?>">
             <i class="fas fa-users"></i><span>Staff</span>
         </a>
         <?php endif; ?>
@@ -75,13 +75,160 @@ $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
         </form>
     </div>
 </aside>
+<button type="button" class="scms-sidebar-overlay" data-scms-sidebar-close tabindex="-1" aria-label="Close sidebar"></button>
 <script>
-(function() {
-    var toggle = document.getElementById('sidebarToggle');
+(function () {
+    var storageKey = 'scms-sidebar-collapsed';
+    var cookieKey = 'scms_sidebar_collapsed';
     var sidebar = document.getElementById('scmsSidebar');
-    if (toggle && sidebar) {
-        toggle.addEventListener('click', function() {
-            sidebar.classList.toggle('is-open');
+    var toggles = document.querySelectorAll('[data-scms-sidebar-toggle]');
+    var closeControls = document.querySelectorAll('[data-scms-sidebar-close]');
+    var mobileQuery = window.matchMedia('(max-width: 768px)');
+
+    if (!sidebar || toggles.length === 0) {
+        return;
+    }
+
+    function readCookie(name) {
+        var prefix = name + '=';
+        var cookies = document.cookie ? document.cookie.split(';') : [];
+        for (var i = 0; i < cookies.length; i++) {
+            var cookie = cookies[i].replace(/^\s+/, '');
+            if (cookie.indexOf(prefix) === 0) {
+                return decodeURIComponent(cookie.substring(prefix.length));
+            }
+        }
+        return null;
+    }
+
+    function readCollapsedPreference() {
+        try {
+            var stored = window.localStorage.getItem(storageKey);
+            if (stored === 'true' || stored === 'false') {
+                return stored === 'true';
+            }
+        } catch (error) {
+            // Cookies provide a compatibility fallback.
+        }
+
+        var cookieValue = readCookie(cookieKey);
+        return cookieValue === 'true';
+    }
+
+    function saveCollapsedPreference(collapsed) {
+        var value = String(collapsed);
+        try {
+            window.localStorage.setItem(storageKey, value);
+        } catch (error) {
+            // Cookies remain usable in browsers that block storage.
+        }
+
+        document.cookie = cookieKey + '=' + encodeURIComponent(value)
+            + '; path=/; max-age=31536000; samesite=lax';
+    }
+
+    function setExpanded(expanded) {
+        toggles.forEach(function (toggle) {
+            toggle.setAttribute('aria-expanded', String(expanded));
+            toggle.setAttribute('aria-label', expanded ? 'Collapse sidebar' : 'Expand sidebar');
+            toggle.setAttribute('title', expanded ? 'Collapse sidebar' : 'Expand sidebar');
+
+            var icon = toggle.querySelector('i');
+            if (icon) {
+                icon.className = expanded ? 'fas fa-chevron-left' : 'fas fa-chevron-right';
+            }
+        });
+    }
+
+    function syncSidebar() {
+        var expanded;
+        if (mobileQuery.matches) {
+            expanded = sidebar.classList.contains('is-open');
+            sidebar.classList.remove('is-collapsed');
+            document.body.classList.remove('scms-sidebar-collapsed');
+        } else {
+            sidebar.classList.toggle('is-collapsed', collapsedPreference);
+            document.body.classList.toggle('scms-sidebar-collapsed', collapsedPreference);
+            expanded = !collapsedPreference;
+        }
+        setExpanded(expanded);
+    }
+
+    function closeMobileSidebar() {
+        sidebar.classList.remove('is-open');
+        syncSidebar();
+    }
+
+    var collapsedPreference = readCollapsedPreference();
+    sidebar.classList.toggle('is-collapsed', collapsedPreference);
+    document.body.classList.toggle('scms-sidebar-collapsed', collapsedPreference);
+    sidebar.classList.remove('is-open');
+    syncSidebar();
+
+    toggles.forEach(function (toggle) {
+        toggle.addEventListener('click', function () {
+            if (mobileQuery.matches) {
+                var mobileOpen = sidebar.classList.toggle('is-open');
+                document.body.classList.toggle('scms-sidebar-mobile-open', mobileOpen);
+                setExpanded(mobileOpen);
+                return;
+            }
+
+            collapsedPreference = !collapsedPreference;
+            sidebar.classList.toggle('is-collapsed', collapsedPreference);
+            document.body.classList.toggle('scms-sidebar-collapsed', collapsedPreference);
+            saveCollapsedPreference(collapsedPreference);
+            setExpanded(!collapsedPreference);
+        });
+    });
+
+    closeControls.forEach(function (control) {
+        control.addEventListener('click', function () {
+            document.body.classList.remove('scms-sidebar-mobile-open');
+            closeMobileSidebar();
+        });
+    });
+
+    sidebar.querySelectorAll('.scms-nav-item').forEach(function (item) {
+        item.addEventListener('click', function () {
+            if (mobileQuery.matches) {
+                document.body.classList.remove('scms-sidebar-mobile-open');
+                closeMobileSidebar();
+            }
+        });
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && mobileQuery.matches && sidebar.classList.contains('is-open')) {
+            document.body.classList.remove('scms-sidebar-mobile-open');
+            closeMobileSidebar();
+            toggles[0].focus();
+        }
+    });
+
+    function handleBreakpointChange() {
+        sidebar.classList.remove('is-open');
+        document.body.classList.remove('scms-sidebar-mobile-open');
+        syncSidebar();
+    }
+
+    if (typeof mobileQuery.addEventListener === 'function') {
+        mobileQuery.addEventListener('change', handleBreakpointChange);
+    } else if (typeof mobileQuery.addListener === 'function') {
+        mobileQuery.addListener(handleBreakpointChange);
+    }
+
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('storage', function (event) {
+            if (event.key !== storageKey || mobileQuery.matches) {
+                return;
+            }
+
+            if (event.newValue === 'true' || event.newValue === 'false') {
+                collapsedPreference = event.newValue === 'true';
+                saveCollapsedPreference(collapsedPreference);
+                syncSidebar();
+            }
         });
     }
 })();

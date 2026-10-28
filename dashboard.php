@@ -169,7 +169,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
 
     <div class="platform-main">
       <header class="platform-topbar">
-        <button type="button" class="platform-menu-toggle" id="sidebarToggle" aria-label="Toggle navigation" aria-expanded="false">
+        <button type="button" class="platform-menu-toggle" id="platformSidebarToggle" data-scms-sidebar-toggle aria-label="Toggle navigation" aria-expanded="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
         <label class="platform-search">
@@ -366,7 +366,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
 
     <div class="scms-main">
       <header class="scms-topbar">
-        <button class="scms-sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+        <button class="scms-sidebar-toggle" id="schoolSidebarToggle" data-scms-sidebar-toggle type="button" aria-label="Toggle navigation" aria-expanded="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
         <label class="scms-search">
@@ -520,21 +520,11 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
   <?php endif; ?>
   <script>
     (function () {
-      const toggles = document.querySelectorAll('#sidebarToggle');
-      const sidebar = document.getElementById('sidebar');
       const search = document.getElementById('dashboardSearch');
       const recentAccounts = document.getElementById('recentAccounts');
       const platformSearch = document.getElementById('platformSearch');
       const schoolFilter = document.getElementById('schoolFilter');
 
-      toggles.forEach(function (toggle) {
-        if (toggle && sidebar) {
-          toggle.addEventListener('click', function () {
-            const isOpen = sidebar.classList.toggle('is-open');
-            toggle.setAttribute('aria-expanded', String(isOpen));
-          });
-        }
-      });
 
       if (search && recentAccounts) {
         search.addEventListener('input', function () {

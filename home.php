@@ -179,8 +179,8 @@
       <address class="footer-column footer-contact">
         <h2>Contact Us</h2>
         <p><span aria-hidden="true">⌖</span> Greenwood High School<br><i></i> 123 Education Road, Kigali, Rwanda</p>
-        <a href="tel:+250788123456"><span aria-hidden="true">⌕</span> +250 788 123 456</a>
-        <a href="mailto:info@greenwoodhigh.edu"><span aria-hidden="true">✉</span> info@greenwoodhigh.edu</a>
+        <a href="tel:+250788123456"><span aria-hidden="true">⌕</span> +250 789 088 193</a>
+        <a href="mailto:alphatechdesign1@gmail.com"><span aria-hidden="true">✉</span> alphatechdesign1@gmail.com</a>
       </address>
     </div>
     <div class="footer-bottom">
