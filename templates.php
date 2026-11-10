@@ -1,11 +1,14 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/includes/template_design.php';
 $currentUser = scms_require_auth();
 if (!scms_has_permission('cards.view')) { http_response_code(403); exit('Forbidden'); }
 $database = scms_database();
 $csrfToken = scms_csrf_token();
 $isSuperAdmin = ($currentUser['role'] ?? '') === 'super_admin';
+$canGenerateTemplates = scms_has_permission('templates.generate');
+$canManageTemplates = scms_has_permission('templates.manage');
 $sessionSchoolId = scms_current_tenant();
 $schools = $isSuperAdmin ? $database->query('SELECT id,name,slug FROM schools ORDER BY name')->fetchAll() : (function() use($database,$sessionSchoolId){$s=$database->prepare('SELECT id,name,slug FROM schools WHERE id=:id');$s->execute(['id'=>$sessionSchoolId]);return $s->fetchAll();})();
 $schoolIds = array_map(fn($r)=>(int)$r['id'],$schools);
@@ -16,6 +19,10 @@ if ($req !== false && $req !== null && in_array((int)$req,$schoolIds,true)) $sel
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     if (!scms_csrf_is_valid($_POST['csrf_token'] ?? null)) { $_SESSION['scms_flash_error']='Session expired.'; header('Location: templates.php?school_id='.$selectedSchoolId); exit; }
     $action = $_POST['action'] ?? '';
+    if (in_array($action, ['create', 'toggle'], true) && !$canManageTemplates) {
+        http_response_code(403);
+        exit('You do not have permission to manage card templates.');
+    }
     if ($action === 'select') {
         $templateId = filter_var($_POST['template_id'] ?? null, FILTER_VALIDATE_INT);
         $chk = $database->prepare('SELECT id FROM card_templates WHERE id=:id AND school_id=:sid AND is_active=1');
@@ -28,23 +35,37 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         } else {
             $_SESSION['scms_flash_error']='Invalid template selected.';
         }
-    } elseif ($action === 'create' && $isSuperAdmin) {
-        $name = trim((string)($_POST['name'] ?? ''));
-        $cardType = ($_POST['card_type'] ?? '') === 'student' ? 'student' : 'staff';
-        $layout = trim((string)($_POST['layout'] ?? ''));
-        $applyAll = isset($_POST['apply_all']);
+    } elseif ($action === 'create' && $canManageTemplates) {
+        $nameValue = $_POST['name'] ?? null;
+        $name = is_string($nameValue) ? trim($nameValue) : '';
+        $cardType = $_POST['card_type'] ?? '';
+        $designValue = $_POST['design'] ?? null;
+        $designJson = is_string($designValue) ? $designValue : '';
+        $nameLength = preg_match_all('/./us', $name, $nameCharacters);
+        $applyAll = $isSuperAdmin && isset($_POST['apply_all']);
         $targets = $applyAll ? $schoolIds : [$selectedSchoolId];
-        if ($name === '') {
-            $_SESSION['scms_flash_error']='Template name is required.';
+        $design = strlen($designJson) <= 4096 ? json_decode($designJson, true) : null;
+        if ($name === '' || $nameLength === false || $nameLength > 100) {
+            $_SESSION['scms_flash_error']='Template name is required and must be 100 characters or fewer.';
+        } elseif (!in_array($cardType, ['staff', 'student'], true)) {
+            $_SESSION['scms_flash_error']='Choose a valid card type.';
+        } elseif (strlen($designJson) > 4096 || !is_array($design) || json_last_error() !== JSON_ERROR_NONE) {
+            $_SESSION['scms_flash_error']='Generate a design before saving the template.';
         } else {
-            $ins = $database->prepare('INSERT INTO card_templates (school_id,name,card_type,layout,is_default,is_active) VALUES (:sid,:name,:type,:layout,0,1)');
-            foreach ($targets as $sid) {
-                $ins->execute(['sid'=>$sid,'name'=>$name,'type'=>$cardType,'layout'=>$layout !== '' ? $layout : null]);
+            try {
+                $design = scms_template_validate_design($design);
+                $layout = scms_template_design_layout($design, $cardType);
+                $ins = $database->prepare('INSERT INTO card_templates (school_id,name,card_type,layout,is_default,is_active) VALUES (:sid,:name,:type,:layout,0,1)');
+                foreach ($targets as $sid) {
+                    $ins->execute(['sid'=>$sid,'name'=>$name,'type'=>$cardType,'layout'=>$layout]);
+                }
+                if (function_exists('scms_audit_log')) scms_audit_log('template.create','template',0,['name'=>$name,'card_type'=>$cardType,'variant'=>$design['variant'],'schools'=>$targets]);
+                $_SESSION['scms_flash_success']='Template created.';
+            } catch (InvalidArgumentException $exception) {
+                $_SESSION['scms_flash_error']='The generated design is invalid. Generate it again and retry.';
             }
-            if (function_exists('scms_audit_log')) scms_audit_log('template.create','template',0,['name'=>$name,'card_type'=>$cardType,'schools'=>$targets]);
-            $_SESSION['scms_flash_success']='Template created.';
         }
-    } elseif ($action === 'toggle' && $isSuperAdmin) {
+    } elseif ($action === 'toggle' && $canManageTemplates) {
         $templateId = filter_var($_POST['template_id'] ?? null, FILTER_VALIDATE_INT);
         $st = $database->prepare('SELECT is_active FROM card_templates WHERE id=:id');
         $st->execute(['id'=>$templateId]);
@@ -94,33 +115,42 @@ $defaultId = $school['default_card_template_id'] ?? null;
 <button class="btn btn-outline-secondary" type="submit">Filter</button>
 </form>
 
-<?php if ($isSuperAdmin): ?>
+<?php if ($canGenerateTemplates): ?>
 <div class="card mb-4">
 <div class="card-body">
-<h5 class="card-title">Create Template</h5>
-<form method="post">
-<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
-<input type="hidden" name="action" value="create">
+<h5 class="card-title">Generate a card design</h5>
+<form id="template-generator-form" data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>" data-school-id="<?= $selectedSchoolId ?>">
 <div class="row g-2">
-<div class="col-md-4"><input class="form-control" name="name" placeholder="Template name" required></div>
-<div class="col-md-2"><select class="form-select" name="card_type"><option value="staff">Staff</option><option value="student">Student</option></select></div>
-<div class="col-md-6"><textarea class="form-control" name="layout" rows="2" placeholder="HTML layout (optional)"></textarea></div>
+<div class="col-md-3"><label class="form-label" for="template-card-type">Card type</label><select class="form-select" id="template-card-type" name="type"><option value="staff">Staff</option><option value="student">Student</option></select></div>
+<div class="col-md-3"><label class="form-label" for="template-primary-color">Primary color</label><input class="form-control form-control-color" type="color" id="template-primary-color" name="primary" value="#2563eb"></div>
+<div class="col-md-6"><label class="form-label" for="template-prompt">Design prompt</label><textarea class="form-control" id="template-prompt" name="prompt" rows="3" maxlength="2000" required placeholder="For example: modern deep-blue academic style with a gold accent and a clean, high-contrast layout."></textarea></div>
 </div>
 <div class="mt-2">
-<label><input type="checkbox" name="apply_all" value="1"> Apply to all schools</label>
-<button class="btn btn-outline-primary btn-sm" type="button" id="ai-gen-btn">Generate with AI</button>
-<script>
-document.getElementById('ai-gen-btn')?.addEventListener('click', async () => {
-  const res = await fetch('ai_generate_template.php', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({school:'School', type:'staff', primary:'#2563eb'})});
-  const data = await res.json();
-  if (data.layout) {
-    const ta = document.querySelector('textarea[name="layout"]');
-    if (ta) ta.value = data.layout;
-  }
-});
-</script>
+<p class="form-text">Use design descriptions only. Do not include student or staff names, IDs, photos, or other personal information. A synthetic sample is used for preview.</p>
+<button class="btn btn-outline-primary" type="submit" id="template-generate-button">Generate preview</button>
+<span id="template-generator-status" class="ms-2" role="status" aria-live="polite"></span>
 </div>
 </form>
+<div id="template-preview-region" class="mt-3" hidden>
+<h6>Sample preview</h6>
+<div id="template-preview" class="template-ai-preview"></div>
+</div>
+<?php if ($canManageTemplates): ?>
+<hr>
+<h6>Save generated design</h6>
+<form method="post" id="template-save-form">
+<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+<input type="hidden" name="action" value="create">
+<input type="hidden" name="card_type" id="template-save-card-type" value="staff">
+<input type="hidden" name="design" id="template-save-design" value="">
+<div class="row g-2 align-items-end">
+<div class="col-md-5"><label class="form-label" for="template-name">Template name</label><input class="form-control" id="template-name" name="name" maxlength="100" required></div>
+<?php if ($isSuperAdmin): ?><div class="col-md-4"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="apply_all" value="1"> Apply to all schools</label></div><?php endif; ?>
+<div class="col-md-3"><button class="btn btn-primary" type="submit" id="template-save-button" disabled>Save template</button></div>
+</div>
+<div class="form-text">The server rebuilds the saved layout from validated design settings; generated markup is never saved as executable input.</div>
+</form>
+<?php endif; ?>
 </div>
 </div>
 <?php endif; ?>
@@ -140,7 +170,7 @@ document.getElementById('ai-gen-btn')?.addEventListener('click', async () => {
 <input type="hidden" name="template_id" value="<?= (int)$t['id'] ?>">
 <button class="btn btn-sm btn-primary" type="submit">Set as Default</button>
 </form>
-<?php if ($isSuperAdmin): ?>
+<?php if ($canManageTemplates): ?>
 <form method="post" class="d-inline">
 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
 <input type="hidden" name="action" value="toggle">
@@ -152,4 +182,5 @@ document.getElementById('ai-gen-btn')?.addEventListener('click', async () => {
 <?php endforeach; ?>
 </div>
 </div>
+<?php if ($canGenerateTemplates): ?><script src="assets/js/template-generator.js" defer></script><?php endif; ?>
 </body></html>

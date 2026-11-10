@@ -12,6 +12,7 @@ SCMS currently includes a responsive public landing page and a basic PHP/MySQL s
 - Protected dashboard that reads the active user's current details and role from MySQL; the session stores only the authenticated user's ID.
 - Admin-only user management page for creating accounts and updating profile, role, status, and password directly in MySQL. The last active administrator cannot be disabled or demoted.
 - Numbered SQL migrations run automatically, under a MySQL advisory lock, on the first database-backed request in each PHP process.
+- Authorized template users can generate validated staff or student card design previews through the configured AI provider. Generated designs use SCMS-owned HTML/CSS and can be saved by Super Admins.
 - POST-only sign-out with CSRF validation.
 - Account-help page; self-service password reset is not configured.
 - Three accepted account roles: `admin`, `registrar`, and `staff`.
@@ -95,5 +96,21 @@ Self-service password reset and password change screens are not available yet. T
 - Set HTTPS in production; the session cookie's `Secure` flag is enabled when PHP detects an HTTPS request.
 - Keep database credentials outside the repository and restrict the database account to the application database.
 - Keep migration credentials separate from the application credentials. Any new numbered migration executes automatically on a database-backed request with the migration account's privileges.
-- The application does not include account registration, reset emails, audit logging, or login rate limiting.
+- The application does not include account registration, reset emails, comprehensive audit logging, or login rate limiting.
 - Do not use this starter authentication flow with real student data until deployment security, account provisioning, backup, and operational controls have been reviewed.
+
+## AI card template generation
+
+The Card Templates page provides prompt-driven design previews to users with the `templates.generate` permission (Super Admin, School Admin, and Registrar by default). Only users with `templates.manage` can save templates; this is granted to Super Admin by default, matching the existing template-management boundary. Migration `017_template_ai_permissions.sql` adds these permissions and role mappings.
+
+Generation works without a provider key. When `SCMS_AI_API_KEY` is absent, SCMS uses a local prompt-to-theme generator to choose a supported layout variant and palette from prompt keywords, then renders the preview with the same safe SCMS markup. This does not call an external model; the page identifies the result as a local prompt-based preview. Configure an API key only if provider-backed generation is desired. Never place provider credentials in browser code or source control:
+
+| Variable | Purpose |
+|---|---|
+| `SCMS_AI_API_KEY` | Optional secret bearer token; if omitted, local generation is used |
+| `SCMS_AI_API_URL` | Optional OpenAI-compatible Chat Completions endpoint; defaults to `https://api.openai.com/v1/chat/completions` |
+| `SCMS_AI_MODEL` | Optional model identifier; defaults to `gpt-4o-mini` |
+
+The endpoint requires PHP cURL. A configured remote endpoint must use HTTPS; HTTP is accepted only for localhost development. When configured, the provider request contains only the user's design prompt, card type, and chosen primary color—not school records or personal data. Users are instructed not to put identifying information in prompts. Generation is CSRF-protected, scoped to the user's authorized school, and limited to five requests per minute per session.
+
+The model must return a small JSON design (one of four layout variants and a validated palette). SCMS rejects unsupported fields, invalid colors, and text/background combinations below 4.5:1 contrast, then builds the layout from fixed markup. Saving repeats validation and rebuilds the layout on the server; model-generated HTML, CSS, scripts, and external image URLs are not accepted. Preview uses synthetic sample data. Provider errors are returned as user-facing messages and technical transport details are written to the PHP error log without recording prompt contents.
