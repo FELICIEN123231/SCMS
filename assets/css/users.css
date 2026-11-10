@@ -88,6 +88,22 @@
   flex-shrink: 0;
 }
 
+.user-profile-photo {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--sm-border);
+  background: var(--sm-card-bg);
+}
+
+.user-pill-photo {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+}
+
 .action-cell {
   width: 170px;
 }

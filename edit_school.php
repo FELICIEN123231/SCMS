@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/includes/school_branding.php';
 
 $user = scms_require_auth();
 if ($user['role'] !== 'super_admin') {
@@ -119,36 +120,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $logoPath = $school['logo_url'] !== null ? (string) $school['logo_url'] : null;
         $uploadedLogoPath = null;
         $uploadError = $_FILES['logo']['error'] ?? UPLOAD_ERR_NO_FILE;
-        if ($uploadError !== UPLOAD_ERR_NO_FILE && $uploadError !== UPLOAD_ERR_OK) {
-            $errors[] = $uploadError === UPLOAD_ERR_INI_SIZE || $uploadError === UPLOAD_ERR_FORM_SIZE
-                ? 'The logo file must be no larger than 2 MB.'
-                : 'The logo could not be uploaded. Please try again.';
-        }
-        if ($uploadError === UPLOAD_ERR_OK && isset($_FILES['logo']) && is_array($_FILES['logo'])) {
-            $uploadDir = __DIR__ . '/uploads/school-logos';
-            if ((int) $_FILES['logo']['size'] > 2 * 1024 * 1024) {
-                $errors[] = 'The logo file must be no larger than 2 MB.';
-            } elseif (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
-                $errors[] = 'The upload folder could not be created.';
-            }
-
-            if (empty($errors) && is_uploaded_file($_FILES['logo']['tmp_name'])) {
-                $fileName = bin2hex(random_bytes(12)) . '-' . preg_replace('/[^a-zA-Z0-9._-]+/', '-', basename($_FILES['logo']['name']));
-                $targetPath = $uploadDir . '/' . $fileName;
-                $finfo = new finfo(FILEINFO_MIME_TYPE);
-                $mimeType = $finfo->file($_FILES['logo']['tmp_name']);
-                $allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'];
-
-                if (!in_array($mimeType, $allowedTypes, true)) {
-                    $errors[] = 'Only JPG, PNG, WebP, or SVG logo files are allowed.';
-                } elseif (!move_uploaded_file($_FILES['logo']['tmp_name'], $targetPath)) {
-                    $errors[] = 'The logo file could not be uploaded.';
-                } else {
-                    $uploadedLogoPath = '/uploads/school-logos/' . $fileName;
-                    $logoPath = $uploadedLogoPath;
-                }
-            } elseif (empty($errors)) {
+        if (empty($errors) && $uploadError !== UPLOAD_ERR_NO_FILE) {
+            $logoUpload = $_FILES['logo'] ?? null;
+            if (!is_array($logoUpload)) {
                 $errors[] = 'The uploaded logo could not be verified.';
+            } else {
+                try {
+                    $uploadedLogoPath = scms_store_school_logo($logoUpload);
+                    $logoPath = $uploadedLogoPath;
+                } catch (RuntimeException $exception) {
+                    $errors[] = $exception->getMessage();
+                }
             }
         }
 
@@ -160,6 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          academic_year = :academic_year, phone = :phone, email = :email,
                          website = :website, location = :location, district = :district,
                          province = :province, description = :description, status = :status,
+                         logo_version = logo_version + :logo_changed,
                          logo_url = :logo_url
                      WHERE id = :id'
                 );
@@ -176,6 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'province' => $province,
                     'description' => $description,
                     'status' => $status,
+                    'logo_changed' => $logoPath !== ($school['logo_url'] !== null ? (string) $school['logo_url'] : null) ? 1 : 0,
                     'logo_url' => $logoPath,
                     'id' => $schoolId,
                 ]);
@@ -213,9 +197,7 @@ $summarySchoolCode = $formValues['slug'] !== '' ? strtoupper($formValues['slug']
 $summaryType = $formValues['school_type'] !== '' ? $formValues['school_type'] : 'Secondary School';
 $summaryYear = $formValues['academic_year'] !== '' ? $formValues['academic_year'] : '2025 - 2026';
 $summaryStatus = ucfirst($formValues['status']);
-$currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['logo_url'], '/uploads/school-logos/')
-    ? $school['logo_url']
-    : '';
+$currentLogoUrl = scms_school_logo_url($school);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -1140,7 +1122,7 @@ $currentLogoUrl = is_string($school['logo_url']) && str_starts_with($school['log
                         </div>
                         <div class="upload-content">
                             <label class="logo-dropzone">
-                                <input type="file" name="logo" form="school-form" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+                                <input type="file" name="logo" form="school-form" accept="image/png,image/jpeg,image/webp">
                                 <span class="drop-text">â¬† Upload Logo</span>
                             </label>
                             <div class="logo-preview">

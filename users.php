@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/includes/user_profile.php';
 
 try {
     $currentUser = scms_require_auth();
@@ -181,7 +182,10 @@ $csrfToken = scms_csrf_token();
                         <i class="fa-regular fa-bell" aria-hidden="true"></i>
                     </button>
                     <div class="user-pill">
-                        <span class="avatar" aria-hidden="true"><?= scms_escape(substr($currentUser['first_name'], 0, 1) . substr($currentUser['last_name'], 0, 1)) ?></span>
+                        <img class="avatar user-pill-photo"
+                             src="<?= scms_escape(scms_user_profile_image_url($currentUser['image_path'] ?? null)) ?>"
+                             alt="<?= scms_escape($currentUser['first_name'] . ' ' . $currentUser['last_name']) ?>"
+                             onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';">
                         <div>
                             <strong><?= scms_escape($currentUser['first_name'] . ' ' . $currentUser['last_name']) ?></strong>
                             <small><?= scms_escape(ucfirst(str_replace('_', ' ', $currentUser['role']))) ?></small>
@@ -289,9 +293,7 @@ $csrfToken = scms_csrf_token();
                                 <tbody>
                                 <?php foreach ($users as $rowIndex => $user): ?>
                                     <?php
-                                    $profileImage = is_string($user['image_path']) && $user['image_path'] !== ''
-                                        ? $user['image_path']
-                                        : 'assets/images/user-placeholder.svg';
+                                    $profileImage = scms_user_profile_image_url($user['image_path'] ?? null);
 
                                     $roleName   = $user['role_name'] !== null ? (string) $user['role_name'] : 'Unknown';
                                     $roleLabel  = ucfirst(str_replace('_', ' ', $roleName));
@@ -302,9 +304,10 @@ $csrfToken = scms_csrf_token();
                                     <tr>
                                         <td class="row-number"><?= (int) $rowIndex + 1 ?></td>
                                         <td>
-                                            <img class="staff-photo"
+                                            <img class="staff-photo user-profile-photo"
                                                  src="<?= scms_escape($profileImage) ?>"
                                                  alt="Profile photo of <?= scms_escape($userName) ?>"
+                                                 loading="lazy"
                                                  onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';">
                                         </td>
                                         <td class="name-cell">

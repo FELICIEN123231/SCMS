@@ -1,10 +1,144 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/school_branding.php';
+
 function scms_card_service_generate(PDO $database, array $data): int
 {
     // Wrapper hook for future centralization; currently delegates to cards.php inline logic.
     return 0;
+}
+
+function scms_card_academic_year(): string
+{
+    $now = new DateTime('now');
+    $year = (int) $now->format('Y');
+    return (int) $now->format('n') >= 8
+        ? $year . '-' . ($year + 1)
+        : ($year - 1) . '-' . $year;
+}
+
+function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
+{
+    $layouts = [
+        'staff' => '<div class="scms-card-print scms-card-staff">
+  <div class="scms-card-band"></div>
+  <img class="scms-card-logo" src="{{SCHOOL_LOGO_URL}}" alt="School logo">
+  <div class="scms-card-body">
+    <div class="scms-card-school">{{SCHOOL_NAME}}</div>
+    <div class="scms-card-type">Staff Identification Card</div>
+    <div class="scms-card-photo-wrap"><img class="scms-card-photo" src="{{PHOTO_URL}}" alt="Staff photo"></div>
+    <div class="scms-card-details">
+      <div class="scms-card-field"><span class="scms-card-label">Name</span><span class="scms-card-value">{{PERSON_NAME}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Employee ID</span><span class="scms-card-value">{{PERSON_CODE}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Department</span><span class="scms-card-value">{{DEPARTMENT}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Role</span><span class="scms-card-value">{{ROLE}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Email</span><span class="scms-card-value">{{EMAIL}}</span></div>
+    </div>
+  </div>
+  <div class="scms-card-foot">
+    <div class="scms-card-number">{{CARD_NUMBER}}</div>
+    <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
+    <div class="scms-card-valid">Valid until {{EXPIRY_DATE}}</div>
+  </div>
+</div>',
+        'student' => '<div class="scms-card-print scms-card-student">
+  <div class="scms-card-band"></div>
+  <img class="scms-card-logo" src="{{SCHOOL_LOGO_URL}}" alt="School logo">
+  <div class="scms-card-body">
+    <div class="scms-card-school">{{SCHOOL_NAME}}</div>
+    <div class="scms-card-type">Student Identification Card</div>
+    <div class="scms-card-photo-wrap"><img class="scms-card-photo" src="{{PHOTO_URL}}" alt="Student photo"></div>
+    <div class="scms-card-details">
+      <div class="scms-card-field"><span class="scms-card-label">Name</span><span class="scms-card-value">{{PERSON_NAME}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Student ID</span><span class="scms-card-value">{{PERSON_CODE}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Email</span><span class="scms-card-value">{{EMAIL}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Card Number</span><span class="scms-card-value">{{CARD_NUMBER}}</span></div>
+    </div>
+  </div>
+  <div class="scms-card-foot">
+    <div class="scms-card-number">{{CARD_NUMBER}}</div>
+    <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
+    <div class="scms-card-valid">Academic Year {{ACADEMIC_YEAR}}</div>
+  </div>
+</div>',
+    ];
+
+    $exists = $database->prepare(
+        'SELECT id FROM card_templates WHERE school_id = :school_id AND card_type = :card_type LIMIT 1'
+    );
+    $insert = $database->prepare(
+        'INSERT INTO card_templates (school_id, name, card_type, layout, is_default, is_active)
+         VALUES (:school_id, :name, :card_type, :layout, 1, 1)'
+    );
+
+    foreach ($layouts as $cardType => $layout) {
+        $exists->execute(['school_id' => $schoolId, 'card_type' => $cardType]);
+        if ($exists->fetchColumn() !== false) {
+            continue;
+        }
+
+        $insert->execute([
+            'school_id' => $schoolId,
+            'name' => ucfirst($cardType) . ' ID Card',
+            'card_type' => $cardType,
+            'layout' => $layout,
+        ]);
+    }
+}
+
+function scms_card_add_logo_fallback(string $layout, string $rendered, string $logoUrl): string
+{
+    if ($logoUrl === '' || str_contains($layout, '{{SCHOOL_LOGO_URL}}')) {
+        return $rendered;
+    }
+
+    $logoTag = '<img class="scms-card-logo scms-card-logo-fallback" src="' .
+        htmlspecialchars($logoUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" alt="School logo">';
+
+    return '<span class="scms-card-logo-host">' . $logoTag . $rendered . '</span>';
+}
+
+function scms_card_render_template(string $layout, array $data): string
+{
+    $schoolLogo = is_array($data['school_branding'] ?? null)
+        ? scms_school_logo_url($data['school_branding'])
+        : (string) ($data['school_logo_url'] ?? '');
+    if ($schoolLogo !== '' && !preg_match('~^/?uploads/school-logos/[A-Za-z0-9._-]+(?:\?v=\d+)?$~', $schoolLogo)) {
+        $schoolLogo = '';
+    }
+
+    $schoolPrimary = $data['school_primary_color'] ?? '#123d75';
+    $schoolPrimary = is_string($schoolPrimary) && preg_match('/^#[0-9a-fA-F]{6}$/', $schoolPrimary) ? strtolower($schoolPrimary) : '#123d75';
+    $schoolSecondary = $data['school_secondary_color'] ?? '#eab308';
+    $schoolSecondary = is_string($schoolSecondary) && preg_match('/^#[0-9a-fA-F]{6}$/', $schoolSecondary) ? strtolower($schoolSecondary) : '#eab308';
+    $replacements = [
+        '{{SCHOOL_NAME}}' => htmlspecialchars((string) ($data['school_name'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{SCHOOL_CODE}}' => htmlspecialchars((string) ($data['school_code'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{SCHOOL_LOGO_URL}}' => htmlspecialchars($schoolLogo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{SCHOOL_PRIMARY_COLOR}}' => $schoolPrimary,
+        '{{SCHOOL_SECONDARY_COLOR}}' => $schoolSecondary,
+        '{{PERSON_NAME}}' => htmlspecialchars((string) ($data['person_name'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{PERSON_CODE}}' => htmlspecialchars((string) ($data['person_code'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{PERSON_EMAIL}}' => htmlspecialchars((string) ($data['person_email'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{EMAIL}}' => htmlspecialchars((string) ($data['person_email'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{CARD_NUMBER}}' => htmlspecialchars((string) ($data['card_number'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{QR_PAYLOAD}}' => htmlspecialchars((string) ($data['qr_payload'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{EXPIRY_DATE}}' => htmlspecialchars((string) ($data['expiry_date'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{ISSUE_DATE}}' => htmlspecialchars((string) ($data['issue_date'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{ACADEMIC_YEAR}}' => htmlspecialchars((string) ($data['academic_year'] ?? scms_card_academic_year()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{DEPARTMENT}}' => htmlspecialchars((string) ($data['department'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{ROLE}}' => htmlspecialchars((string) ($data['role'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{PHOTO_URL}}' => htmlspecialchars((string) ($data['photo_url'] ?? 'assets/images/staff-placeholder.svg'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+    ];
+    $rendered = strtr($layout, $replacements);
+    $rendered = str_replace(
+        '{{QR_PAYLOAD}}',
+        '<span class="scms-card-qr-text">' . htmlspecialchars((string) ($data['qr_payload'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>',
+        $rendered
+    );
+
+    return scms_card_add_logo_fallback($layout, $rendered, $schoolLogo);
 }
 
 function scms_card_service_render_html(array $card, string $schoolName, string $schoolCode, string $academicYear, array $schoolBranding = []): string
@@ -12,7 +146,7 @@ function scms_card_service_render_html(array $card, string $schoolName, string $
     return scms_card_render_template($card['template_layout'] ?? '', [
         'school_name' => $schoolName,
         'school_code' => $schoolCode,
-        'school_logo_url' => $schoolBranding['logo_url'] ?? '',
+        'school_branding' => $schoolBranding,
         'school_primary_color' => $schoolBranding['primary_color'] ?? '#123d75',
         'school_secondary_color' => $schoolBranding['secondary_color'] ?? '#eab308',
         'person_name' => $card['person_name'] ?? '',

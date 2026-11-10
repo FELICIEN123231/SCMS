@@ -221,7 +221,8 @@
 .school-row-index { width: 34px; color: #52749d !important; }
 .school-table-name { display: flex; min-width: 170px; align-items: center; gap: 9px; }
 .school-table-name strong { max-width: 190px; overflow: hidden; color: #173e70; font-size: 9px; font-weight: 700; text-overflow: ellipsis; }
-.school-row-logo { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; color: #1661c7; background: #e7f1ff; border: 1px solid #d4e5fc; border-radius: 7px; font-size: 9px; font-weight: 700; }
+.school-row-logo { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; color: #1661c7; background: #e7f1ff; border: 1px solid #d4e5fc; border-radius: 7px; font-size: 9px; font-weight: 700; overflow: hidden; }
+.school-row-logo img { width: 100%; height: 100%; object-fit: contain; }
 .school-status { display: inline-flex; min-height: 23px; align-items: center; justify-content: center; padding: 0 10px; border-radius: 999px; font-size: 8px; font-weight: 700; }
 .school-status.status-active { color: #078355; background: #ddf8ed; }
 .school-status.status-suspended { color: #b76a0b; background: #fff1d7; }

@@ -16,13 +16,13 @@ $isSuperAdmin = ($currentUser['role'] ?? '') === 'super_admin';
 $sessionSchoolId = scms_current_tenant();
 
 if ($isSuperAdmin) {
-    $schools = $database->query('SELECT id,name,slug,logo_url,primary_color,secondary_color FROM schools ORDER BY name')->fetchAll();
+    $schools = $database->query('SELECT id,name,slug,logo_url,logo_version,primary_color,secondary_color FROM schools ORDER BY name')->fetchAll();
 } else {
     if ($sessionSchoolId === null) {
         http_response_code(403);
         exit('Your account is not assigned to a school.');
     }
-    $schoolStmt = $database->prepare('SELECT id,name,slug,logo_url,primary_color,secondary_color FROM schools WHERE id=:id');
+    $schoolStmt = $database->prepare('SELECT id,name,slug,logo_url,logo_version,primary_color,secondary_color FROM schools WHERE id=:id');
     $schoolStmt->execute(['id' => $sessionSchoolId]);
     $schools = $schoolStmt->fetchAll();
 }
@@ -41,6 +41,10 @@ foreach ($schools as $schoolRow) {
         $selectedSchool = $schoolRow;
         break;
     }
+}
+
+if ($selectedSchoolId > 0) {
+    scms_ensure_school_card_templates($database, $selectedSchoolId);
 }
 
 $typeValue = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['type'] ?? '') : ($_GET['type'] ?? '');

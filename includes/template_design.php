@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/card_service.php';
+
 function scms_template_design_preview(string $layout, array $school = [], string $cardType = 'student'): string
 {
     if (!in_array($cardType, ['student', 'staff'], true)) {
@@ -11,8 +13,7 @@ function scms_template_design_preview(string $layout, array $school = [], string
     $sampleName = $sampleNames[random_int(0, count($sampleNames) - 1)];
     $schoolName = is_string($school['name'] ?? null) && $school['name'] !== '' ? $school['name'] : 'Sample Academy';
     $schoolCode = strtoupper(substr((string) preg_replace('/[^A-Za-z0-9]/', '', $schoolName), 0, 7));
-    $logo = $school['logo_url'] ?? '';
-    $logo = is_string($logo) && !str_contains($logo, '..') && preg_match('~^/uploads/school-logos/[A-Za-z0-9._/-]+$~', $logo) ? $logo : '';
+    $logo = scms_school_logo_url($school);
     $primary = is_string($school['primary_color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $school['primary_color'])
         ? strtolower($school['primary_color'])
         : '#123d75';
@@ -44,7 +45,8 @@ function scms_template_design_preview(string $layout, array $school = [], string
         $replacements[$token] = htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
-    return strtr($layout, $replacements);
+    $rendered = strtr($layout, $replacements);
+    return scms_card_add_logo_fallback($layout, $rendered, $logo);
 }
 
 function scms_template_academic_year(): string

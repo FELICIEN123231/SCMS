@@ -3,21 +3,42 @@ declare(strict_types=1);
 echo '<link rel="stylesheet" href="assets/css/sidebar.css">';
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/includes/school_branding.php';
+require_once __DIR__ . '/includes/user_profile.php';
 
-$currentUser = scms_current_user();
-if ($currentUser === null) {
+$sidebarUser = isset($currentUser) && is_array($currentUser)
+    ? $currentUser
+    : (isset($user) && is_array($user) ? $user : scms_current_user());
+if ($sidebarUser === null) {
     return;
 }
 
-$role = $currentUser['role'] ?? 'user';
-$firstName = $currentUser['first_name'] ?? '';
-$lastName = $currentUser['last_name'] ?? '';
+$schoolId = scms_current_tenant();
+if (($currentUser['role'] ?? '') === 'super_admin') {
+    $schoolPageId = basename($_SERVER['PHP_SELF'] ?? '') === 'edit_school.php' ? ($_GET['id'] ?? null) : null;
+    $requestedSchoolId = filter_var($_GET['school_id'] ?? $_GET['school'] ?? $schoolPageId, FILTER_VALIDATE_INT);
+    $schoolId = $requestedSchoolId !== false && $requestedSchoolId !== null && $requestedSchoolId > 0
+        ? (int) $requestedSchoolId
+        : null;
+}
+$schoolBranding = $schoolId !== null ? scms_get_school_branding(scms_database(), $schoolId) : null;
+
+$role = $sidebarUser['role'] ?? 'user';
+$firstName = $sidebarUser['first_name'] ?? '';
+$lastName = $sidebarUser['last_name'] ?? '';
+$profileImageUrl = scms_user_profile_image_url($sidebarUser['image_path'] ?? null);
 $initials = strtoupper(substr($firstName, 0, 1) . substr($lastName, 0, 1));
 $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
 ?>
 <aside class="scms-sidebar" id="scmsSidebar" aria-label="Main navigation">
     <div class="scms-sidebar-header">
-        <div class="scms-sidebar-logo">SCMS</div>
+        <div class="scms-sidebar-logo">
+            <?php if ($schoolBranding !== null && scms_school_logo_url($schoolBranding) !== ''): ?>
+                <img class="scms-sidebar-logo-image" src="<?= scms_escape(scms_school_logo_url($schoolBranding)) ?>" alt="<?= scms_escape((string) $schoolBranding['name']) ?> logo">
+            <?php else: ?>
+                SCMS
+            <?php endif; ?>
+        </div>
         <button type="button" class="scms-sidebar-toggle" data-scms-sidebar-toggle aria-controls="scmsSidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
             <i class="fas fa-chevron-left" aria-hidden="true"></i>
         </button>
@@ -67,7 +88,7 @@ $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
 
     <div class="scms-sidebar-footer">
         <a href="profile.php" class="scms-nav-item scms-profile-link<?= $currentPage === 'profile.php' ? ' is-active' : '' ?>">
-            <span class="scms-avatar"><?= scms_escape($initials) ?></span>
+            <img class="scms-avatar scms-profile-image" src="<?= scms_escape($profileImageUrl) ?>" alt="<?= scms_escape(trim($firstName . ' ' . $lastName)) ?>" onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';">
             <span class="scms-profile-name"><?= scms_escape(trim($firstName . ' ' . $lastName)) ?></span>
         </a>
         <form action="logout.php" method="post" style="margin:0;">

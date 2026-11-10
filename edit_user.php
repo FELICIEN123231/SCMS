@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/includes/user_profile.php';
 
 try {
     $currentUser = scms_require_auth();
@@ -54,8 +55,8 @@ $formUser = [
     'status' => 'active',
 ];
 $imagePath = 'assets/images/user-placeholder.svg';
+$uploadedImagePath = null;
 $errors = [];
-$imageMime = null;
 $editing = false;
 $originalRoleId = null;
 $originalStatus = null;
@@ -83,9 +84,7 @@ if ($editId !== null) {
     ];
     $originalRoleId = (int) $editUser['role_id'];
     $originalStatus = $editUser['status'];
-    $imagePath = is_string($editUser['image_path']) && $editUser['image_path'] !== ''
-        ? $editUser['image_path']
-        : 'assets/images/user-placeholder.svg';
+    $imagePath = scms_user_profile_image_url($editUser['image_path'] ?? null);
     $editing = true;
 }
 
@@ -134,31 +133,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $profileImage = $_FILES['profile_image'] ?? null;
-        if (is_array($profileImage)) {
-            $uploadError = $profileImage['error'] ?? UPLOAD_ERR_NO_FILE;
-            if ($uploadError !== UPLOAD_ERR_NO_FILE && $uploadError !== UPLOAD_ERR_OK) {
-                $errors[] = $uploadError === UPLOAD_ERR_INI_SIZE || $uploadError === UPLOAD_ERR_FORM_SIZE
-                    ? 'The profile image must be no larger than 5 MB.'
-                    : 'The profile image could not be uploaded.';
-            } elseif ($uploadError === UPLOAD_ERR_OK) {
-                if (!isset($profileImage['tmp_name'], $profileImage['size'])
-                    || !is_string($profileImage['tmp_name'])
-                    || !is_int($profileImage['size'])
-                    || $profileImage['size'] < 1
-                    || $profileImage['size'] > 5 * 1024 * 1024) {
-                    $errors[] = 'The profile image must be no larger than 5 MB.';
-                } elseif (!is_uploaded_file($profileImage['tmp_name'])) {
-                    $errors[] = 'The uploaded profile image is invalid.';
-                } else {
-                    $fileInfo = new finfo(FILEINFO_MIME_TYPE);
-                    $imageMime = $fileInfo->file($profileImage['tmp_name']);
-                    if (!in_array($imageMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
-                        $imageMime = null;
-                        $errors[] = 'Profile images must be JPG, PNG, or WebP files.';
-                    }
-                }
+        if ($errors === [] && is_array($profileImage) && ($profileImage['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            try {
+                $uploadedImagePath = scms_store_user_profile_image($profileImage);
+                $imagePath = scms_user_profile_image_url($uploadedImagePath);
+            } catch (RuntimeException $exception) {
+                $errors[] = $exception->getMessage();
             }
-        } elseif (isset($_FILES['profile_image'])) {
+        } elseif (isset($_FILES['profile_image']) && !is_array($profileImage)) {
             $errors[] = 'The uploaded profile image is invalid.';
         }
 
@@ -174,26 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 && ($formUser['status'] !== $originalStatus || !$isAdminRole)) {
                 $errors[] = 'You cannot disable or demote your own active administrator account.';
             } else {
-                $newImagePath = $imagePath;
-                if ($imageMime !== null) {
-                    $extensionByMime = [
-                        'image/jpeg' => 'jpg',
-                        'image/png' => 'png',
-                        'image/webp' => 'webp',
-                    ];
-                    $uploadDirectory = __DIR__ . '/uploads/user-profiles';
-                    if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0755, true) && !is_dir($uploadDirectory)) {
-                        $errors[] = 'The profile image upload folder could not be created.';
-                    } else {
-                        $fileName = bin2hex(random_bytes(16)) . '.' . $extensionByMime[$imageMime];
-                        $imageAbsolutePath = $uploadDirectory . '/' . $fileName;
-                        if (!move_uploaded_file($profileImage['tmp_name'], $imageAbsolutePath)) {
-                            $errors[] = 'The profile image could not be saved.';
-                        } else {
-                            $newImagePath = 'uploads/user-profiles/' . $fileName;
-                        }
-                    }
-                }
+                $newImagePath = $uploadedImagePath ?? ($editUser['image_path'] ?? 'assets/images/user-placeholder.svg');
 
                 if ($errors === []) {
                     try {
@@ -289,6 +252,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
+}
+
+if ($uploadedImagePath !== null && $errors !== []) {
+    scms_remove_unreferenced_user_profile_image($uploadedImagePath);
+    $imagePath = scms_user_profile_image_url($editUser['image_path'] ?? null);
 }
 
 $csrfToken = scms_csrf_token();
@@ -661,9 +629,6 @@ $csrfToken = scms_csrf_token();
             <div class="photo-card-body">
               <label class="photo-upload" for="profile_image">
                 <img class="photo-preview" id="photoPreview" src="<?= scms_escape($imagePath) ?>" alt="Current profile photo" onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';">
-                <span class="photo-placeholder" id="photoPlaceholder" style="display:none;" aria-hidden="true">
-                  <i class="fa-solid fa-image"></i>
-                </span>
                 <strong><?= $editing ? 'Click to change photo' : 'Click to upload photo' ?></strong>
                 <small>PNG, JPG or WebP (Max 5MB)</small>
                 <small>Recommended size: 400 × 400 px</small>
@@ -713,10 +678,6 @@ $csrfToken = scms_csrf_token();
     (function() {
       var form = document.getElementById('editUserForm');
       var button = form ? form.querySelector('button[type="submit"]') : null;
-      var photoInput = document.getElementById('profile_image');
-      var photoPreview = document.getElementById('photoPreview');
-      var photoPlaceholder = document.getElementById('photoPlaceholder');
-      var photoFileName = document.getElementById('photoFileName');
 
       if (form && button) {
         form.addEventListener('submit', function() {
@@ -724,16 +685,7 @@ $csrfToken = scms_csrf_token();
         });
       }
 
-      if (photoInput && photoPreview && photoPlaceholder && photoFileName) {
-        photoInput.addEventListener('change', function() {
-          var file = photoInput.files && photoInput.files[0];
-          if (file) {
-            photoFileName.textContent = file.name;
-            photoPreview.src = URL.createObjectURL(file);
-            photoPlaceholder.style.display = 'none';
-          }
-        });
-      }
+      scmsApp.initProfileImagePreview('profile_image', 'photoPreview', 'photoFileName');
 
       var summaryName = document.getElementById('summaryName');
       var summaryEmail = document.getElementById('summaryEmail');

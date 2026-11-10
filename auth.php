@@ -80,7 +80,7 @@ function scms_require_auth(): array
 
     try {
     $statement = scms_database()->prepare(
-        'SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.role_id, u.school_id, r.name as role_name
+        'SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.image_path, u.role_id, u.school_id, r.name as role_name
          FROM users u
          JOIN roles r ON r.id = u.role_id
          WHERE u.id = :id AND u.status = \'active\'
@@ -110,6 +110,7 @@ function scms_require_auth(): array
         'email' => $verifiedUser['email'],
         'first_name' => $verifiedUser['first_name'],
         'last_name' => $verifiedUser['last_name'],
+        'image_path' => $verifiedUser['image_path'],
         'role_id' => (int) $verifiedUser['role_id'],
         'school_id' => (int) $verifiedUser['school_id'],
         'role' => $verifiedUser['role_name'],

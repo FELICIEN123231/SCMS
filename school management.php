@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/includes/school_branding.php';
 $user = scms_require_auth();
 
 if ($user['role'] !== 'super_admin') {
@@ -172,14 +173,14 @@ $notice = $noticeMessages[$noticeKey] ?? '';
 try {
     $database = scms_database();
     $schoolsStatement = $database->query(
-        "SELECT s.id, s.name, s.slug, s.timezone, s.status, s.plan, s.max_students, s.max_staff,
+        "SELECT s.id, s.name, s.slug, s.timezone, s.status, s.plan, s.logo_url, s.logo_version, s.max_students, s.max_staff,
                 s.created_at, s.updated_at,
                 COUNT(DISTINCT CASE WHEN r.name = 'student' AND u.status = 'active' THEN u.id END) AS students,
                 COUNT(DISTINCT CASE WHEN r.name IN ('teacher', 'staff', 'registrar') AND u.status = 'active' THEN u.id END) AS staff
          FROM schools s
          LEFT JOIN users u ON u.school_id = s.id
          LEFT JOIN roles r ON r.id = u.role_id
-         GROUP BY s.id, s.name, s.slug, s.timezone, s.status, s.plan, s.max_students, s.max_staff,
+         GROUP BY s.id, s.name, s.slug, s.timezone, s.status, s.plan, s.logo_url, s.logo_version, s.max_students, s.max_staff,
                   s.created_at, s.updated_at
          ORDER BY s.name"
     );
@@ -307,7 +308,7 @@ $suspendedAngle = count($schools) > 0 ? (int) round($schoolCounts['suspended'] /
                   ?>
                   <tr data-school-row data-id="<?= (int) $school['id'] ?>" data-name="<?= scms_escape((string) $school['name']) ?>" data-search="<?= scms_escape($searchValue) ?>" data-status="<?= scms_escape($schoolStatus) ?>" data-plan="<?= scms_escape($schoolPlan) ?>" data-students="<?= (int) $school['students'] ?>" data-updated="<?= scms_escape((string) $school['updated_at']) ?>" data-school="<?= scms_escape(json_encode($rowData, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?: '{}') ?>" <?= (int) $school['id'] === (int) ($selectedSchool['id'] ?? 0) ? 'data-selected="true"' : '' ?>>
                     <td class="school-row-index"><?= $index + 1 ?></td>
-                    <td><span class="school-table-name"><span class="school-row-logo" aria-hidden="true"><?= scms_escape(strtoupper(substr((string) $school['name'], 0, 2))) ?></span><strong><?= scms_escape((string) $school['name']) ?></strong></span></td>
+                    <td><span class="school-table-name"><span class="school-row-logo" aria-hidden="true"><?php if (scms_school_logo_url($school) !== ''): ?><img src="<?= scms_escape(scms_school_logo_url($school)) ?>" alt=""><?php else: ?><?= scms_escape(strtoupper(substr((string) $school['name'], 0, 2))) ?><?php endif; ?></span><strong><?= scms_escape((string) $school['name']) ?></strong></span></td>
                     <td><?= scms_escape((string) $school['slug']) ?></td>
                     <td><?= scms_escape((string) $school['timezone']) ?></td>
                     <td><?= number_format((int) $school['students']) ?></td>
@@ -340,7 +341,7 @@ $suspendedAngle = count($schools) > 0 ? (int) round($schoolCounts['suspended'] /
             <div class="school-detail-heading"><h2 id="school-details-heading">School Details</h2><span class="school-detail-kebab" aria-hidden="true">⋯</span></div>
             <div id="schoolDetailContent">
               <?php if ($selectedSchool !== null): ?>
-              <div class="school-detail-identity"><span class="school-detail-logo" aria-hidden="true"><?php if (!empty($selectedSchool['logo_url'])): ?><img src="<?= scms_escape((string) $selectedSchool['logo_url']) ?>" alt="School logo" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;"><?php else: ?><?= scms_escape(strtoupper(substr((string) $selectedSchool['name'], 0, 2))) ?><?php endif; ?></span><div><h3 id="selectedSchoolName"><?= scms_escape((string) $selectedSchool['name']) ?></h3><span class="school-status status-<?= scms_escape((string) $selectedSchool['status']) ?>"><?= scms_escape(ucfirst((string) $selectedSchool['status'])) ?></span></div></div>
+              <div class="school-detail-identity"><span class="school-detail-logo" aria-hidden="true"><?php if (scms_school_logo_url($selectedSchool) !== ''): ?><img src="<?= scms_escape(scms_school_logo_url($selectedSchool)) ?>" alt="School logo" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;"><?php else: ?><?= scms_escape(strtoupper(substr((string) $selectedSchool['name'], 0, 2))) ?><?php endif; ?></span><div><h3 id="selectedSchoolName"><?= scms_escape((string) $selectedSchool['name']) ?></h3><span class="school-status status-<?= scms_escape((string) $selectedSchool['status']) ?>"><?= scms_escape(ucfirst((string) $selectedSchool['status'])) ?></span></div></div>
               <dl class="school-detail-list">
                 <div><dt><span aria-hidden="true">▦</span>School Code</dt><dd><?= scms_escape((string) $selectedSchool['slug']) ?></dd></div>
                 <div><dt><span aria-hidden="true">⌖</span>Timezone</dt><dd><?= scms_escape((string) $selectedSchool['timezone']) ?></dd></div>

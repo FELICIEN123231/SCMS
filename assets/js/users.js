@@ -41,6 +41,37 @@ const scmsApp = {
     }
   },
 
+  initProfileImagePreview(inputId, previewId, fileNameId) {
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    const fileName = document.getElementById(fileNameId);
+    let activePreviewUrl = null;
+    if (!input || !preview || !fileName) {
+      return;
+    }
+
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      if (!file) {
+        return;
+      }
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        this.showToast('Choose a JPG, PNG, or WebP image no larger than 5 MB.', 'error');
+        input.value = '';
+        return;
+      }
+
+      if (activePreviewUrl) {
+        URL.revokeObjectURL(activePreviewUrl);
+      }
+      activePreviewUrl = URL.createObjectURL(file);
+      preview.src = activePreviewUrl;
+      preview.alt = 'Selected profile photo preview';
+      preview.classList.add('visible');
+      fileName.textContent = file.name;
+    });
+  },
+
   openModal(id) {
     const element = document.getElementById(id);
     if (element) {

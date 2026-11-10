@@ -19,6 +19,30 @@
   position: relative;
 }
 
+.scms-card-logo {
+  position: absolute;
+  top: 13px;
+  right: 7px;
+  z-index: 1;
+  width: 12mm;
+  height: 10mm;
+  object-fit: contain;
+}
+
+.scms-card-logo[src=""] {
+  display: none;
+}
+
+.scms-card-logo-host {
+  position: relative;
+  display: inline-block;
+}
+
+.scms-card-logo-host .scms-card-logo-fallback {
+  top: 13px;
+  right: 7px;
+}
+
 .scms-card-staff .scms-card-band {
   height: 10px;
   background: linear-gradient(90deg, #2563eb, #1d4ed8);

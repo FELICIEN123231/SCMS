@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/includes/school_branding.php';
 
 $user = scms_require_auth();
 if ($user['role'] !== 'super_admin') {
@@ -82,26 +83,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $logoPath = null;
-        if (isset($_FILES['logo']) && is_array($_FILES['logo']) && $_FILES['logo']['error'] === UPLOAD_ERR_OK) {
-            $uploadDir = __DIR__ . '/uploads/school-logos';
-            if (!is_dir($uploadDir) && !mkdir($uploadDir, 0777, true) && !is_dir($uploadDir)) {
-                $errors[] = 'The upload folder could not be created.';
-            }
-
-            if (empty($errors)) {
-                $fileName = bin2hex(random_bytes(12)) . '-' . preg_replace('/[^a-zA-Z0-9._-]+/', '-', basename($_FILES['logo']['name']));
-                $targetPath = $uploadDir . '/' . $fileName;
-                $finfo = new finfo(FILEINFO_MIME_TYPE);
-                $mimeType = $finfo->file($_FILES['logo']['tmp_name']);
-                $allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'];
-
-                if (!in_array($mimeType, $allowedTypes, true)) {
-                    $errors[] = 'Only JPG, PNG, WebP, or SVG logo files are allowed.';
-                } elseif (!move_uploaded_file($_FILES['logo']['tmp_name'], $targetPath)) {
-                    $errors[] = 'The logo file could not be uploaded.';
-                } else {
-                    $logoPath = '/uploads/school-logos/' . $fileName;
-                }
+        $uploadedLogoPath = null;
+        $logoUpload = $_FILES['logo'] ?? null;
+        if (empty($errors) && is_array($logoUpload) && ($logoUpload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            try {
+                $logoPath = scms_store_school_logo($logoUpload);
+                $uploadedLogoPath = $logoPath;
+            } catch (RuntimeException $exception) {
+                $errors[] = $exception->getMessage();
             }
         }
 
@@ -135,6 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $createdSchoolId = (int) $database->lastInsertId();
+                $uploadedLogoPath = null;
                 scms_audit_log('school_created', 'school', $createdSchoolId, [
                     'school_name' => $schoolName,
                     'school_code' => $schoolSlug,
@@ -156,6 +146,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ];
             } catch (PDOException $exception) {
                 error_log('SCMS add school error: ' . $exception->getMessage());
+                if ($uploadedLogoPath !== null) {
+                    $uploadedFilePath = __DIR__ . $uploadedLogoPath;
+                    if (is_file($uploadedFilePath) && !unlink($uploadedFilePath)) {
+                        error_log('SCMS add school error: could not remove an unused uploaded logo.');
+                    }
+                }
                 if ($exception->getCode() === '23000') {
                     $errors[] = 'This school code already exists. Please choose another code.';
                 } else {
@@ -1091,7 +1087,7 @@ $summaryStatus = ucfirst($formValues['status']);
                         </div>
                         <div class="upload-content">
                             <label class="logo-dropzone">
-                                <input type="file" name="logo" form="school-form" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+                                <input type="file" name="logo" form="school-form" accept="image/png,image/jpeg,image/webp">
                                 <span class="drop-text">â¬† Upload Logo</span>
                             </label>
                             <div class="logo-preview">
