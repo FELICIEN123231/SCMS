@@ -1,6 +1,14 @@
 <?php
 declare(strict_types=1);
 
+/**
+ * SCMS - User management list view.
+ *
+ * Presentation-only page: authorization, role loading, delete action handler,
+ * and user list fetch. Create/edit are delegated to add_user.php and
+ * edit_user.php respectively.
+ */
+
 require_once __DIR__ . '/auth.php';
 
 try {
@@ -18,261 +26,413 @@ if (!scms_has_permission('admin.users') || $currentUser['role'] !== 'super_admin
 
 $database = scms_database();
 $schoolId = scms_current_tenant();
+$statuses = ['active', 'disabled'];
+
 $roles = [];
 $rolesStmt = $database->prepare('SELECT id, name FROM roles WHERE school_id = :school_id ORDER BY name');
 $rolesStmt->execute(['school_id' => $schoolId]);
 foreach ($rolesStmt->fetchAll() as $r) {
-    $roles[$r['id']] = $r['name'];
+    $roles[(int) $r['id']] = $r['name'];
 }
-$statuses = ['active', 'disabled'];
-$error = '';
-$success = '';
-$formUser = [
-    'id' => '',
-    'username' => '',
-    'email' => '',
-    'first_name' => '',
-    'last_name' => '',
-    'role' => 'staff',
-    'status' => 'active',
-];
 
+// Handle delete (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $formUser['id'] = is_string($_POST['id'] ?? null) ? trim($_POST['id']) : '';
-    $formUser['username'] = is_string($_POST['username'] ?? null) ? trim($_POST['username']) : '';
-    $formUser['email'] = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
-    $formUser['first_name'] = is_string($_POST['first_name'] ?? null) ? trim($_POST['first_name']) : '';
-    $formUser['last_name'] = is_string($_POST['last_name'] ?? null) ? trim($_POST['last_name']) : '';
-    $formUser['role'] = is_string($_POST['role'] ?? null) ? $_POST['role'] : '';
-    $formUser['status'] = is_string($_POST['status'] ?? null) ? $_POST['status'] : '';
-    $password = $_POST['password'] ?? '';
-
-    if (!scms_csrf_is_valid($_POST['csrf_token'] ?? null)) {
-        $error = 'Your session expired. Refresh the page and try again.';
-    } elseif (
-        $formUser['username'] === ''
-        || strlen($formUser['username']) > 100
-        || $formUser['first_name'] === ''
-        || strlen($formUser['first_name']) > 80
-        || $formUser['last_name'] === ''
-        || strlen($formUser['last_name']) > 80
-        || strlen($formUser['email']) > 254
-        || !filter_var($formUser['email'], FILTER_VALIDATE_EMAIL)
-        || !isset($roles[(int) $formUser['role']])
-        || !in_array($formUser['status'], $statuses, true)
-        || !is_string($password)
-        || strlen($password) > 4096
-        || ($formUser['id'] === '' && strlen($password) < 12)
-        || ($password !== '' && strlen($password) < 12)
-    ) {
-        $error = 'Check the account fields. New passwords must contain at least 12 characters.';
-    } elseif ($formUser['id'] !== '' && (!ctype_digit($formUser['id']) || (int) $formUser['id'] < 1)) {
-        $error = 'The selected account is invalid.';
-    } else {
-        try {
-            if ($formUser['id'] === '') {
-                $statement = $database->prepare(
-                    'INSERT INTO users (school_id, username, email, first_name, last_name, image_path, telephone_number, password_hash, role_id, status)
-                     VALUES (:school_id, :username, :email, :first_name, :last_name, :image_path, :telephone_number, :password_hash, :role_id, :status)'
+    $action = $_POST['action'] ?? '';
+    if ($action === 'delete' && scms_csrf_is_valid($_POST['csrf_token'] ?? null)) {
+        $deleteId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($deleteId === false || $deleteId === null) {
+            $_SESSION['scms_flash_error'] = 'The selected account is invalid.';
+        } elseif ($deleteId === $currentUser['id']) {
+            $_SESSION['scms_flash_error'] = 'You cannot delete your own account.';
+        } else {
+            try {
+                $database->beginTransaction();
+                $targetStmt = $database->prepare(
+                    'SELECT u.id, u.status, r.name AS role_name
+                     FROM users u
+                     JOIN roles r ON r.id = u.role_id
+                     WHERE u.id = :id AND u.school_id = :school_id
+                     FOR UPDATE'
                 );
-                $statement->execute([
-                    'school_id' => $schoolId,
-                    'username' => $formUser['username'],
-                    'email' => $formUser['email'],
-                    'first_name' => $formUser['first_name'],
-                    'last_name' => $formUser['last_name'],
-                    'image_path' => null,
-                    'telephone_number' => null,
-                    'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-                    'role_id' => (int) $formUser['role'],
-                    'status' => $formUser['status'],
-                ]);
-                $success = 'The account was created.';
-            } else {
-                $id = (int) $formUser['id'];
-                if ($id === $currentUser['id'] && ($formUser['status'] !== 'active' || $formUser['role'] !== 'admin')) {
-                    $error = 'You cannot disable or demote your own active administrator account.';
-                } else {
-                    $database->beginTransaction();
-                    $existingStatement = $database->prepare(
-                        'SELECT role, status FROM users WHERE id = :id FOR UPDATE'
+                $targetStmt->execute(['id' => $deleteId, 'school_id' => $schoolId]);
+                $target = $targetStmt->fetch();
+
+                if ($target === false) {
+                    $database->rollBack();
+                    $_SESSION['scms_flash_error'] = 'The account no longer exists.';
+                } elseif ($target['status'] === 'active' && $target['role_name'] === 'admin') {
+                    $adminStmt = $database->prepare(
+                        'SELECT COUNT(*)
+                         FROM users u
+                         JOIN roles r ON r.id = u.role_id
+                         WHERE u.school_id = :school_id
+                           AND u.status = \'active\'
+                           AND r.name = \'admin\''
                     );
-                    $existingStatement->execute(['id' => $id]);
-                    $existingUser = $existingStatement->fetch();
-
-                    if ($existingUser === false) {
+                    $adminStmt->execute(['school_id' => $schoolId]);
+                    if ((int) $adminStmt->fetchColumn() <= 1) {
                         $database->rollBack();
-                        $error = 'The account no longer exists.';
-                    } elseif (
-                        $existingUser['role'] === 'admin'
-                        && $existingUser['status'] === 'active'
-                        && ($formUser['role'] !== 'admin' || $formUser['status'] !== 'active')
-                    ) {
-                        $activeAdminRows = $database->query(
-                            "SELECT id FROM users WHERE role = 'admin' AND status = 'active' FOR UPDATE"
-                        )->fetchAll(PDO::FETCH_COLUMN);
-                        $activeAdmins = count($activeAdminRows);
-                        if ($activeAdmins <= 1) {
-                            $database->rollBack();
-                            $error = 'The last active administrator cannot be demoted or disabled.';
-                        }
-                    }
-
-                    if ($error === '') {
-                        $statement = $database->prepare(
-                                'UPDATE users
-                                 SET username = :username,
-                                     email = :email,
-                                     first_name = :first_name,
-                                     last_name = :last_name,
-                                     image_path = :image_path,
-                                     telephone_number = :telephone_number,
-                                     role_id = :role_id,
-                                     status = :status
-                                 WHERE id = :id AND school_id = :school_id'
-                        );
-                        $statement->execute([
-                                'username' => $formUser['username'],
-                                'email' => $formUser['email'],
-                                'first_name' => $formUser['first_name'],
-                                'last_name' => $formUser['last_name'],
-                                'image_path' => null,
-                                'telephone_number' => null,
-                                'role_id' => (int) $formUser['role'],
-                                'status' => $formUser['status'],
-                                'id' => $id,
-                                'school_id' => $schoolId,
-                            ]);
-
-                        if ($password !== '') {
-                            $passwordUpdate = $database->prepare('UPDATE users SET password_hash = :password_hash WHERE id = :id');
-                            $passwordUpdate->execute([
-                                'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-                                'id' => $id,
-                            ]);
-                        }
-
-                        $database->commit();
-                        $success = 'The account was updated.';
+                        $_SESSION['scms_flash_error'] = 'The last active administrator cannot be deleted.';
                     }
                 }
+
+                if (!isset($_SESSION['scms_flash_error'])) {
+                    $deleteStmt = $database->prepare('DELETE FROM users WHERE id = :id AND school_id = :school_id');
+                    $deleteStmt->execute(['id' => $deleteId, 'school_id' => $schoolId]);
+                    if ($deleteStmt->rowCount() > 0) {
+                        scms_audit_log('user.delete', 'user', $deleteId, ['deleted_by' => $currentUser['id']]);
+                        $database->commit();
+                        $_SESSION['scms_flash_success'] = 'The account was deleted.';
+                    } else {
+                        $database->rollBack();
+                        $_SESSION['scms_flash_error'] = 'The account could not be deleted.';
+                    }
+                }
+                if ($database->inTransaction()) {
+                    $database->rollBack();
+                }
+            } catch (PDOException $exception) {
+                if ($database->inTransaction()) {
+                    $database->rollBack();
+                }
+                error_log('SCMS user delete database error: ' . $exception->getMessage());
+                $_SESSION['scms_flash_error'] = $exception->getCode() === '23000'
+                    ? 'That account is referenced by other records and cannot be deleted.'
+                    : 'The account could not be deleted. Please try again.';
             }
-        } catch (PDOException $exception) {
-            if ($database->inTransaction()) {
-                $database->rollBack();
-            }
-            error_log('SCMS user management database error: ' . $exception->getMessage());
-            $error = $exception->getCode() === '23000'
-                ? 'That username or email is already exist.'
-                : 'The account could not be saved. Please try again.';
         }
+        header('Location: users.php');
+        exit;
+    } else {
+        $_SESSION['scms_flash_error'] = 'Your session expired. Refresh the page and try again.';
+        header('Location: users.php');
+        exit;
     }
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['edit'])) {
-    $editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if ($editId === false || $editId === null) {
-        http_response_code(400);
-        exit('Invalid account identifier.');
-    }
-
-    $editStatement = $database->prepare(
-        'SELECT id, username, email, first_name, last_name, role_id, status FROM users WHERE id = :id AND school_id = :school_id'
-    );
-    $editStatement->execute(['id' => $editId, 'school_id' => $schoolId]);
-    $editUser = $editStatement->fetch();
-    if ($editUser === false) {
-        http_response_code(404);
-        exit('Account not found.');
-    }
-    $formUser = array_merge($formUser, $editUser);
-    $formUser['role'] = (string) $editUser['role_id'];
-}
-
+// Load users list
 try {
-    $users = $database->prepare(
-        'SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.role_id, u.status, u.created_at, r.name as role_name
+    $schoolFilter = '';
+    $usersParams = [];
+    if ($currentUser['role'] !== 'super_admin') {
+        $schoolFilter = 'WHERE u.school_id = :school_id';
+        $usersParams['school_id'] = $schoolId;
+    }
+
+    $usersStmt = $database->prepare(
+        "SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.image_path,
+                u.role_id, u.status, u.created_at, r.name AS role_name
          FROM users u
-         JOIN roles r ON r.id = u.role_id
-         WHERE u.school_id = :school_id
-         ORDER BY u.last_name, u.first_name, u.id'
+         LEFT JOIN roles r ON r.id = u.role_id
+         {$schoolFilter}
+         ORDER BY u.last_name, u.first_name, u.id"
     );
-    $users->execute(['school_id' => $schoolId]);
-    $users = $users->fetchAll();
+    $usersStmt->execute($usersParams);
+    $users = $usersStmt->fetchAll();
 } catch (PDOException $exception) {
     error_log('SCMS user list database error: ' . $exception->getMessage());
     http_response_code(503);
     exit('User accounts could not be loaded from MySQL.');
 }
 
+$totalUsers = count($users);
+$activeUsers = 0;
+$disabledUsers = 0;
+foreach ($users as $u) {
+    if ($u['status'] === 'active') {
+        $activeUsers++;
+    } else {
+        $disabledUsers++;
+    }
+}
+
+$flashSuccess = $_SESSION['scms_flash_success'] ?? null;
+$flashError = $_SESSION['scms_flash_error'] ?? null;
+unset($_SESSION['scms_flash_success'], $_SESSION['scms_flash_error']);
+
 $csrfToken = scms_csrf_token();
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102a43">
-  <title>User management | SCMS</title>
-  <link rel="stylesheet" href="assets/css/normalize.css">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="login.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management | SCMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/staff.css">
+    <link rel="stylesheet" href="assets/css/staff_management.css">
 </head>
-<body class="auth-page">
-  <header class="site-header auth-header">
-    <div class="container header-inner">
-      <a class="brand" href="dashboard.php" aria-label="SCMS dashboard">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M20 4 35 12.5v15L20 36 5 27.5v-15L20 4Z" fill="currentColor" opacity=".15"/><path d="M12 27V14h3.2l4.8 6.2 4.8-6.2H28v13h-3.5v-7.5L20 25l-4.5-5.5V27H12Z" fill="currentColor"/></svg></span>
-        <span class="brand-copy"><strong>SCMS</strong><small>School ID management</small></span>
-      </a>
-      <a class="auth-home-link" href="dashboard.php"><span aria-hidden="true">←</span> Dashboard</a>
+<body class="staff-management-page">
+    <?php include __DIR__ . '/sidebar.php'; ?>
+    <div class="page-shell">
+        <main class="content">
+            <header class="topbar">
+                <label class="search-box" aria-label="Search user accounts">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" form="user-search-form" name="search" value="<?= scms_escape($searchTerm ?? '') ?>" placeholder="Search schools, users, or anything..." />
+                </label>
+                <div class="topbar-actions">
+                    <button class="notification" type="button" aria-label="Notifications">
+                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                    </button>
+                    <div class="user-pill">
+                        <span class="avatar" aria-hidden="true"><?= scms_escape(substr($currentUser['first_name'], 0, 1) . substr($currentUser['last_name'], 0, 1)) ?></span>
+                        <div>
+                            <strong><?= scms_escape($currentUser['first_name'] . ' ' . $currentUser['last_name']) ?></strong>
+                            <small><?= scms_escape(ucfirst(str_replace('_', ' ', $currentUser['role']))) ?></small>
+                        </div>
+                        <i class="fa-solid fa-chevron-down user-chevron" aria-hidden="true"></i>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-header">
+                <div>
+                    <div class="breadcrumb" aria-label="Breadcrumb">
+                        <i class="fa-solid fa-house" aria-hidden="true"></i>
+                        <span>/</span>
+                        <span>All Students &amp; Staff</span>
+                        <span>/</span>
+                        <span class="current">Users</span>
+                    </div>
+                    <h1>User Management</h1>
+                    <p>Create, edit, enable, disable, and remove school user accounts.</p>
+                </div>
+                <a class="cta" href="add_user.php">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add user
+                </a>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-card summary-total">
+                    <span class="summary-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">Total Users</span>
+                        <strong class="summary-value"><?= (int) $totalUsers ?></strong>
+                        <span class="summary-footer"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i> All registered accounts</span>
+                    </div>
+                </div>
+                <div class="summary-card summary-active">
+                    <span class="summary-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">Active Users</span>
+                        <strong class="summary-value"><?= (int) $activeUsers ?></strong>
+                        <span class="summary-footer">Can sign in</span>
+                    </div>
+                </div>
+                <div class="summary-card summary-disabled">
+                    <span class="summary-icon"><i class="fa-solid fa-ban" aria-hidden="true"></i></span>
+                    <div class="summary-copy">
+                        <span class="summary-label">Disabled Users</span>
+                        <strong class="summary-value"><?= (int) $disabledUsers ?></strong>
+                        <span class="summary-footer">Cannot sign in</span>
+                    </div>
+                </div>
+            </div>
+
+            <?php if ($flashSuccess !== null || $flashError !== null): ?>
+                <?php if ($flashSuccess !== null): ?>
+                    <div class="notice success" role="status"><?= scms_escape($flashSuccess) ?></div>
+                <?php endif; ?>
+                <?php if ($flashError !== null): ?>
+                    <div class="notice error" role="alert"><?= scms_escape($flashError) ?></div>
+                <?php endif; ?>
+            <?php endif; ?>
+
+            <div class="dashboard-grid">
+                <div class="staff-main-column">
+                    <form id="user-search-form" method="get" action="users.php">
+                        <div class="filter-toolbar">
+                            <label class="filter-search">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="search" data-table-search placeholder="Search by name, username, or email" aria-label="Search users">
+                            </label>
+                            <select class="filter-select" data-table-filter="3" aria-label="Filter by role">
+                                <option value="">All roles</option>
+                                <?php foreach ($roles as $roleId => $roleName): ?>
+                                    <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <select class="filter-select" data-table-filter="4" aria-label="Filter by status">
+                                <option value="">All statuses</option>
+                                <?php foreach ($statuses as $status): ?>
+                                    <option value="<?= scms_escape(ucfirst($status)) ?>"><?= scms_escape(ucfirst($status)) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </form>
+
+                    <section class="table-card">
+                        <div class="card-header">
+                            <h2 class="card-title">User Accounts <span>(<?= (int) $totalUsers ?>)</span></h2>
+                            <span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <?= scms_escape($currentUser['role'] === 'super_admin' ? 'All Schools' : 'Your School') ?></span>
+                        </div>
+                        <div class="table-wrap">
+                            <table id="usersTable" class="table table-hover staff-table" aria-label="User accounts">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Photo</th>
+                                        <th>Name</th>
+                                        <th>Username</th>
+                                        <th>Email</th>
+                                        <th>Role</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                <?php foreach ($users as $rowIndex => $user): ?>
+                                    <?php
+                                    $profileImage = is_string($user['image_path']) && $user['image_path'] !== ''
+                                        ? $user['image_path']
+                                        : 'assets/images/user-placeholder.svg';
+
+                                    $roleName   = $user['role_name'] !== null ? (string) $user['role_name'] : 'Unknown';
+                                    $roleLabel  = ucfirst(str_replace('_', ' ', $roleName));
+                                    $statusLabel = ucfirst((string) $user['status']);
+                                    $created    = $user['created_at'] !== null ? date('M j, Y', strtotime((string) $user['created_at'])) : '-';
+                                    $userName   = $user['first_name'] . ' ' . $user['last_name'];
+                                    ?>
+                                    <tr>
+                                        <td class="row-number"><?= (int) $rowIndex + 1 ?></td>
+                                        <td>
+                                            <img class="staff-photo"
+                                                 src="<?= scms_escape($profileImage) ?>"
+                                                 alt="Profile photo of <?= scms_escape($userName) ?>"
+                                                 onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';">
+                                        </td>
+                                        <td class="name-cell">
+                                            <strong><?= scms_escape($userName) ?></strong>
+                                        </td>
+                                        <td><?= scms_escape($user['username']) ?></td>
+                                        <td><?= scms_escape($user['email']) ?></td>
+                                        <td>
+                                            <span class="role-badge role-<?= scms_escape(str_replace(' ', '_', strtolower($roleLabel))) ?>">
+                                                <?= scms_escape($roleLabel) ?>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="pill <?= scms_escape($user['status']) ?>">
+                                                <?= scms_escape($statusLabel) ?>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="row-actions">
+                                                <a class="action-button"
+                                                   href="edit_user.php?edit=<?= (int) $user['id'] ?>"
+                                                   aria-label="Edit <?= scms_escape($userName) ?>"
+                                                   title="Edit account">
+                                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                                </a>
+                                                <?php if ((int) $user['id'] !== $currentUser['id']): ?>
+                                                    <form method="post" action="users.php"
+                                                          onsubmit="return confirm('Delete this user account?');">
+                                                        <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
+                                                        <input type="hidden" name="action" value="delete">
+                                                        <input type="hidden" name="id" value="<?= (int) $user['id'] ?>">
+                                                        <button class="action-button action-delete" type="submit"
+                                                                aria-label="Delete <?= scms_escape($userName) ?>"
+                                                                title="Delete account">
+                                                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if ($totalUsers === 0): ?>
+                                    <tr>
+                                        <td colspan="8" class="text-center py-4 text-muted">No user accounts found.</td>
+                                    </tr>
+                                <?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <aside class="staff-side-column">
+                    <section class="side-card quick-actions-card">
+                        <h2 class="side-card-title">Quick Actions</h2>
+                        <a class="quick-action primary-action" href="add_user.php">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Add User
+                        </a>
+                        <a class="quick-action" href="#usersTable">
+                            <i class="fa-regular fa-address-card" aria-hidden="true"></i> Browse User List
+                        </a>
+                        <button class="quick-action" type="button" onclick="window.print()">
+                            <i class="fa-solid fa-print" aria-hidden="true"></i> Print User List
+                        </button>
+                        <a class="quick-action" href="users.php">
+                            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear Search
+                        </a>
+                    </section>
+                </aside>
+            </div>
+        </main>
     </div>
-  </header>
-  <main class="users-main">
-    <div class="users-heading">
-      <div><span class="auth-eyebrow"><span></span> Administrator tools</span><h1>Manage <span>users</span></h1><p>Accounts and role assignments are read from and saved directly to MySQL.</p></div>
-      <a class="users-back-link" href="dashboard.php">Back to dashboard</a>
-    </div>
-    <?php if ($error !== ''): ?><div class="users-alert" role="alert"><?= scms_escape($error) ?></div><?php endif; ?>
-    <?php if ($success !== ''): ?><div class="users-success" role="status"><?= scms_escape((string) $success) ?></div><?php endif; ?>
-    <div class="users-layout">
-      <section class="users-panel">
-        <h2><?= $formUser['id'] === '' ? 'Create an account' : 'Edit account' ?></h2>
-        <p class="users-panel-hint">Set a password for new accounts. Leave it blank when editing to keep the current password.</p>
-        <form method="post" action="users.php" class="users-form">
-          <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
-          <input type="hidden" name="id" value="<?= scms_escape($formUser['id']) ?>">
-          <label>First name<input name="first_name" maxlength="80" value="<?= scms_escape($formUser['first_name']) ?>" required></label>
-          <label>Last name<input name="last_name" maxlength="80" value="<?= scms_escape($formUser['last_name']) ?>" required></label>
-          <label>Username<input name="username" maxlength="100" value="<?= scms_escape($formUser['username']) ?>" required></label>
-          <label>Email<input name="email" type="email" maxlength="254" value="<?= scms_escape($formUser['email']) ?>" required></label>
-          <label>Role<select name="role"><?php foreach ($roles as $roleId => $roleName): ?><option value="<?= (int) $roleId ?>"<?= (int) $formUser['role'] === $roleId ? ' selected' : '' ?>><?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?></option><?php endforeach; ?></select></label>
-          <label>Status<select name="status"><?php foreach ($statuses as $status): ?><option value="<?= scms_escape($status) ?>"<?= $formUser['status'] === $status ? ' selected' : '' ?>><?= scms_escape(ucfirst($status)) ?></option><?php endforeach; ?></select></label>
-          <label>Password<input name="password" type="password" minlength="12" maxlength="4096" autocomplete="new-password"<?= $formUser['id'] === '' ? ' required' : '' ?>></label>
-          <button class="sign-in-button" type="submit"><?= $formUser['id'] === '' ? 'Create account' : 'Save account' ?><span aria-hidden="true">→</span></button>
-          <?php if ($formUser['id'] !== ''): ?><a class="users-cancel" href="users.php">Cancel edit</a><?php endif; ?>
-        </form>
-      </section>
-      <section class="users-panel users-list-panel">
-        <div class="users-list-heading"><div><h2>System accounts</h2><p><?= count($users) ?> account<?= count($users) === 1 ? '' : 's' ?> in MySQL</p></div></div>
-        <div class="users-table-wrap">
-          <table class="users-table">
-            <thead><tr><th>Name / username</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>
-            <?php foreach ($users as $listedUser): ?>
-              <tr>
-                <td><strong><?= htmlspecialchars($listedUser['first_name'] . ' ' . $listedUser['last_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong><small>@<?= htmlspecialchars($listedUser['username'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small></td>
-                <td><?= scms_escape($listedUser['email']) ?></td>
-                <td><?= scms_escape(ucfirst(str_replace('_', ' ', $listedUser['role_name']))) ?></td>
-                <td><span class="user-status status-<?= htmlspecialchars($listedUser['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars(ucfirst($listedUser['status']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span></td>
-                <td><a class="users-edit-link" href="users.php?edit=<?= (int) $listedUser['id'] ?>">Edit</a></td>
-              </tr>
-            <?php endforeach; ?>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  </main>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+    <script src="assets/js/staff.js"></script>
+    <script>
+    (function() {
+        var searchInput = document.querySelector('input[name="search"]');
+        if (searchInput) {
+            var debounceTimer;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(function() {
+                    var form = document.getElementById('user-search-form');
+                    if (form) form.submit();
+                }, 500);
+            });
+        }
+
+        document.querySelectorAll('[data-table-filter]').forEach(function(filter) {
+            filter.addEventListener('change', function() {
+                if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#usersTable')) {
+                    jQuery('#usersTable').DataTable().column(filter.dataset.tableFilter).search(filter.value).draw();
+                }
+            });
+        });
+
+        var tableSearch = document.querySelector('[data-table-search]');
+        if (tableSearch) {
+            tableSearch.addEventListener('keydown', function(event) {
+                if (event.key === 'Enter') event.preventDefault();
+            });
+            tableSearch.addEventListener('input', function() {
+                if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#usersTable')) {
+                    jQuery('#usersTable').DataTable().search(tableSearch.value).draw();
+                }
+            });
+        }
+    })();
+
+    function showToast(message, type) {
+        type = type || 'success';
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-' + type;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 4000);
+    }
+
+    document.querySelectorAll('form').forEach(function(form) {
+        form.addEventListener('submit', function() {
+            var btn = form.querySelector('button[type="submit"]');
+            if (btn) btn.classList.add('btn-loading');
+        });
+    });
+    </script>
 </body>
 </html>

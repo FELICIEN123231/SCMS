@@ -1,0 +1,185 @@
+/* SCMS ID Card Management - Card styles matching design system */
+.scms-card-print-wrapper {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+.scms-card-print {
+  width: 85.60mm;
+  height: 53.98mm;
+  background: #ffffff;
+  border: 1px solid #dce6f3;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(16, 42, 67, 0.12);
+  overflow: hidden;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.scms-card-staff .scms-card-band {
+  height: 10px;
+  background: linear-gradient(90deg, #2563eb, #1d4ed8);
+}
+
+.scms-card-student .scms-card-band {
+  height: 10px;
+  background: linear-gradient(90deg, #16a34a, #15803d);
+}
+
+.scms-card-body {
+  flex: 1;
+  padding: 6px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.scms-card-school {
+  font-size: 7px;
+  font-weight: 700;
+  color: #10294e;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.scms-card-type {
+  font-size: 6px;
+  font-weight: 600;
+  color: #5e79a3;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.scms-card-photo-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.scms-card-photo {
+  width: 18mm;
+  height: 22mm;
+  object-fit: cover;
+  border: 1px solid #dce6f3;
+  border-radius: 2px;
+  background: #f8fafc;
+}
+
+.scms-card-details {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.scms-card-field {
+  display: grid;
+  grid-template-columns: 16mm 1fr;
+  gap: 4px;
+  align-items: baseline;
+}
+
+.scms-card-label {
+  font-size: 5px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.scms-card-value {
+  font-size: 6px;
+  font-weight: 600;
+  color: #10294e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scms-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 6px 4px;
+  border-top: 1px solid #eef2f8;
+  background: #f8fafc;
+}
+
+.scms-card-number {
+  font-size: 5px;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: 0.08em;
+}
+
+.scms-card-qr {
+  font-size: 4px;
+  color: #64748b;
+  max-width: 28mm;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scms-card-qr-text {
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+}
+
+.scms-card-valid {
+  font-size: 4px;
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.role-badge.role-staff {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+
+.role-badge.role-student {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #print-card-modal,
+  #print-card-modal * {
+    visibility: visible;
+  }
+  #print-card-modal {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #print-card-modal .modal {
+    box-shadow: none;
+    border: none;
+    max-width: none;
+    width: auto;
+  }
+  #print-card-modal .modal-header,
+  #print-card-modal .modal-footer {
+    display: none !important;
+  }
+  #print-card-modal .modal-body {
+    padding: 0;
+  }
+  .scms-card-print-wrapper {
+    padding: 0;
+  }
+  .scms-card-print {
+    box-shadow: none;
+    border: 1px solid #cbd5e1;
+  }
+}

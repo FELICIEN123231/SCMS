@@ -2247,9 +2247,9 @@ tr.color-highlight-yellow:hover { background: rgba(245, 158, 11, 0.08); }
 .staff-management-page .summary-suspended .summary-footer { color: #6282b3; }
 .staff-management-page .dashboard-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 226px;
+  grid-template-columns: minmax(0, 1fr) 113px;
   align-items: start;
-  gap: 14px;
+  gap: 7px;
 }
 .staff-management-page .staff-main-column { min-width: 0; }
 .staff-management-page .filter-toolbar {
@@ -2351,8 +2351,8 @@ tr.color-highlight-yellow:hover { background: rgba(245, 158, 11, 0.08); }
 .staff-management-page #staffTable tbody tr:hover td { background: #f7fbff; }
 .staff-management-page #staffTable tbody tr:last-child td { border-bottom: 0; }
 .staff-management-page #staffTable .row-number { width: 28px; padding-left: 12px; color: #184985; font-weight: 700; }
-.staff-management-page .staff-photo { display: block; width: 38px; height: 38px; border-radius: 9px; object-fit: cover; }
-.staff-management-page #staffTable .name-cell { min-width: 140px; font-weight: 400; }
+.staff-management-page .staff-photo { display: block; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1px solid var(--sm-border); background: var(--sm-card-bg); flex-shrink: 0; }
+.staff-management-page #staffTable .name-cell { min-width: 70px; font-weight: 400; }
 .staff-management-page .name-cell strong,
 .staff-management-page .name-cell small {
   display: block;
@@ -2425,9 +2425,9 @@ tr.color-highlight-yellow:hover { background: rgba(245, 158, 11, 0.08); }
   text-align: center;
 }
 .staff-management-page .dataTables_wrapper .page-item.active .page-link { border-color: #0874ed; background: #0874ed; color: #fff; }
-.staff-management-page .staff-side-column { display: flex; flex-direction: column; gap: 12px; }
-.staff-management-page .side-card { padding: 11px 12px 12px; }
-.staff-management-page .side-card-title { margin: 0 0 10px; color: #123b78; font-size: 11px; font-weight: 700; }
+.staff-management-page .staff-side-column { display: flex; flex-direction: column; gap: 6px; }
+.staff-management-page .side-card { padding: 5px 6px 6px; }
+.staff-management-page .side-card-title { margin: 0 0 5px; color: #123b78; font-size: 11px; font-weight: 700; }
 .staff-management-page .quick-actions-card { display: flex; flex-direction: column; gap: 6px; }
 .staff-management-page .quick-action {
   display: flex;
@@ -2478,8 +2478,8 @@ tr.color-highlight-yellow:hover { background: rgba(245, 158, 11, 0.08); }
   white-space: nowrap;
 }
 .staff-management-page .department-list strong { color: #173c77; font-size: 9px; }
-.staff-management-page .recent-list li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 0; border-bottom: 1px solid #edf2f9; }
-.staff-management-page .recent-list img { flex: 0 0 29px; width: 29px; height: 29px; border-radius: 50%; object-fit: cover; }
+.staff-management-page .recent-list li { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 3px 0; border-bottom: 1px solid #edf2f9; }
+.staff-management-page .recent-list img { flex: 0 0 15px; width: 15px; height: 15px; border-radius: 50%; object-fit: cover; }
 .staff-management-page .recent-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .staff-management-page .recent-copy strong,
 .staff-management-page .recent-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

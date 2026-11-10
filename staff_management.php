@@ -15,6 +15,9 @@ $database = scms_database();
 $isSuperAdmin = $user['role'] === 'super_admin';
 $canImportStaff = $isSuperAdmin || scms_has_permission('staff.create');
 $canBulkUpdateStaff = $isSuperAdmin || scms_has_permission('staff.edit');
+$canEditStaff = $isSuperAdmin || scms_has_permission('staff.edit');
+$canCreateStaff = $isSuperAdmin || scms_has_permission('staff.create');
+$canDeleteStaff = $isSuperAdmin || scms_has_permission('staff.delete');
 $tenantSchoolId = scms_current_tenant();
 if ($isSuperAdmin) {
     $schools = $database->query('SELECT id, name, slug FROM schools ORDER BY name')->fetchAll();
@@ -47,6 +50,9 @@ if (isset($_GET['edit'])) {
     if ($editingStaffId === false || $editingStaffId < 1) {
         $editingStaffId = null;
     }
+}
+if ($editingStaffId !== null && !$canEditStaff) {
+    $editingStaffId = null;
 }
 
 $formData = [
@@ -95,6 +101,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!scms_csrf_is_valid($_POST['csrf_token'] ?? null)) {
         $error = 'Your session is invalid or expired. Please refresh the page and try again.';
+    } elseif ($action === 'save' && isset($_POST['staff_id']) && (int) $_POST['staff_id'] > 0 && !$canEditStaff) {
+        $error = 'You do not have permission to edit staff records.';
+    } elseif ($action === 'save' && !(isset($_POST['staff_id']) && (int) $_POST['staff_id'] > 0) && !$canCreateStaff) {
+        $error = 'You do not have permission to create staff records.';
     } else {
         $submittedSchoolId = filter_var($_POST['school_id'] ?? $selectedSchoolId, FILTER_VALIDATE_INT);
         if ($submittedSchoolId === false || $submittedSchoolId < 1 || !in_array((int) $submittedSchoolId, $schoolIds, true)) {
@@ -125,37 +135,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $allowedStatus = ['active', 'on_leave', 'suspended', 'inactive'];
 
             if ($action === 'delete') {
-                $deleteId = filter_var($_POST['staff_id'] ?? null, FILTER_VALIDATE_INT);
-                if ($deleteId === false || $deleteId < 1) {
-                    $error = 'The selected staff record is invalid.';
+                if (!$canDeleteStaff) {
+                    $error = 'You do not have permission to delete staff records.';
                 } else {
-                    $deleteStatement = $database->prepare('DELETE FROM staff_members WHERE id = :id AND school_id = :school_id');
-                    $deleteStatement->execute([
-                        'id' => $deleteId,
-                        'school_id' => $selectedSchoolId,
-                    ]);
-                    if ($deleteStatement->rowCount() > 0) {
-                        $notice = 'The staff record was deleted successfully.';
-                        $formData = [
-                            'school_id' => $selectedSchoolId,
-                            'staff_id' => '',
-                            'first_name' => '',
-                            'last_name' => '',
-                            'sdms_code' => '',
-                            'email' => '',
-                            'phone' => '',
-                            'department' => '',
-                            'role' => 'teacher',
-                            'employment_type' => 'full_time',
-                            'gender' => 'prefer_not_to_say',
-                            'status' => 'active',
-                            'hire_date' => '',
-                            'salary' => '',
-                            'address' => '',
-                        ];
-                        $editingStaffId = null;
+                    $deleteId = filter_var($_POST['staff_id'] ?? null, FILTER_VALIDATE_INT);
+                    if ($deleteId === false || $deleteId < 1) {
+                        $error = 'The selected staff record is invalid.';
                     } else {
-                        $error = 'The staff record could not be deleted.';
+                        $targetStatement = $database->prepare(
+                            'SELECT role FROM staff_members WHERE id = :id AND school_id = :school_id LIMIT 1'
+                        );
+                        $targetStatement->execute(['id' => $deleteId, 'school_id' => $selectedSchoolId]);
+                        $target = $targetStatement->fetch();
+                        if ($target === false) {
+                            $error = 'The staff record no longer exists.';
+                        } elseif ($target['role'] === 'administrator') {
+                            $adminCountStmt = $database->prepare(
+                                'SELECT COUNT(*) FROM staff_members WHERE school_id = :school_id AND role = \'administrator\' AND status = \'active\''
+                            );
+                            $adminCountStmt->execute(['school_id' => $selectedSchoolId]);
+                            if ((int) $adminCountStmt->fetchColumn() <= 1) {
+                                $error = 'The last active administrator cannot be deleted.';
+                            }
+                        }
+
+                        if (!isset($error)) {
+                            $deleteStatement = $database->prepare('DELETE FROM staff_members WHERE id = :id AND school_id = :school_id');
+                            $deleteStatement->execute([
+                                'id' => $deleteId,
+                                'school_id' => $selectedSchoolId,
+                            ]);
+                            if ($deleteStatement->rowCount() > 0) {
+                                scms_audit_log('staff_deleted', 'staff_member', $deleteId, [
+                                    'school_id' => $selectedSchoolId,
+                                    'deleted_by' => $user['id'],
+                                ]);
+                                $notice = 'The staff record was deleted successfully.';
+                                $formData = [
+                                    'school_id' => $selectedSchoolId,
+                                    'staff_id' => '',
+                                    'first_name' => '',
+                                    'last_name' => '',
+                                    'sdms_code' => '',
+                                    'email' => '',
+                                    'phone' => '',
+                                    'department' => '',
+                                    'role' => 'teacher',
+                                    'employment_type' => 'full_time',
+                                    'gender' => 'prefer_not_to_say',
+                                    'status' => 'active',
+                                    'hire_date' => '',
+                                    'salary' => '',
+                                    'address' => '',
+                                ];
+                                $editingStaffId = null;
+                            } else {
+                                $error = 'The staff record could not be deleted.';
+                            }
+                        }
                     }
                 }
             } else {
@@ -233,6 +270,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'id' => $existingId,
                             ]);
                             if ($upsert->rowCount() > 0) {
+                                scms_audit_log('staff_updated', 'staff_member', $existingId, [
+                                    'school_id' => $selectedSchoolId,
+                                    'updated_by' => $user['id'],
+                                ]);
                                 $notice = 'The staff record was updated successfully.';
                             } else {
                                 $notice = 'No changes were made to the selected record.';
@@ -265,7 +306,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'address' => $formData['address'] !== '' ? $formData['address'] : null,
                             ]);
                             $notice = 'A new staff record was created successfully.';
-                            $formData['staff_id'] = (string) $database->lastInsertId();
+                            $newStaffId = (int) $database->lastInsertId();
+                            scms_audit_log('staff_created', 'staff_member', $newStaffId, [
+                                'school_id' => $selectedSchoolId,
+                                'created_by' => $user['id'],
+                                'sdms_code' => $employeeCodeValue,
+                            ]);
+                            $formData['staff_id'] = (string) $newStaffId;
                             $editingStaffId = null;
                         }
                     } catch (PDOException $exception) {
@@ -511,7 +558,7 @@ foreach ($schools as $school) {
                                             </td>
                                             <td>
                                                 <div class="row-actions">
-                                                    <a class="action-button" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>&amp;edit=<?= (int) $staffMember['id'] ?>" aria-label="Edit <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?>" title="Edit staff">
+                                                    <a class="action-button" href="edit_staff.php?school_id=<?= (int) $selectedSchoolId ?>&amp;id=<?= (int) $staffMember['id'] ?>" aria-label="Edit <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?>" title="Edit staff">
                                                         <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                                     </a>
                                                     <form method="post" action="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>" onsubmit="return confirm('Delete this staff record?');">

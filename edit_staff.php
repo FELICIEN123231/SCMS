@@ -315,133 +315,608 @@ foreach ($schools as $school) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Staff Member </title>
+    <title>Edit Staff Member | SCMS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/staff_management.css">
-</head>
-<body class="staff-add-page">
-    <?php include __DIR__ . '/sidebar.php'; ?>
-    <div class="page-shell">
-        <main class="content">
-            <header class="topbar">
-                <div class="search-box" role="search">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" aria-label="Search" placeholder="Search schools, users, or anything..." disabled>
-                    <i class="fa-solid fa-magnifying-glass search-submit" aria-hidden="true"></i>
-                </div>
-                <div class="topbar-actions">
-                    <button class="notification" type="button" aria-label="Notifications">
-                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
-                    </button>
-                    <div class="user-pill">
-                        <span class="avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
-                        <div>
-                            <strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong>
-                            <small><?= scms_escape(ucfirst(str_replace('_', ' ', $user['role']))) ?></small>
-                        </div>
-                        <i class="fa-solid fa-chevron-down user-chevron" aria-hidden="true"></i>
-                    </div>
-                </div>
-            </header>
+    <style>
+        :root {
+            --bg: #f5f8ff;
+            --card: #ffffff;
+            --card-alt: #f7faff;
+            --line: #dde8f5;
+            --primary: #1d6df2;
+            --primary-dark: #114fb3;
+            --primary-soft: rgba(29, 109, 242, 0.1);
+            --text: #112b4f;
+            --muted: #657ea8;
+            --success: #1c9d63;
+            --success-bg: #eafaf2;
+            --danger: #d84f65;
+            --danger-bg: #fff1f3;
+            --shadow: 0 18px 38px rgba(17, 43, 79, 0.08);
+        }
 
-            <div class="breadcrumb" aria-label="Breadcrumb">
-                <i class="fa-solid fa-house" aria-hidden="true"></i>
-                <span>/</span>
-                <a href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">Staff</a>
-                <span>/</span>
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            min-height: 100%;
+            font-family: "Inter", "Segoe UI", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+        a, button, input, select, textarea { font: inherit; }
+        .page-shell { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 240px;
+            flex: 0 0 240px;
+            background: linear-gradient(180deg, #0b2f57 0%, #0d243d 100%);
+            color: #edf4ff;
+            padding: 16px 12px 18px;
+            display: flex;
+            flex-direction: column;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px 18px;
+            color: #fff;
+            text-decoration: none;
+        }
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            background: rgba(255,255,255,0.08);
+            font-weight: 800;
+        }
+        .brand-copy { display: flex; flex-direction: column; line-height: 1.1; }
+        .brand-copy strong { font-size: 14px; letter-spacing: -0.02em; }
+        .brand-copy small { color: rgba(236,244,255,0.72); font-size: 10px; }
+        .nav { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 42px;
+            padding: 0 12px;
+            border-radius: 10px;
+            color: rgba(236,244,255,0.9);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .nav-item.active { background: linear-gradient(90deg, rgba(29,109,242,0.95), rgba(17,92,194,0.9)); }
+        .nav-item .icon { width: 18px; text-align: center; }
+        .sidebar-spacer { flex: 1; }
+        .content { flex: 1; min-width: 0; padding: 22px 26px 32px; }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 18px;
+            min-height: 42px;
+            margin-bottom: 22px;
+        }
+        .user-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 10px 6px 6px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: rgba(255,255,255,0.8);
+        }
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, #1f7cf3, #0e4ca9);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .user-pill strong, .user-pill small { display: block; }
+        .user-pill strong { font-size: 12px; }
+        .user-pill small { color: var(--muted); font-size: 10px; }
+        .breadcrumb {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .breadcrumb .current { color: var(--text); font-weight: 600; }
+        .page-header { margin-bottom: 18px; }
+        .page-header h1 { margin: 0; font-size: clamp(28px, 2vw, 38px); letter-spacing: -0.05em; }
+        .page-header p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+        .form-card {
+            max-width: 980px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 18px;
+            border-bottom: 1px solid var(--line);
+            background: var(--card);
+        }
+        .card-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+        .card-header h2 { margin: 0; font-size: 15px; }
+        .card-header p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+        .form-body { padding: 20px; }
+        .notice {
+            margin: 0 20px 16px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .notice.success { color: var(--success); background: var(--success-bg); border: 1px solid rgba(28,157,99,0.22); }
+        .notice.error { color: var(--danger); background: var(--danger-bg); border: 1px solid rgba(216,79,101,0.18); }
+        .notice ul { margin: 0; padding-left: 18px; }
+        .notice li + li { margin-top: 5px; }
+        .form-section + .form-section { margin-top: 24px; }
+        .section-title {
+            margin: 0 0 14px;
+            padding-bottom: 9px;
+            border-bottom: 1px solid var(--line);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .field.full { grid-column: 1 / -1; }
+        .field label { color: var(--text); font-size: 12px; font-weight: 700; }
+        .required { color: var(--danger); }
+        .field input, .field select, .field textarea {
+            width: 100%;
+            min-height: 40px;
+            padding: 9px 10px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: #fff;
+            color: var(--text);
+            outline: none;
+            font-size: 12px;
+        }
+        .field textarea { min-height: 88px; resize: vertical; }
+        .field input:focus, .field select:focus, .field textarea:focus {
+            border-color: rgba(29,109,242,0.7);
+            box-shadow: 0 0 0 3px rgba(29,109,242,0.12);
+        }
+        .field small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 16px;
+            margin-top: 22px;
+            border-top: 1px solid var(--line);
+        }
+        .button, .ghost-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+            padding: 0 16px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .button {
+            border: 1px solid transparent;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            box-shadow: 0 12px 20px rgba(29,109,242,0.16);
+        }
+        .ghost-button { border: 1px solid var(--line); background: #fff; color: var(--text); }
+        @media (max-width: 760px) {
+            .page-shell { display: block; }
+            .sidebar { width: 100%; padding: 12px; }
+            .nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+            .nav-item { min-width: 0; padding: 0 10px; }
+            .content { padding: 16px clamp(12px, 3vw, 20px) 28px; }
+            .topbar { justify-content: flex-start; margin-bottom: 16px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .field.full { grid-column: auto; }
+            .form-body { padding: 16px; }
+        }
+        @media (max-width: 440px) {
+            .user-pill > div { display: none; }
+            .form-actions { display: grid; grid-template-columns: 1fr; }
+            .form-actions > * { width: 100%; }
+        }
+        body.staff-page {
+            background: linear-gradient(135deg, #f3f8ff 0%, #f8fbff 52%, #edf5ff 100%);
+            color: #0c2d5b;
+        }
+        .staff-content {
+            min-height: 100vh;
+            margin-left: var(--sidebar-width, 240px);
+            padding: 0 20px 24px;
+        }
+        .staff-topbar {
+            min-height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(198, 218, 244, .6);
+        }
+        .staff-topbar .user-pill { border: 0; background: transparent; }
+        .staff-topbar .avatar { width: 36px; height: 36px; }
+        .staff-page-header { margin: 0 0 18px; }
+        .staff-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 8px;
+            color: #315d98;
+            font-size: 11px;
+        }
+        .staff-breadcrumb a { color: inherit; text-decoration: none; }
+        .staff-breadcrumb .current { color: #092b5d; font-weight: 600; }
+        .staff-title-row { display: flex; align-items: center; gap: 12px; }
+        .staff-title-icon {
+            display: grid;
+            place-items: center;
+            width: 35px;
+            height: 35px;
+            border-radius: 10px;
+            color: #0874f9;
+            background: #e4f0ff;
+            font-size: 21px;
+            font-weight: 700;
+        }
+        .staff-page-header h1 {
+            margin: 0;
+            color: #08295a;
+            font-size: 25px;
+            line-height: 1.2;
+            letter-spacing: -.035em;
+        }
+        .staff-page-header p {
+            margin: 4px 0 0 47px;
+            color: #5879a7;
+            font-size: 11px;
+        }
+        .staff-notices { margin-bottom: 12px; }
+        .staff-notices .notice { margin: 0 0 10px; }
+        .staff-form-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 2.3fr) minmax(290px, 1fr);
+            align-items: start;
+            gap: 11px;
+        }
+        .staff-main-column, .staff-side-column { min-width: 0; }
+        .staff-card {
+            overflow: hidden;
+            margin-bottom: 11px;
+            border: 1px solid #d5e5fb;
+            border-radius: 7px;
+            background: rgba(255,255,255,.92);
+            box-shadow: 0 4px 16px rgba(32, 83, 145, .035);
+        }
+        .staff-card-heading {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0;
+            padding: 11px 15px 3px;
+            color: #082f68;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .staff-card-heading .heading-icon {
+            display: inline-grid;
+            place-items: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            color: #0874f9;
+            background: #e7f2ff;
+            font-size: 14px;
+        }
+        .staff-card-body { padding: 8px 15px 13px; }
+        .staff-fields {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 22px;
+            row-gap: 11px;
+        }
+        .staff-field { display: flex; flex-direction: column; min-width: 0; gap: 5px; }
+        .staff-field.full { grid-column: 1 / -1; }
+        .staff-field > label, .staff-field-label {
+            color: #153763;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .staff-field input:not([type="radio"]):not([type="file"]),
+        .staff-field select,
+        .staff-field textarea {
+            width: 100%;
+            min-height: 34px;
+            padding: 7px 10px;
+            border: 1px solid #d0e0f6;
+            border-radius: 5px;
+            outline: 0;
+            background: #fff;
+            color: #163765;
+            font-family: inherit;
+            font-size: 10px;
+        }
+        .staff-field textarea { min-height: 56px; resize: vertical; }
+        .staff-field input:focus, .staff-field select:focus, .staff-field textarea:focus {
+            border-color: #4a95fa;
+            box-shadow: 0 0 0 3px rgba(29,109,242,.1);
+        }
+        .staff-field small { color: #6483ad; font-size: 9px; line-height: 1.45; }
+        .name-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+        .gender-options {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            min-height: 34px;
+        }
+        .gender-options label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #274c7d;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        .gender-options input { margin: 0; accent-color: #0874f9; }
+        .upload-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+        .photo-upload {
+            display: flex;
+            min-height: 146px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px dashed #b9d5fa;
+            border-radius: 6px;
+            background: #f9fcff;
+            color: #163d73;
+            text-align: center;
+            cursor: pointer;
+        }
+        .photo-upload:focus-within, .photo-upload:hover { background: #f1f7ff; border-color: #4b96fa; }
+        .photo-placeholder {
+            display: grid;
+            place-items: center;
+            width: 56px;
+            height: 56px;
+            overflow: hidden;
+            border-radius: 50%;
+            background: #dceaff;
+            color: #387ab9;
+        }
+        .photo-placeholder svg { width: 34px; height: 34px; fill: currentColor; }
+        .photo-preview {
+            display: none;
+            width: 58px;
+            height: 58px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 0 0 1px #d5e5fb;
+        }
+        .photo-upload strong { font-size: 10px; }
+        .photo-upload small { color: #5578aa; font-size: 9px; }
+        .photo-file-name {
+            display: none;
+            margin-top: 9px;
+            color: #315c91;
+            font-size: 10px;
+            overflow-wrap: anywhere;
+        }
+        .summary-list { padding: 0 15px 9px; }
+        .summary-row {
+            display: grid;
+            grid-template-columns: 22px minmax(70px, .75fr) minmax(0, 1fr);
+            align-items: center;
+            min-height: 32px;
+            gap: 7px;
+            border-bottom: 1px solid #edf3fa;
+            font-size: 9px;
+        }
+        .summary-row:last-child { border-bottom: 0; }
+        .summary-row .summary-icon {
+            display: grid;
+            place-items: center;
+            width: 21px;
+            height: 21px;
+            border-radius: 50%;
+            color: #1673d1;
+            background: #edf6ff;
+            font-size: 10px;
+        }
+        .summary-row span:nth-child(2) { color: #436997; }
+        .summary-row strong {
+            overflow: hidden;
+            color: #15509a;
+            font-weight: 500;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .summary-status {
+            display: inline-block;
+            width: fit-content;
+            padding: 4px 10px;
+            border-radius: 20px;
+            color: #07875d !important;
+            background: #d9f8ed;
+            font-weight: 700 !important;
+        }
+        .staff-important {
+            margin: 4px 14px 14px;
+            padding: 10px 11px;
+            border: 1px solid #c8f1e2;
+            border-radius: 5px;
+            background: #effcf7;
+            color: #158360;
+            font-size: 10px;
+            line-height: 1.55;
+        }
+        .staff-important strong { display: block; margin-bottom: 3px; }
+        .staff-important p { margin: 0; }
+        .staff-form-actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            border: 1px solid #d5e5fb;
+            border-radius: 6px;
+            background: rgba(255,255,255,.4);
+            grid-column: 1 / -1;
+        }
+        .staff-form-actions .button, .staff-form-actions .ghost-button {
+            min-height: 37px;
+            padding: 0 15px;
+            border-radius: 6px;
+            font-size: 11px;
+        }
+        .staff-form-actions .ghost-button { color: #126cf0; border-color: #70aafa; }
+        .staff-form-actions .button { background: #0874f9; box-shadow: 0 4px 10px rgba(8,116,249,.18); }
+        @media (max-width: 768px) {
+            .staff-content { margin-left: var(--sidebar-collapsed, 60px); padding: 0 14px 20px; }
+            .staff-form-layout { grid-template-columns: minmax(0, 1.7fr) minmax(255px, .9fr); }
+        }
+        @media (max-width: 620px) {
+            .staff-form-layout { grid-template-columns: 1fr; }
+            .staff-topbar { min-height: 52px; }
+        }
+        @media (max-width: 440px) {
+            .staff-fields { grid-template-columns: 1fr; }
+            .staff-field.full { grid-column: auto; }
+            .staff-page-header h1 { font-size: 22px; }
+            .staff-page-header p { margin-left: 0; }
+            .staff-form-actions { flex-direction: column-reverse; }
+            .staff-form-actions > * { width: 100%; }
+        }
+    </style>
+</head>
+<body class="staff-page">
+    <?php include __DIR__ . '/sidebar.php'; ?>
+    <main class="staff-content">
+        <header class="staff-topbar">
+            <div class="user-pill">
+                <span class="avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
+                <div>
+                    <strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong>
+                    <small><?= scms_escape(ucfirst(str_replace('_', ' ', $user['role']))) ?></small>
+                </div>
+            </div>
+        </header>
+        <div class="staff-page-header">
+            <div class="staff-breadcrumb" aria-label="Breadcrumb">
+                <span aria-hidden="true">⌂</span><span>/</span>
+                <a href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">Staff</a><span>/</span>
                 <span class="current">Edit Staff Member</span>
             </div>
-
-            <div class="page-header">
-                <h1><i class="fa-solid fa-user-pen" aria-hidden="true"></i> Edit Staff Member</h1>
-                <p>Update staff information and save your changes.</p>
+            <div class="staff-title-row">
+                <span class="staff-title-icon" aria-hidden="true">♟</span>
+                <h1>Edit Staff Member</h1>
             </div>
+            <p>Update staff information and save your changes.</p>
+        </div>
 
-            <?php if ($successMessage !== ''): ?>
-                <div class="notice success" role="status"><?= scms_escape($successMessage) ?></div>
-            <?php endif; ?>
-            <?php if ($errors !== []): ?>
-                <div class="notice error" role="alert">
-                    <ul>
-                        <?php foreach ($errors as $error): ?>
-                            <li><?= scms_escape($error) ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                </div>
-            <?php endif; ?>
+            <form id="staff-add-form" method="post" action="edit_staff.php?id=<?= (int) $staffId ?>&amp;school_id=<?= (int) $selectedSchoolId ?>" class="staff-form-layout" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
+                <input type="hidden" name="record_school_id" value="<?= (int) $recordSchoolId ?>">
 
-            <div class="staff-add-layout">
-                <form id="staff-add-form" method="post" action="edit_staff.php?id=<?= (int) $staffId ?>&amp;school_id=<?= (int) $selectedSchoolId ?>" class="staff-add-form" enctype="multipart/form-data">
-                    <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
-                    <input type="hidden" name="record_school_id" value="<?= (int) $recordSchoolId ?>">
-
-                    <section class="add-card" aria-labelledby="personal-info-title">
-                        <h2 class="add-card-title" id="personal-info-title">
-                            <i class="fa-solid fa-user" aria-hidden="true"></i> Personal Information
+                <div class="staff-main-column">
+                    <section class="staff-card" aria-labelledby="personal-information-title">
+                        <h2 class="staff-card-heading" id="personal-information-title">
+                            <span class="heading-icon" aria-hidden="true">●</span>Personal Information
                         </h2>
-                        <div class="add-fields">
-                            <div class="add-field">
+                        <div class="staff-card-body staff-fields">
+                            <div class="staff-field">
                                 <label for="first_name">First Name <span class="required">*</span></label>
-                                <input id="first_name" name="first_name" type="text" maxlength="80" value="<?= scms_escape($formValues['first_name']) ?>" required autocomplete="given-name">
+                                <input id="first_name" name="first_name" type="text" maxlength="80" value="<?= scms_escape($formValues['first_name']) ?>" required autocomplete="given-name" data-summary="staff-name">
                             </div>
-                            <div class="add-field">
+                            <div class="staff-field">
                                 <label for="last_name">Last Name <span class="required">*</span></label>
-                                <input id="last_name" name="last_name" type="text" maxlength="80" value="<?= scms_escape($formValues['last_name']) ?>" required autocomplete="family-name">
+                                <input id="last_name" name="last_name" type="text" maxlength="80" value="<?= scms_escape($formValues['last_name']) ?>" required autocomplete="family-name" data-summary="staff-name">
                             </div>
-                            <div class="add-field">
+                            <div class="staff-field">
                                 <label for="sdms_code">Employee ID <span class="required">*</span></label>
-                                <input id="sdms_code" name="sdms_code" type="text" maxlength="50" value="<?= scms_escape($formValues['sdms_code']) ?>" required autocomplete="off">
+                                <input id="sdms_code" name="sdms_code" type="text" maxlength="50" value="<?= scms_escape($formValues['sdms_code']) ?>" required autocomplete="off" data-summary="staff-id">
                                 <small>Unique staff identification code.</small>
                             </div>
-                            <div class="add-field">
-                                <span class="add-field-label">Gender <span class="required">*</span></span>
+                            <div class="staff-field full">
+                                <span class="staff-field-label">Gender <span class="required">*</span></span>
                                 <div class="gender-options" role="group" aria-label="Gender">
-                                    <label><input type="radio" name="gender" value="male" <?= $formValues['gender'] === 'male' ? 'checked' : '' ?>> Male</label>
-                                    <label><input type="radio" name="gender" value="female" <?= $formValues['gender'] === 'female' ? 'checked' : '' ?>> Female</label>
-                                    <label><input type="radio" name="gender" value="other" <?= $formValues['gender'] === 'other' ? 'checked' : '' ?>> Other</label>
-                                    <label><input type="radio" name="gender" value="prefer_not_to_say" <?= $formValues['gender'] === 'prefer_not_to_say' ? 'checked' : '' ?>> Prefer not to say</label>
+                                    <label><input name="gender" type="radio" value="male" <?= $formValues['gender'] === 'male' ? 'checked' : '' ?>> Male</label>
+                                    <label><input name="gender" type="radio" value="female" <?= $formValues['gender'] === 'female' ? 'checked' : '' ?>> Female</label>
+                                    <label><input name="gender" type="radio" value="other" <?= $formValues['gender'] === 'other' ? 'checked' : '' ?>> Other</label>
+                                    <label><input name="gender" type="radio" value="prefer_not_to_say" <?= $formValues['gender'] === 'prefer_not_to_say' ? 'checked' : '' ?>> Prefer not to say</label>
                                 </div>
                             </div>
                         </div>
                     </section>
-
-                    <section class="add-card" aria-labelledby="contact-info-title">
-                        <h2 class="add-card-title" id="contact-info-title">
-                            <i class="fa-solid fa-phone" aria-hidden="true"></i> Contact Information
+                    <section class="staff-card" aria-labelledby="contact-information-title">
+                        <h2 class="staff-card-heading" id="contact-information-title">
+                            <span class="heading-icon" aria-hidden="true">☎</span>Contact Information
                         </h2>
-                        <div class="add-fields">
-                            <div class="add-field">
+                        <div class="staff-card-body staff-fields">
+                            <div class="staff-field">
                                 <label for="phone">Phone</label>
                                 <input id="phone" name="phone" type="tel" maxlength="30" value="<?= scms_escape($formValues['phone']) ?>" autocomplete="tel">
                                 <small>Include country code (e.g., +250).</small>
                             </div>
-                            <div class="add-field">
+                            <div class="staff-field">
                                 <label for="email">Email</label>
                                 <input id="email" name="email" type="email" maxlength="255" value="<?= scms_escape($formValues['email']) ?>" autocomplete="email">
                                 <small>Official school email address.</small>
                             </div>
-                            <div class="add-field add-field-wide">
+                            <div class="staff-field full">
                                 <label for="address">Address</label>
                                 <textarea id="address" name="address" maxlength="65535"><?= scms_escape($formValues['address']) ?></textarea>
                             </div>
                         </div>
                     </section>
-
-                    <section class="add-card" aria-labelledby="employment-info-title">
-                        <h2 class="add-card-title" id="employment-info-title">
-                            <i class="fa-solid fa-briefcase" aria-hidden="true"></i> Employment Details
+                    <section class="staff-card" aria-labelledby="employment-details-title">
+                        <h2 class="staff-card-heading" id="employment-details-title">
+                            <span class="heading-icon" aria-hidden="true">▣</span>Employment Details
                         </h2>
-                        <div class="add-fields">
-                            <div class="add-field">
+                        <div class="staff-card-body staff-fields">
+                            <div class="staff-field">
                                 <label for="department">Department <span class="required">*</span></label>
-                                <input id="department" name="department" type="text" maxlength="100" value="<?= scms_escape($formValues['department']) ?>" required>
+                                <input id="department" name="department" type="text" maxlength="100" value="<?= scms_escape($formValues['department']) ?>" required data-summary="staff-department">
                             </div>
-                            <div class="add-field">
+                            <div class="staff-field">
                                 <label for="role">Role <span class="required">*</span></label>
-                                <select id="role" name="role" required>
+                                <select id="role" name="role" required data-summary="staff-role">
                                     <option value="teacher" <?= $formValues['role'] === 'teacher' ? 'selected' : '' ?>>Teacher</option>
                                     <option value="head_teacher" <?= $formValues['role'] === 'head_teacher' ? 'selected' : '' ?>>Head teacher</option>
                                     <option value="administrator" <?= $formValues['role'] === 'administrator' ? 'selected' : '' ?>>Administrator</option>
@@ -452,9 +927,9 @@ foreach ($schools as $school) {
                                     <option value="other" <?= $formValues['role'] === 'other' ? 'selected' : '' ?>>Other</option>
                                 </select>
                             </div>
-                            <div class="add-field">
+                            <div class="staff-field">
                                 <label for="school_id">School <span class="required">*</span></label>
-                                <select id="school_id" name="school_id" required>
+                                <select id="school_id" name="school_id" required data-summary="staff-school">
                                     <?php foreach ($schools as $school): ?>
                                         <option value="<?= (int) $school['id'] ?>" <?= (int) $school['id'] === $selectedSchoolId ? 'selected' : '' ?>>
                                             <?= scms_escape($school['name']) ?>
@@ -462,7 +937,7 @@ foreach ($schools as $school) {
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div class="add-field">
+                            <div class="staff-field">
                                 <label for="employment_type">Employment Type</label>
                                 <select id="employment_type" name="employment_type">
                                     <option value="full_time" <?= $formValues['employment_type'] === 'full_time' ? 'selected' : '' ?>>Full-time</option>
@@ -473,124 +948,161 @@ foreach ($schools as $school) {
                             </div>
                         </div>
                     </section>
-
-                    <section class="add-card" aria-labelledby="staff-status-title">
-                        <h2 class="add-card-title" id="staff-status-title">
-                            <i class="fa-solid fa-id-badge" aria-hidden="true"></i> Staff Status
+                    <section class="staff-card" aria-labelledby="account-access-title">
+                        <h2 class="staff-card-heading" id="account-access-title">
+                            <span class="heading-icon" aria-hidden="true">●</span>Account &amp; Access
                         </h2>
-                        <div class="add-fields add-fields-three">
-                            <div class="add-field">
+                        <div class="staff-card-body staff-fields">
+                            <div class="staff-field">
                                 <label for="status">Status <span class="required">*</span></label>
-                                <select id="status" name="status" required>
+                                <select id="status" name="status" required data-summary="staff-status">
                                     <option value="active" <?= $formValues['status'] === 'active' ? 'selected' : '' ?>>Active</option>
                                     <option value="on_leave" <?= $formValues['status'] === 'on_leave' ? 'selected' : '' ?>>On leave</option>
                                     <option value="suspended" <?= $formValues['status'] === 'suspended' ? 'selected' : '' ?>>Suspended</option>
                                     <option value="inactive" <?= $formValues['status'] === 'inactive' ? 'selected' : '' ?>>Inactive</option>
                                 </select>
                             </div>
-                            <div class="add-field">
+                            <div class="staff-field">
                                 <label for="hire_date">Hire Date</label>
                                 <input id="hire_date" name="hire_date" type="date" value="<?= scms_escape($formValues['hire_date']) ?>">
                             </div>
-                            <div class="add-field">
+                            <div class="staff-field">
                                 <label for="salary">Salary</label>
                                 <input id="salary" name="salary" type="number" min="0" max="9999999999.99" step="0.01" value="<?= scms_escape($formValues['salary']) ?>">
                             </div>
                         </div>
                     </section>
+                </div>
 
-                    <div class="add-actions">
-                        <a class="add-button add-button-secondary" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">
-                            <i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancel
-                        </a>
-                        <button class="add-button add-button-primary" type="submit">
-                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save Changes
-                        </button>
-                    </div>
-                </form>
-
-                <aside class="staff-add-aside">
-                    <section class="add-card photo-card" aria-labelledby="profile-photo-title">
-                        <h2 class="add-card-title" id="profile-photo-title">
-                            <i class="fa-solid fa-image" aria-hidden="true"></i> Profile Photo
+                <aside class="staff-side-column">
+                    <section class="staff-card" aria-labelledby="profile-photo-title">
+                        <h2 class="staff-card-heading" id="profile-photo-title">
+                            <span class="heading-icon" aria-hidden="true">♟</span>Profile Photo
                         </h2>
-                        <label class="photo-upload" for="profile_image">
-                            <span class="photo-upload-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
-                            <strong>Click to change photo</strong>
-                            <small>PNG, JPG or WebP (Max 5MB)</small>
-                            <small>Recommended size: 400 × 400 px</small>
-                        </label>
-                        <input class="photo-input" id="profile_image" name="profile_image" type="file" accept="image/jpeg,image/png,image/webp" form="staff-add-form">
-                        <div class="photo-preview">
-                            <img src="<?= scms_escape($profileImagePath) ?>" alt="" id="profile-image-preview" onerror="this.onerror=null;this.src='assets/images/staff-placeholder.svg';">
-                            <div><strong>Current Photo</strong><small id="profile-image-name"><?= scms_escape(basename($profileImagePath)) ?></small></div>
+                        <div class="staff-card-body">
+                            <label class="photo-upload" for="profile_image">
+                                <span class="photo-placeholder" id="photoPlaceholder" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2c-4.1 0-7.4 2.1-7.4 4.7V21h14.8v-2.3c0-2.6-3.3-4.7-7.4-4.7Z"/>
+                                    </svg>
+                                </span>
+                                <img class="photo-preview" id="photoPreview" src="<?= scms_escape($profileImagePath) ?>" alt="Selected staff profile photo preview">
+                                <strong>Click to upload photo</strong>
+                                <small>PNG, JPG or WebP (Max 5MB)</small>
+                                <small>Recommended size: 400 × 400 px</small>
+                                <input class="upload-input" id="profile_image" name="profile_image" type="file" accept="image/jpeg,image/png,image/webp">
+                            </label>
+                            <div class="photo-file-name" id="photoFileName" aria-live="polite"></div>
                         </div>
                     </section>
-
-                    <section class="add-card summary-card" aria-labelledby="staff-summary-title">
-                        <h2 class="add-card-title" id="staff-summary-title">
-                            <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Staff Summary
+                    <section class="staff-card" aria-labelledby="staff-summary-title">
+                        <h2 class="staff-card-heading" id="staff-summary-title">
+                            <span class="heading-icon" aria-hidden="true">●</span>Staff Summary
                         </h2>
-                        <dl class="staff-summary-list">
-                            <div><dt><i class="fa-solid fa-user" aria-hidden="true"></i> Name</dt><dd id="summary-name"><?= scms_escape(trim($formValues['first_name'] . ' ' . $formValues['last_name'])) ?></dd></div>
-                            <div><dt><i class="fa-solid fa-id-card" aria-hidden="true"></i> Employee ID</dt><dd id="summary-id"><?= scms_escape($formValues['sdms_code']) ?></dd></div>
-                            <div><dt><i class="fa-solid fa-briefcase" aria-hidden="true"></i> Department</dt><dd id="summary-department"><?= scms_escape($formValues['department']) ?></dd></div>
-                            <div><dt><i class="fa-solid fa-user-tie" aria-hidden="true"></i> Role</dt><dd id="summary-role"><?= scms_escape(ucfirst(str_replace('_', ' ', $formValues['role']))) ?></dd></div>
-                            <div><dt><i class="fa-solid fa-school" aria-hidden="true"></i> School</dt><dd id="summary-school"><?= scms_escape($selectedSchoolName) ?></dd></div>
-                            <div><dt><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Status</dt><dd><span class="status-pill" id="summary-status"><?= scms_escape(ucfirst(str_replace('_', ' ', $formValues['status']))) ?></span></dd></div>
-                        </dl>
-                        <div class="add-tip">
-                            <strong><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Important</strong>
+                        <div class="summary-list">
+                            <div class="summary-row">
+                                <span class="summary-icon" aria-hidden="true">●</span><span>Name</span>
+                                <strong id="summaryName"><?= scms_escape(trim($formValues['first_name'] . ' ' . $formValues['last_name'])) ?></strong>
+                            </div>
+                            <div class="summary-row">
+                                <span class="summary-icon" aria-hidden="true">▣</span><span>Employee ID</span>
+                                <strong id="summaryId"><?= scms_escape($formValues['sdms_code']) ?></strong>
+                            </div>
+                            <div class="summary-row">
+                                <span class="summary-icon" aria-hidden="true">▣</span><span>Department</span>
+                                <strong id="summaryDepartment"><?= scms_escape($formValues['department']) ?></strong>
+                            </div>
+                            <div class="summary-row">
+                                <span class="summary-icon" aria-hidden="true">●</span><span>Role</span>
+                                <strong id="summaryRole"><?= scms_escape(ucfirst(str_replace('_', ' ', $formValues['role']))) ?></strong>
+                            </div>
+                            <div class="summary-row">
+                                <span class="summary-icon" aria-hidden="true">▣</span><span>School</span>
+                                <strong id="summarySchool"><?= scms_escape($selectedSchoolName) ?></strong>
+                            </div>
+                            <div class="summary-row">
+                                <span class="summary-icon" aria-hidden="true">●</span><span>Status</span>
+                                <strong class="summary-status" id="summaryStatus"><?= scms_escape(ucfirst(str_replace('_', ' ', $formValues['status']))) ?></strong>
+                            </div>
+                        </div>
+                        <div class="staff-important">
+                            <strong>✓ &nbsp;Important</strong>
                             <p>Changes are saved to the staff record. The employee ID must remain unique within its school.</p>
                         </div>
                     </section>
                 </aside>
-            </div>
-        </main>
-    </div>
+
+                <div class="staff-form-actions">
+                    <a class="ghost-button" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">× &nbsp; Cancel</a>
+                    <button class="button" type="submit">▣ &nbsp; Save Changes</button>
+                </div>
+            </form>
+    </main>
     <script>
-        (function() {
-            var form = document.querySelector('.staff-add-form');
-            var photoInput = document.getElementById('profile_image');
-            var photoPreview = document.getElementById('profile-image-preview');
-            var photoName = document.getElementById('profile-image-name');
-            if (!form) {
-                return;
+        (function () {
+            var summaryFields = {
+                'staff-name': document.getElementById('summaryName'),
+                'staff-id': document.getElementById('summaryId'),
+                'staff-department': document.getElementById('summaryDepartment'),
+                'staff-role': document.getElementById('summaryRole'),
+                'staff-school': document.getElementById('summarySchool'),
+                'staff-status': document.getElementById('summaryStatus')
+            };
+
+            function updateSummary() {
+                Object.keys(summaryFields).forEach(function (key) {
+                    var target = summaryFields[key];
+                    var controls = document.querySelectorAll('[data-summary="' + key + '"]');
+                    var value;
+                    if (key === 'staff-name') {
+                        value = Array.prototype.map.call(controls, function (control) {
+                            return control.value.trim();
+                        }).filter(Boolean).join(' ');
+                    } else {
+                        value = controls.length ? controls[0].value.trim() : '';
+                        if (key === 'staff-role' || key === 'staff-status' || key === 'staff-school') {
+                            value = controls.length ? controls[0].options[controls[0].selectedIndex].text.trim() : '';
+                        }
+                    }
+                    target.textContent = value || '—';
+                    if (key === 'staff-status') {
+                        target.classList.toggle('summary-status', value.toLowerCase() === 'active');
+                    }
+                });
             }
 
-            var fields = [
-                ['first_name', 'summary-name', function() {
-                    return (document.getElementById('first_name').value.trim() + ' '
-                        + document.getElementById('last_name').value.trim()).trim() || '—';
-                }],
-                ['sdms_code', 'summary-id'],
-                ['department', 'summary-department'],
-                ['role', 'summary-role'],
-                ['school_id', 'summary-school'],
-                ['status', 'summary-status']
-            ];
-            fields.forEach(function(field) {
-                var input = document.getElementById(field[0]);
-                var output = document.getElementById(field[1]);
-                var update = function() {
-                    var value = field[2]
-                        ? field[2]()
-                        : (input.options ? input.options[input.selectedIndex].text : input.value.trim());
-                    output.textContent = value || '—';
-                };
-                input.addEventListener('input', update);
-                input.addEventListener('change', update);
-                if (field[0] === 'first_name') {
-                    document.getElementById('last_name').addEventListener('input', update);
-                }
+            document.querySelectorAll('[data-summary]').forEach(function (control) {
+                control.addEventListener('input', updateSummary);
+                control.addEventListener('change', updateSummary);
             });
+            updateSummary();
 
-            photoInput.addEventListener('change', function() {
-                var file = photoInput.files && photoInput.files[0];
-                if (file) {
-                    photoName.textContent = file.name;
-                    photoPreview.src = URL.createObjectURL(file);
+            var imageInput = document.getElementById('profile_image');
+            var preview = document.getElementById('photoPreview');
+            var placeholder = document.getElementById('photoPlaceholder');
+            var fileName = document.getElementById('photoFileName');
+            var previewUrl = null;
+
+            imageInput.addEventListener('change', function () {
+                var file = imageInput.files && imageInput.files[0];
+                if (!file) {
+                    if (previewUrl !== null) URL.revokeObjectURL(previewUrl);
+                    previewUrl = null;
+                    preview.removeAttribute('src');
+                    preview.style.display = 'none';
+                    placeholder.style.display = 'grid';
+                    fileName.style.display = 'none';
+                    fileName.textContent = '';
+                    return;
                 }
+                if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return;
+                if (previewUrl !== null) URL.revokeObjectURL(previewUrl);
+                previewUrl = URL.createObjectURL(file);
+                preview.src = previewUrl;
+                preview.style.display = 'block';
+                placeholder.style.display = 'none';
+                fileName.textContent = file.name;
+                fileName.style.display = 'block';
             });
         })();
     </script>

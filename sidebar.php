@@ -44,6 +44,9 @@ $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
         <a href="cards.php" class="scms-nav-item<?= $currentPage === 'cards.php' ? ' is-active' : '' ?>">
             <i class="fas fa-id-card"></i><span>ID Cards</span>
         </a>
+        <a href="templates.php" class="scms-nav-item<?= $currentPage === 'templates.php' ? ' is-active' : '' ?>">
+            <i class="fas fa-layer-group"></i><span>Templates</span>
+        </a>
         <?php endif; ?>
 
         <?php if ($role === 'super_admin'): ?>
