@@ -1,186 +1,254 @@
 <?php
 declare(strict_types=1);
+
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/includes/template_design.php';
+
 $currentUser = scms_require_auth();
-if (!scms_has_permission('cards.view')) { http_response_code(403); exit('Forbidden'); }
+if (!scms_has_permission('cards.view')) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
 $database = scms_database();
 $csrfToken = scms_csrf_token();
 $isSuperAdmin = ($currentUser['role'] ?? '') === 'super_admin';
-$canGenerateTemplates = scms_has_permission('templates.generate');
-$canManageTemplates = scms_has_permission('templates.manage');
 $sessionSchoolId = scms_current_tenant();
-$schools = $isSuperAdmin ? $database->query('SELECT id,name,slug FROM schools ORDER BY name')->fetchAll() : (function() use($database,$sessionSchoolId){$s=$database->prepare('SELECT id,name,slug FROM schools WHERE id=:id');$s->execute(['id'=>$sessionSchoolId]);return $s->fetchAll();})();
-$schoolIds = array_map(fn($r)=>(int)$r['id'],$schools);
-$selectedSchoolId = $isSuperAdmin ? ($schoolIds[0] ?? 0) : (int)($sessionSchoolId ?? 0);
-$req = filter_var($_GET['school_id'] ?? null, FILTER_VALIDATE_INT);
-if ($req !== false && $req !== null && in_array((int)$req,$schoolIds,true)) $selectedSchoolId=(int)$req;
 
-if ($_SERVER['REQUEST_METHOD']==='POST') {
-    if (!scms_csrf_is_valid($_POST['csrf_token'] ?? null)) { $_SESSION['scms_flash_error']='Session expired.'; header('Location: templates.php?school_id='.$selectedSchoolId); exit; }
-    $action = $_POST['action'] ?? '';
-    if (in_array($action, ['create', 'toggle'], true) && !$canManageTemplates) {
+if ($isSuperAdmin) {
+    $schools = $database->query('SELECT id,name,slug,logo_url,primary_color,secondary_color FROM schools ORDER BY name')->fetchAll();
+} else {
+    if ($sessionSchoolId === null) {
         http_response_code(403);
-        exit('You do not have permission to manage card templates.');
+        exit('Your account is not assigned to a school.');
     }
-    if ($action === 'select') {
-        $templateId = filter_var($_POST['template_id'] ?? null, FILTER_VALIDATE_INT);
-        $chk = $database->prepare('SELECT id FROM card_templates WHERE id=:id AND school_id=:sid AND is_active=1');
-        $chk->execute(['id'=>$templateId,'sid'=>$selectedSchoolId]);
-        if ($chk->fetch()) {
-            $upd = $database->prepare('UPDATE schools SET default_card_template_id=:tid WHERE id=:sid');
-            $upd->execute(['tid'=>$templateId,'sid'=>$selectedSchoolId]);
-            if (function_exists('scms_audit_log')) scms_audit_log('template.select','school',$selectedSchoolId,['template_id'=>$templateId]);
-            $_SESSION['scms_flash_success']='Default template updated.';
-        } else {
-            $_SESSION['scms_flash_error']='Invalid template selected.';
-        }
-    } elseif ($action === 'create' && $canManageTemplates) {
-        $nameValue = $_POST['name'] ?? null;
-        $name = is_string($nameValue) ? trim($nameValue) : '';
-        $cardType = $_POST['card_type'] ?? '';
-        $designValue = $_POST['design'] ?? null;
-        $designJson = is_string($designValue) ? $designValue : '';
-        $nameLength = preg_match_all('/./us', $name, $nameCharacters);
-        $applyAll = $isSuperAdmin && isset($_POST['apply_all']);
-        $targets = $applyAll ? $schoolIds : [$selectedSchoolId];
-        $design = strlen($designJson) <= 4096 ? json_decode($designJson, true) : null;
-        if ($name === '' || $nameLength === false || $nameLength > 100) {
-            $_SESSION['scms_flash_error']='Template name is required and must be 100 characters or fewer.';
-        } elseif (!in_array($cardType, ['staff', 'student'], true)) {
-            $_SESSION['scms_flash_error']='Choose a valid card type.';
-        } elseif (strlen($designJson) > 4096 || !is_array($design) || json_last_error() !== JSON_ERROR_NONE) {
-            $_SESSION['scms_flash_error']='Generate a design before saving the template.';
-        } else {
-            try {
-                $design = scms_template_validate_design($design);
-                $layout = scms_template_design_layout($design, $cardType);
-                $ins = $database->prepare('INSERT INTO card_templates (school_id,name,card_type,layout,is_default,is_active) VALUES (:sid,:name,:type,:layout,0,1)');
-                foreach ($targets as $sid) {
-                    $ins->execute(['sid'=>$sid,'name'=>$name,'type'=>$cardType,'layout'=>$layout]);
-                }
-                if (function_exists('scms_audit_log')) scms_audit_log('template.create','template',0,['name'=>$name,'card_type'=>$cardType,'variant'=>$design['variant'],'schools'=>$targets]);
-                $_SESSION['scms_flash_success']='Template created.';
-            } catch (InvalidArgumentException $exception) {
-                $_SESSION['scms_flash_error']='The generated design is invalid. Generate it again and retry.';
-            }
-        }
-    } elseif ($action === 'toggle' && $canManageTemplates) {
-        $templateId = filter_var($_POST['template_id'] ?? null, FILTER_VALIDATE_INT);
-        $st = $database->prepare('SELECT is_active FROM card_templates WHERE id=:id');
-        $st->execute(['id'=>$templateId]);
-        $row = $st->fetch();
-        if ($row) {
-            $new = (int)$row['is_active'] === 1 ? 0 : 1;
-            $upd = $database->prepare('UPDATE card_templates SET is_active=:a WHERE id=:id');
-            $upd->execute(['a'=>$new,'id'=>$templateId]);
-            $_SESSION['scms_flash_success'] = $new ? 'Template activated.' : 'Template deactivated.';
-        }
-    }
-    header('Location: templates.php?school_id='.$selectedSchoolId); exit;
+    $schoolStmt = $database->prepare('SELECT id,name,slug,logo_url,primary_color,secondary_color FROM schools WHERE id=:id');
+    $schoolStmt->execute(['id' => $sessionSchoolId]);
+    $schools = $schoolStmt->fetchAll();
 }
 
-$typeFilter = $_GET['type'] ?? '';
-$search = trim((string)($_GET['q'] ?? ''));
-$sql = 'SELECT * FROM card_templates WHERE school_id=:sid';
-$params = ['sid'=>$selectedSchoolId];
-if ($typeFilter === 'staff' || $typeFilter === 'student') { $sql .= ' AND card_type=:type'; $params['type']=$typeFilter; }
-if ($search !== '') { $sql .= ' AND name LIKE :q'; $params['q']='%'.$search.'%'; }
-$sql .= ' ORDER BY card_type,name';
-$stmt = $database->prepare($sql);
-$stmt->execute($params);
-$tpls = $stmt->fetchAll();
-$schoolStmt = $database->prepare('SELECT default_card_template_id FROM schools WHERE id=:id');
-$schoolStmt->execute(['id'=>$selectedSchoolId]);
-$school = $schoolStmt->fetch();
-$defaultId = $school['default_card_template_id'] ?? null;
-?>
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Card Templates | SCMS</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="assets/css/cards.css"></head><body>
-<div class="container py-4">
-<h1>Card Templates</h1>
-<?php if (!empty($_SESSION['scms_flash_success'])) { echo '<div class="alert alert-success">'.htmlspecialchars($_SESSION['scms_flash_success']).'</div>'; unset($_SESSION['scms_flash_success']); } ?>
-<?php if (!empty($_SESSION['scms_flash_error'])) { echo '<div class="alert alert-danger">'.htmlspecialchars($_SESSION['scms_flash_error']).'</div>'; unset($_SESSION['scms_flash_error']); } ?>
-<form method="get" class="mb-3 d-flex gap-2 flex-wrap">
-<select name="school_id" onchange="this.form.submit()" class="form-select w-auto">
-<?php foreach($schools as $s): ?><option value="<?= (int)$s['id'] ?>" <?= (int)$s['id']===$selectedSchoolId?'selected':'' ?>><?= htmlspecialchars($s['name']) ?></option><?php endforeach; ?>
-</select>
-<select name="type" class="form-select w-auto" onchange="this.form.submit()">
-<option value="">All types</option>
-<option value="staff" <?= $typeFilter==='staff'?'selected':'' ?>>Staff</option>
-<option value="student" <?= $typeFilter==='student'?'selected':'' ?>>Student</option>
-</select>
-<input type="text" name="q" value="<?= htmlspecialchars($search) ?>" placeholder="Search templates" class="form-control w-auto">
-<button class="btn btn-outline-secondary" type="submit">Filter</button>
-</form>
+$schoolIds = array_map(static fn (array $school): int => (int) $school['id'], $schools);
+$schoolValue = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['school_id'] ?? null) : ($_GET['school_id'] ?? null);
+$requestedSchoolId = filter_var($schoolValue, FILTER_VALIDATE_INT);
+$selectedSchoolId = $isSuperAdmin ? ($schoolIds[0] ?? 0) : (int) ($sessionSchoolId ?? 0);
+if ($requestedSchoolId !== false && $requestedSchoolId !== null && in_array((int) $requestedSchoolId, $schoolIds, true)) {
+    $selectedSchoolId = (int) $requestedSchoolId;
+}
 
-<?php if ($canGenerateTemplates): ?>
-<div class="card mb-4">
-<div class="card-body">
-<h5 class="card-title">Generate a card design</h5>
-<form id="template-generator-form" data-csrf-token="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>" data-school-id="<?= $selectedSchoolId ?>">
-<div class="row g-2">
-<div class="col-md-3"><label class="form-label" for="template-card-type">Card type</label><select class="form-select" id="template-card-type" name="type"><option value="staff">Staff</option><option value="student">Student</option></select></div>
-<div class="col-md-3"><label class="form-label" for="template-primary-color">Primary color</label><input class="form-control form-control-color" type="color" id="template-primary-color" name="primary" value="#2563eb"></div>
-<div class="col-md-6"><label class="form-label" for="template-prompt">Design prompt</label><textarea class="form-control" id="template-prompt" name="prompt" rows="3" maxlength="2000" required placeholder="For example: modern deep-blue academic style with a gold accent and a clean, high-contrast layout."></textarea></div>
-</div>
-<div class="mt-2">
-<p class="form-text">Use design descriptions only. Do not include student or staff names, IDs, photos, or other personal information. A synthetic sample is used for preview.</p>
-<button class="btn btn-outline-primary" type="submit" id="template-generate-button">Generate preview</button>
-<span id="template-generator-status" class="ms-2" role="status" aria-live="polite"></span>
-</div>
-</form>
-<div id="template-preview-region" class="mt-3" hidden>
-<h6>Sample preview</h6>
-<div id="template-preview" class="template-ai-preview"></div>
-</div>
-<?php if ($canManageTemplates): ?>
-<hr>
-<h6>Save generated design</h6>
-<form method="post" id="template-save-form">
-<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-<input type="hidden" name="action" value="create">
-<input type="hidden" name="card_type" id="template-save-card-type" value="staff">
-<input type="hidden" name="design" id="template-save-design" value="">
-<div class="row g-2 align-items-end">
-<div class="col-md-5"><label class="form-label" for="template-name">Template name</label><input class="form-control" id="template-name" name="name" maxlength="100" required></div>
-<?php if ($isSuperAdmin): ?><div class="col-md-4"><label class="form-check-label"><input class="form-check-input" type="checkbox" name="apply_all" value="1"> Apply to all schools</label></div><?php endif; ?>
-<div class="col-md-3"><button class="btn btn-primary" type="submit" id="template-save-button" disabled>Save template</button></div>
-</div>
-<div class="form-text">The server rebuilds the saved layout from validated design settings; generated markup is never saved as executable input.</div>
-</form>
-<?php endif; ?>
-</div>
-</div>
-<?php endif; ?>
-<?php if (count($tpls) === 0): ?>
-<div class="alert alert-info">No templates found.</div>
-<?php endif; ?>
-<div class="row g-3">
-<?php foreach($tpls as $t): ?>
-<div class="col-md-4">
-<div class="card <?= $defaultId==(int)$t['id']?'border-primary':'' ?> <?= !(int)$t['is_active']?'opacity-50':'' ?>">
-<div class="card-body">
-<h5 class="card-title"><?= htmlspecialchars($t['name']) ?></h5>
-<p class="card-text"><?= ucfirst($t['card_type']) ?> template<?= !(int)$t['is_active']?' (inactive)':'' ?></p>
-<form method="post" class="d-inline">
-<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
-<input type="hidden" name="action" value="select">
-<input type="hidden" name="template_id" value="<?= (int)$t['id'] ?>">
-<button class="btn btn-sm btn-primary" type="submit">Set as Default</button>
-</form>
-<?php if ($canManageTemplates): ?>
-<form method="post" class="d-inline">
-<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
-<input type="hidden" name="action" value="toggle">
-<input type="hidden" name="template_id" value="<?= (int)$t['id'] ?>">
-<button class="btn btn-sm btn-outline-secondary" type="submit">Toggle Active</button>
-</form>
-<?php endif; ?>
-</div></div></div>
-<?php endforeach; ?>
-</div>
-</div>
-<?php if ($canGenerateTemplates): ?><script src="assets/js/template-generator.js" defer></script><?php endif; ?>
-</body></html>
+$selectedSchool = ['name' => 'School', 'logo_url' => null, 'primary_color' => '#123d75', 'secondary_color' => '#eab308'];
+foreach ($schools as $schoolRow) {
+    if ((int) $schoolRow['id'] === $selectedSchoolId) {
+        $selectedSchool = $schoolRow;
+        break;
+    }
+}
+
+$typeValue = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['type'] ?? '') : ($_GET['type'] ?? '');
+$filterType = is_string($typeValue) && in_array($typeValue, ['staff', 'student'], true) ? $typeValue : '';
+$searchValue = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['q'] ?? '') : ($_GET['q'] ?? '');
+$search = is_string($searchValue) ? trim($searchValue) : '';
+$notice = $_SESSION['scms_flash_success'] ?? '';
+$error = $_SESSION['scms_flash_error'] ?? '';
+unset($_SESSION['scms_flash_success'], $_SESSION['scms_flash_error']);
+
+$redirectToList = static function (int $schoolId, string $type, string $query): never {
+    $parameters = ['school_id' => $schoolId];
+    if ($type !== '') {
+        $parameters['type'] = $type;
+    }
+    if ($query !== '') {
+        $parameters['q'] = $query;
+    }
+    header('Location: templates.php?' . http_build_query($parameters));
+    exit;
+};
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!scms_csrf_is_valid($_POST['csrf_token'] ?? null)) {
+        $_SESSION['scms_flash_error'] = 'Your session expired. Please try again.';
+        $redirectToList($selectedSchoolId, $filterType, $search);
+    }
+
+    if (($_POST['action'] ?? '') !== 'select') {
+        http_response_code(400);
+        exit('Unsupported template action.');
+    }
+    $postSchoolId = filter_var($_POST['school_id'] ?? null, FILTER_VALIDATE_INT);
+    if ($postSchoolId === false || $postSchoolId === null || !in_array((int) $postSchoolId, $schoolIds, true)) {
+        http_response_code(403);
+        exit('You are not authorized to select templates for this school.');
+    }
+    $selectedSchoolId = (int) $postSchoolId;
+
+    $templateId = filter_var($_POST['template_id'] ?? null, FILTER_VALIDATE_INT);
+    $check = $database->prepare('SELECT id FROM card_templates WHERE id=:id AND school_id=:school_id AND is_active=1');
+    $check->execute(['id' => $templateId, 'school_id' => $selectedSchoolId]);
+    if ($templateId !== false && $templateId !== null && $check->fetchColumn()) {
+        try {
+            $database->beginTransaction();
+            $clearDefaults = $database->prepare('UPDATE card_templates SET is_default=0 WHERE school_id=:school_id');
+            $clearDefaults->execute(['school_id' => $selectedSchoolId]);
+            $setDefault = $database->prepare('UPDATE card_templates SET is_default=1 WHERE id=:id AND school_id=:school_id AND is_active=1');
+            $setDefault->execute(['id' => $templateId, 'school_id' => $selectedSchoolId]);
+            $updateSchool = $database->prepare('UPDATE schools SET default_card_template_id=:template_id WHERE id=:school_id');
+            $updateSchool->execute(['template_id' => $templateId, 'school_id' => $selectedSchoolId]);
+            $database->commit();
+            scms_audit_log('template.select', 'school', $selectedSchoolId, ['template_id' => (int) $templateId]);
+            $_SESSION['scms_flash_success'] = 'Default template updated.';
+        } catch (Throwable $exception) {
+            if ($database->inTransaction()) {
+                $database->rollBack();
+            }
+            throw $exception;
+        }
+    } else {
+        $_SESSION['scms_flash_error'] = 'Select an active template belonging to this school.';
+    }
+
+    $redirectToList($selectedSchoolId, $filterType, $search);
+}
+
+$where = ['school_id=:school_id'];
+$params = ['school_id' => $selectedSchoolId];
+if ($filterType !== '') {
+    $where[] = 'card_type=:type';
+    $params['type'] = $filterType;
+}
+if ($search !== '') {
+    $where[] = 'name LIKE :search';
+    $params['search'] = '%' . $search . '%';
+}
+$templateQuery = $database->prepare(
+    'SELECT * FROM card_templates WHERE ' . implode(' AND ', $where) . ' ORDER BY card_type,name'
+);
+$templateQuery->execute($params);
+$templates = $templateQuery->fetchAll();
+
+$statsQuery = $database->prepare(
+    "SELECT COUNT(*) AS total,
+        SUM(is_active=1) AS active
+     FROM card_templates WHERE school_id=:school_id"
+);
+$statsQuery->execute(['school_id' => $selectedSchoolId]);
+$stats = $statsQuery->fetch() ?: ['total' => 0, 'active' => 0, 'custom' => 0];
+$defaultQuery = $database->prepare(
+    'SELECT t.id,t.name,t.card_type FROM schools s LEFT JOIN card_templates t ON t.id=s.default_card_template_id AND t.school_id=s.id WHERE s.id=:id'
+);
+$defaultQuery->execute(['id' => $selectedSchoolId]);
+$defaultTemplate = $defaultQuery->fetch() ?: [];
+$defaultId = (int) ($defaultTemplate['id'] ?? 0);
+$safe = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Card Templates | SCMS</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/cards.css">
+    <link rel="stylesheet" href="assets/css/templates.css">
+</head>
+<body class="template-page">
+<?php include __DIR__ . '/sidebar.php'; ?>
+<main class="template-main">
+    <header class="template-topbar">
+        <form class="global-search" method="get" action="templates.php">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input name="q" value="<?= $safe($search) ?>" placeholder="Search templates..." aria-label="Search templates">
+            <input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>">
+            <?php if ($filterType !== ''): ?><input type="hidden" name="type" value="<?= $safe($filterType) ?>"><?php endif; ?>
+        </form>
+        <div class="topbar-user">
+            <span class="user-avatar"><?= $safe(strtoupper(substr((string) ($currentUser['first_name'] ?? ''), 0, 1))) ?></span>
+            <strong><?= $safe(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? '')) ?></strong>
+            <span class="user-role"><?= $safe(ucwords(str_replace('_', ' ', $currentUser['role'] ?? 'User'))) ?></span>
+        </div>
+    </header>
+
+    <div class="template-content">
+        <div class="template-heading">
+            <div>
+                <h1><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Card Templates</h1>
+                <p>Browse available card designs and select the default for this school.</p>
+            </div>
+            <?php if ($isSuperAdmin): ?>
+                <form method="get" class="school-picker">
+                    <label for="selected-school">Selected School:</label>
+                    <select id="selected-school" name="school_id" onchange="this.form.submit()">
+                        <?php foreach ($schools as $schoolOption): ?>
+                            <option value="<?= (int) $schoolOption['id'] ?>" <?= (int) $schoolOption['id'] === $selectedSchoolId ? 'selected' : '' ?>><?= $safe($schoolOption['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if ($filterType !== ''): ?><input type="hidden" name="type" value="<?= $safe($filterType) ?>"><?php endif; ?>
+                    <?php if ($search !== ''): ?><input type="hidden" name="q" value="<?= $safe($search) ?>"><?php endif; ?>
+                </form>
+            <?php endif; ?>
+        </div>
+
+        <?php if ($notice !== ''): ?><div class="alert alert-success"><?= $safe($notice) ?></div><?php endif; ?>
+        <?php if ($error !== ''): ?><div class="alert alert-danger"><?= $safe($error) ?></div><?php endif; ?>
+
+        <section class="template-stats" aria-label="Template summary">
+            <article class="stat-card stat-blue"><span class="stat-icon"><i class="fa-solid fa-layer-group"></i></span><div><span>Total Templates</span><strong><?= (int) $stats['total'] ?></strong></div></article>
+            <article class="stat-card stat-green"><span class="stat-icon"><i class="fa-solid fa-check"></i></span><div><span>Active Templates</span><strong><?= (int) $stats['active'] ?></strong></div></article>
+            <article class="stat-card stat-amber"><span class="stat-icon"><i class="fa-solid fa-school"></i></span><div><span>School</span><strong><?= $safe($selectedSchool['name']) ?></strong></div></article>
+            <article class="stat-card stat-purple"><span class="stat-icon"><i class="fa-solid fa-star"></i></span><div><span>Default Template</span><strong><?= $safe($defaultTemplate['name'] ?? 'Not selected') ?></strong></div></article>
+        </section>
+
+        <section class="template-gallery-panel" aria-label="Available card templates">
+            <div class="gallery-tabs">
+                <span class="gallery-tab is-active"><i class="fa-solid fa-grip"></i> Available Templates</span>
+                <form method="get" class="gallery-filter">
+                    <input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>">
+                    <select name="type" aria-label="Filter by card type">
+                        <option value="">All types</option>
+                        <option value="student" <?= $filterType === 'student' ? 'selected' : '' ?>>Student</option>
+                        <option value="staff" <?= $filterType === 'staff' ? 'selected' : '' ?>>Staff</option>
+                    </select>
+                    <input name="q" value="<?= $safe($search) ?>" placeholder="Search templates..." aria-label="Search templates">
+                    <button aria-label="Apply filters"><i class="fa-solid fa-magnifying-glass"></i></button>
+                </form>
+            </div>
+            <div class="template-grid">
+                <?php foreach ($templates as $template): ?>
+                    <?php
+                    $thumb = scms_template_design_preview((string) ($template['layout'] ?? ''), $selectedSchool, (string) $template['card_type']);
+                    $isDefault = (int) $template['id'] === $defaultId;
+                    $isPortrait = ($template['orientation'] ?? '') === 'portrait'
+                        || str_contains((string) ($template['layout'] ?? ''), 'scms-card-portrait');
+                    ?>
+                    <article class="template-tile <?= $isDefault ? 'is-default' : '' ?> <?= !(int) $template['is_active'] ? 'is-inactive' : '' ?>">
+                        <div class="tile-preview <?= $isPortrait ? 'is-portrait' : '' ?>"><?= $thumb ?></div>
+                        <div class="tile-title-row">
+                            <h3><?= $safe($template['name']) ?></h3>
+                            <span class="status-pill <?= (int) $template['is_active'] ? 'active' : 'inactive' ?>"><?= (int) $template['is_active'] ? 'Active' : 'Inactive' ?></span>
+                        </div>
+                        <small><?= $safe(ucfirst($template['card_type'])) ?><?= $isDefault ? ' · Default' : '' ?></small>
+                        <?php if ((int) $template['is_active'] && !$isDefault): ?>
+                            <div class="tile-actions">
+                                <form method="post">
+                                    <input type="hidden" name="csrf_token" value="<?= $safe($csrfToken) ?>">
+                                    <input type="hidden" name="action" value="select">
+                                    <input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>">
+                                    <input type="hidden" name="type" value="<?= $safe($filterType) ?>">
+                                    <input type="hidden" name="q" value="<?= $safe($search) ?>">
+                                    <input type="hidden" name="template_id" value="<?= (int) $template['id'] ?>">
+                                    <button class="primary-action" type="submit"><i class="fa-solid fa-check"></i> Use as default</button>
+                                </form>
+                            </div>
+                        <?php elseif ($isDefault): ?>
+                            <div class="tile-actions"><span class="selected-action"><i class="fa-solid fa-check-circle"></i> Selected</span></div>
+                        <?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
+                <?php if ($templates === []): ?>
+                    <div class="empty-templates">No templates match this school and filter.</div>
+                <?php endif; ?>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -138,15 +138,16 @@
 
       var area = document.getElementById('card-print-area');
       if (area) {
-        area.innerHTML = html;
+        area.innerHTML = data.rendered_html || html;
       }
       openModal('print-card-modal');
       // Render QR
       setTimeout(function(){
-        var el = document.getElementById('scms-card-qr');
+        var el = document.querySelector('#card-print-area .scms-card-qr');
         if (el && window.QRCode) {
           el.innerHTML = '';
-          new QRCode(el, { text: card.qr_payload || card.card_number || '', width: 60, height: 60 });
+          var qrSize = el.closest('.scms-card-portrait') ? 36 : 60;
+          new QRCode(el, { text: card.qr_payload || card.card_number || '', width: qrSize, height: qrSize });
         }
       }, 50);
     } catch (err) {

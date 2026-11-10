@@ -36,14 +36,14 @@ $sessionSchoolId = scms_current_tenant();
 
 // Resolve schools
 if ($isSuperAdmin) {
-    $schoolsStmt = $database->query('SELECT id, name, slug FROM schools ORDER BY name');
+    $schoolsStmt = $database->query('SELECT id, name, slug, logo_url, primary_color, secondary_color FROM schools ORDER BY name');
     $schools = $schoolsStmt->fetchAll();
 } else {
     if ($sessionSchoolId === null) {
         http_response_code(403);
         exit('Your account is not assigned to a school.');
     }
-    $schoolStmt = $database->prepare('SELECT id, name, slug FROM schools WHERE id = :id LIMIT 1');
+    $schoolStmt = $database->prepare('SELECT id, name, slug, logo_url, primary_color, secondary_color FROM schools WHERE id = :id LIMIT 1');
     $schoolStmt->execute(['id' => $sessionSchoolId]);
     $schools = $schoolStmt->fetchAll();
 }
@@ -60,9 +60,11 @@ if ($requestedSchoolId !== false && $requestedSchoolId !== null && in_array((int
 }
 
 $schoolName = 'School';
+$selectedSchool = ['logo_url' => null, 'primary_color' => '#123d75', 'secondary_color' => '#eab308'];
 foreach ($schools as $schoolRow) {
     if ((int) $schoolRow['id'] === $selectedSchoolId) {
         $schoolName = $schoolRow['name'];
+        $selectedSchool = $schoolRow;
         break;
     }
 }
@@ -150,9 +152,18 @@ function scms_card_validate_date(?string $date): ?string
 
 function scms_card_render_template(string $layout, array $data): string
 {
+    $schoolLogo = $data['school_logo_url'] ?? '';
+    $schoolLogo = is_string($schoolLogo) && !str_contains($schoolLogo, '..') && preg_match('~^/uploads/school-logos/[A-Za-z0-9._/-]+$~', $schoolLogo) ? $schoolLogo : '';
+    $schoolPrimary = $data['school_primary_color'] ?? '#123d75';
+    $schoolPrimary = is_string($schoolPrimary) && preg_match('/^#[0-9a-fA-F]{6}$/', $schoolPrimary) ? strtolower($schoolPrimary) : '#123d75';
+    $schoolSecondary = $data['school_secondary_color'] ?? '#eab308';
+    $schoolSecondary = is_string($schoolSecondary) && preg_match('/^#[0-9a-fA-F]{6}$/', $schoolSecondary) ? strtolower($schoolSecondary) : '#eab308';
     $replacements = [
         '{{SCHOOL_NAME}}' => htmlspecialchars((string) ($data['school_name'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{SCHOOL_CODE}}' => htmlspecialchars((string) ($data['school_code'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{SCHOOL_LOGO_URL}}' => htmlspecialchars($schoolLogo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{SCHOOL_PRIMARY_COLOR}}' => $schoolPrimary,
+        '{{SCHOOL_SECONDARY_COLOR}}' => $schoolSecondary,
         '{{PERSON_NAME}}' => htmlspecialchars((string) ($data['person_name'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{PERSON_CODE}}' => htmlspecialchars((string) ($data['person_code'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{PERSON_EMAIL}}' => htmlspecialchars((string) ($data['person_email'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
@@ -160,6 +171,7 @@ function scms_card_render_template(string $layout, array $data): string
         '{{CARD_NUMBER}}' => htmlspecialchars((string) ($data['card_number'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{QR_PAYLOAD}}' => htmlspecialchars((string) ($data['qr_payload'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{EXPIRY_DATE}}' => htmlspecialchars((string) ($data['expiry_date'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{ISSUE_DATE}}' => htmlspecialchars((string) ($data['issue_date'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{ACADEMIC_YEAR}}' => htmlspecialchars((string) ($data['academic_year'] ?? scms_card_academic_year()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{DEPARTMENT}}' => htmlspecialchars((string) ($data['department'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{ROLE}}' => htmlspecialchars((string) ($data['role'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
@@ -609,6 +621,27 @@ $academicYear = scms_card_academic_year();
                                     <?php
                                     $photo = (is_string($card['person_photo']) && $card['person_photo'] !== '') ? $card['person_photo'] : ($card['card_type'] === 'student' ? 'assets/images/user-placeholder.svg' : 'assets/images/staff-placeholder.svg');
                                     $deptRole = $card['department'] ? $card['department'] : ($card['role'] ? ucfirst(str_replace('_', ' ', $card['role'])) : '-');
+                                    $renderedCard = '';
+                                    if (is_string($card['template_layout'] ?? null) && $card['template_layout'] !== '') {
+                                        $renderedCard = scms_card_render_template((string) $card['template_layout'], [
+                                            'school_name' => $schoolName,
+                                            'school_code' => $schoolCode,
+                                            'school_logo_url' => $selectedSchool['logo_url'] ?? '',
+                                            'school_primary_color' => $selectedSchool['primary_color'] ?? '#123d75',
+                                            'school_secondary_color' => $selectedSchool['secondary_color'] ?? '#eab308',
+                                            'person_name' => $card['person_name'],
+                                            'person_code' => $card['person_code'],
+                                            'person_email' => $card['person_email'],
+                                            'card_number' => $card['card_number'],
+                                            'qr_payload' => $card['qr_payload'],
+                                            'expiry_date' => $card['expiry_date'] ? date('d/m/Y', strtotime((string) $card['expiry_date'])) : '-',
+                                            'issue_date' => $card['issue_date'] ? date('d/m/Y', strtotime((string) $card['issue_date'])) : '-',
+                                            'academic_year' => $academicYear,
+                                            'department' => $card['department'] ?? '-',
+                                            'role' => $card['role'] ?? '-',
+                                            'photo_url' => $photo,
+                                        ]);
+                                    }
                                     ?>
                                     <tr>
                                         <td class="row-number"><?= $idx + 1 ?></td>
@@ -630,7 +663,7 @@ $academicYear = scms_card_academic_year();
                                         <td><span class="pill <?= scms_escape($card['status']) ?>"><?= ucfirst($card['status']) ?></span></td>
                                         <td>
                                             <div class="row-actions">
-                                                <button class="action-button" type="button" data-print-card='<?= json_encode(['card' => $card, 'school_name' => $schoolName, 'school_code' => $schoolCode, 'academic_year' => $academicYear], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>' title="Print/View Card"><i class="fa-solid fa-print" aria-hidden="true"></i></button>
+                                                <button class="action-button" type="button" data-print-card='<?= json_encode(['card' => $card, 'rendered_html' => $renderedCard, 'school_name' => $schoolName, 'school_code' => $schoolCode, 'academic_year' => $academicYear], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>' title="Print/View Card"><i class="fa-solid fa-print" aria-hidden="true"></i></button>
                                                 <?php if ($canEdit): ?>
                                                 <button class="action-button" type="button" data-edit-card='<?= json_encode($card, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>' title="Edit Card"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
                                                 <?php endif; ?>

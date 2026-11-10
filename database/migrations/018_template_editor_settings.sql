@@ -1,0 +1,3 @@
+ALTER TABLE card_templates
+  ADD COLUMN IF NOT EXISTS orientation VARCHAR(12) NOT NULL DEFAULT 'landscape',
+  ADD COLUMN IF NOT EXISTS design_json JSON NULL;
