@@ -1,0 +1,40 @@
+<article class="scms-card-print scms-card-student scms-card-id1"
+  style="--scms-school-primary:{{SCHOOL_PRIMARY_COLOR}};--scms-school-secondary:{{SCHOOL_SECONDARY_COLOR}}"
+  aria-label="Student identity card for {{PERSON_NAME}}">
+  <header class="scms-card-id1-banner">
+    <div class="scms-card-id1-brand">
+      <div class="scms-card-id1-logo" aria-hidden="true">
+        <span>{{SCHOOL_CODE}}</span>
+        <img src="{{SCHOOL_LOGO_URL}}" alt="">
+      </div>
+      <div class="scms-card-id1-title">
+        <div class="scms-card-school">{{SCHOOL_NAME}}</div>
+        <div class="scms-card-type">Knowledge Today, Success Tomorrow</div>
+      </div>
+    </div>
+  </header>
+  <main class="scms-card-id1-main">
+    <h2 class="scms-card-id1-card-label">Student Identity Card</h2>
+    <figure class="scms-card-photo-wrap">
+      <img class="scms-card-photo" src="{{PHOTO_URL}}" alt="Portrait of {{PERSON_NAME}}">
+    </figure>
+    <dl class="scms-card-details">
+      <div class="scms-card-field"><dt class="scms-card-label">Full Name</dt><dd class="scms-card-value">{{PERSON_NAME}}</dd></div>
+      <div class="scms-card-field"><dt class="scms-card-label">Student ID</dt><dd class="scms-card-value">{{PERSON_CODE}}</dd></div>
+      <div class="scms-card-field"><dt class="scms-card-label">Class</dt><dd class="scms-card-value">{{ROLE}}</dd></div>
+      <div class="scms-card-field"><dt class="scms-card-label">Department</dt><dd class="scms-card-value">{{DEPARTMENT}}</dd></div>
+      <div class="scms-card-field"><dt class="scms-card-label">Academic Year</dt><dd class="scms-card-value">{{ACADEMIC_YEAR}}</dd></div>
+    </dl>
+    <aside class="scms-card-id1-verify" aria-label="Card verification">
+      <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
+      <span>Verify This Card</span>
+    </aside>
+  </main>
+  <footer class="scms-card-id1-footer">
+    <div class="scms-card-id1-dates">
+      <div class="scms-card-date"><span>Issue Date</span><strong>{{ISSUE_DATE_DISPLAY}}</strong></div>
+      <div class="scms-card-date"><span>Expiry Date</span><strong>{{EXPIRY_DATE_DISPLAY}}</strong></div>
+    </div>
+    <div class="scms-card-id1-motto">Be Inspired. Achieve More.</div>
+  </footer>
+</article>

@@ -425,6 +425,7 @@ $academicYear = scms_card_academic_year();
     <link rel="stylesheet" href="assets/css/staff.css">
     <link rel="stylesheet" href="assets/css/staff_management.css">
     <link rel="stylesheet" href="assets/css/cards.css">
+    <link rel="stylesheet" href="assets/css/student-id-card.css">
 </head>
 <body class="staff-management-page">
     <?php include __DIR__ . '/sidebar.php'; ?>

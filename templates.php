@@ -152,6 +152,7 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="assets/css/cards.css">
+    <link rel="stylesheet" href="assets/css/student-id-card.css">
     <link rel="stylesheet" href="assets/css/templates.css">
 </head>
 <body class="template-page">
@@ -224,29 +225,42 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
                     $isDefault = (int) $template['id'] === $defaultId;
                     $isPortrait = ($template['orientation'] ?? '') === 'portrait'
                         || str_contains((string) ($template['layout'] ?? ''), 'scms-card-portrait');
+                    $isActive = (int) $template['is_active'] === 1;
                     ?>
-                    <article class="template-tile <?= $isDefault ? 'is-default' : '' ?> <?= !(int) $template['is_active'] ? 'is-inactive' : '' ?>">
-                        <div class="tile-preview <?= $isPortrait ? 'is-portrait' : '' ?>"><?= $thumb ?></div>
-                        <div class="tile-title-row">
-                            <h3><?= $safe($template['name']) ?></h3>
-                            <span class="status-pill <?= (int) $template['is_active'] ? 'active' : 'inactive' ?>"><?= (int) $template['is_active'] ? 'Active' : 'Inactive' ?></span>
+                    <article class="template-tile <?= $isDefault ? 'is-default' : '' ?> <?= !$isActive ? 'is-inactive' : '' ?>"
+                        data-template-name="<?= $safe($template['name']) ?>"
+                        data-template-type="<?= $safe(ucfirst($template['card_type'])) ?>"
+                        data-template-status="<?= $isActive ? 'Active' : 'Inactive' ?>"
+                        data-template-default="<?= $isDefault ? 'true' : 'false' ?>">
+                        <div class="tile-preview-wrapper">
+                            <div class="tile-preview <?= $isPortrait ? 'is-portrait' : '' ?>"><?= $thumb ?></div>
                         </div>
-                        <small><?= $safe(ucfirst($template['card_type'])) ?><?= $isDefault ? ' · Default' : '' ?></small>
-                        <?php if ((int) $template['is_active'] && !$isDefault): ?>
-                            <div class="tile-actions">
-                                <form method="post">
-                                    <input type="hidden" name="csrf_token" value="<?= $safe($csrfToken) ?>">
-                                    <input type="hidden" name="action" value="select">
-                                    <input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>">
-                                    <input type="hidden" name="type" value="<?= $safe($filterType) ?>">
-                                    <input type="hidden" name="q" value="<?= $safe($search) ?>">
-                                    <input type="hidden" name="template_id" value="<?= (int) $template['id'] ?>">
-                                    <button class="primary-action" type="submit"><i class="fa-solid fa-check"></i> Use as default</button>
-                                </form>
-                            </div>
-                        <?php elseif ($isDefault): ?>
-                            <div class="tile-actions"><span class="selected-action"><i class="fa-solid fa-check-circle"></i> Selected</span></div>
+                        <div class="tile-info">
+                            <h3 class="tile-title"><?= $safe($template['name']) ?></h3>
+                            <span class="tile-type"><?= $safe(ucfirst($template['card_type'])) ?></span>
+                        </div>
+                        <div class="tile-meta">
+                            <span class="tile-status <?= $isActive ? 'active' : 'inactive' ?>">
+                                <?= $isActive ? 'Active' : 'Inactive' ?>
+                            </span>
+                            <?php if ($isDefault): ?><span class="tile-default"><i class="fa-solid fa-star" aria-hidden="true"></i> Current default</span><?php endif; ?>
+                        </div>
+                        <div class="tile-actions">
+                            <button class="preview-template-action" type="button" data-preview-template>
+                                <i class="fa-regular fa-eye" aria-hidden="true"></i> Preview
+                            </button>
+                        <?php if ($isActive && !$isDefault): ?>
+                            <form method="post" onsubmit="return confirm('Set this template as the default for this school?');">
+                                <input type="hidden" name="csrf_token" value="<?= $safe($csrfToken) ?>">
+                                <input type="hidden" name="action" value="select">
+                                <input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>">
+                                <input type="hidden" name="type" value="<?= $safe($filterType) ?>">
+                                <input type="hidden" name="q" value="<?= $safe($search) ?>">
+                                <input type="hidden" name="template_id" value="<?= (int) $template['id'] ?>">
+                                <button class="primary-action" type="submit"><i class="fa-solid fa-check" aria-hidden="true"></i> Use as default</button>
+                            </form>
                         <?php endif; ?>
+                        </div>
                     </article>
                 <?php endforeach; ?>
                 <?php if ($templates === []): ?>
@@ -256,5 +270,20 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
         </section>
     </div>
 </main>
+<dialog class="template-preview-dialog" id="template-preview-dialog" aria-labelledby="template-preview-title">
+    <div class="template-preview-dialog-header">
+        <div>
+            <p class="template-preview-eyebrow">Template preview</p>
+            <h2 id="template-preview-title"></h2>
+            <p class="template-preview-description" id="template-preview-description"></p>
+        </div>
+        <button class="template-preview-close" type="button" data-close-template-preview aria-label="Close preview">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+    </div>
+    <div class="template-preview-stage" id="template-preview-stage"></div>
+    <p class="template-preview-note">Preview uses sample information and the selected school's branding.</p>
+</dialog>
+<script src="assets/js/templates.js"></script>
 </body>
 </html>

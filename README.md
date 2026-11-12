@@ -12,7 +12,7 @@ SCMS currently includes a responsive public landing page and a basic PHP/MySQL s
 - Protected dashboard that reads the active user's current details and role from MySQL; the session stores only the authenticated user's ID.
 - Admin-only user management page for creating accounts and updating profile, role, status, and password directly in MySQL. The last active administrator cannot be disabled or demoted.
 - Numbered SQL migrations run automatically, under a MySQL advisory lock, on the first database-backed request in each PHP process.
-- Authorized card users can browse school-scoped card templates, preview them with synthetic sample data, and select the school's default template. Template creation, editing, and prompt generation are disabled.
+- Authorized card users can browse school-scoped card templates, preview them with synthetic sample data, and select the school's default template. The student gallery includes a blue-and-gold landscape design whose name, logo, and colors come from the selected school's branding. Its semantic markup and standalone styles are in `assets/templates/student-id-card.html` and `assets/css/student-id-card.css`.
 - POST-only sign-out with CSRF validation.
 - Account-help page; self-service password reset is not configured.
 - Three accepted account roles: `admin`, `registrar`, and `staff`.

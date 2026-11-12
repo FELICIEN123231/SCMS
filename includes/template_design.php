@@ -34,6 +34,8 @@ function scms_template_design_preview(string $layout, array $school = [], string
         '{{QR_PAYLOAD}}' => 'Preview QR',
         '{{ISSUE_DATE}}' => date('d/m/Y'),
         '{{EXPIRY_DATE}}' => date('d/m/Y', strtotime('+1 year')),
+        '{{ISSUE_DATE_DISPLAY}}' => date('d/m/Y'),
+        '{{EXPIRY_DATE_DISPLAY}}' => date('d/m/Y', strtotime('+1 year')),
         '{{ACADEMIC_YEAR}}' => scms_template_academic_year(),
         '{{DEPARTMENT}}' => 'Science',
         '{{ROLE}}' => $cardType === 'staff' ? 'Teacher' : 'S2 A',

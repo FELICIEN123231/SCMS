@@ -18,6 +18,18 @@ function scms_card_academic_year(): string
         : ($year - 1) . '-' . $year;
 }
 
+function scms_card_display_date(mixed $date): string
+{
+    if (!is_string($date) || $date === '') {
+        return '-';
+    }
+
+    $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+    return $parsed !== false && $parsed->format('Y-m-d') === $date
+        ? $parsed->format('d/m/Y')
+        : $date;
+}
+
 function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
 {
     $layouts = [
@@ -85,6 +97,38 @@ function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
             'layout' => $layout,
         ]);
     }
+
+    $referenceTemplateName = 'Student ID Card - Blue and Gold';
+    $exists->execute(['school_id' => $schoolId, 'card_type' => 'student']);
+    $hasStudentTemplates = $exists->fetchColumn() !== false;
+    if ($hasStudentTemplates) {
+        $referenceExists = $database->prepare(
+            'SELECT id FROM card_templates WHERE school_id = :school_id AND card_type = :card_type AND name = :name LIMIT 1'
+        );
+        $referenceExists->execute([
+            'school_id' => $schoolId,
+            'card_type' => 'student',
+            'name' => $referenceTemplateName,
+        ]);
+        if ($referenceExists->fetchColumn() === false) {
+            $layoutPath = dirname(__DIR__) . '/assets/templates/student-id-card.html';
+            $layout = file_get_contents($layoutPath);
+            if ($layout === false) {
+                throw new RuntimeException('Unable to load the student ID card template.');
+            }
+
+            $insertReference = $database->prepare(
+                'INSERT INTO card_templates (school_id, name, card_type, layout, is_default, is_active)
+                 VALUES (:school_id, :name, :card_type, :layout, 0, 1)'
+            );
+            $insertReference->execute([
+                'school_id' => $schoolId,
+                'name' => $referenceTemplateName,
+                'card_type' => 'student',
+                'layout' => $layout,
+            ]);
+        }
+    }
 }
 
 function scms_card_add_logo_fallback(string $layout, string $rendered, string $logoUrl): string
@@ -126,6 +170,8 @@ function scms_card_render_template(string $layout, array $data): string
         '{{QR_PAYLOAD}}' => htmlspecialchars((string) ($data['qr_payload'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{EXPIRY_DATE}}' => htmlspecialchars((string) ($data['expiry_date'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{ISSUE_DATE}}' => htmlspecialchars((string) ($data['issue_date'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{EXPIRY_DATE_DISPLAY}}' => htmlspecialchars(scms_card_display_date($data['expiry_date'] ?? null), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{ISSUE_DATE_DISPLAY}}' => htmlspecialchars(scms_card_display_date($data['issue_date'] ?? null), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{ACADEMIC_YEAR}}' => htmlspecialchars((string) ($data['academic_year'] ?? scms_card_academic_year()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{DEPARTMENT}}' => htmlspecialchars((string) ($data['department'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{ROLE}}' => htmlspecialchars((string) ($data['role'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
