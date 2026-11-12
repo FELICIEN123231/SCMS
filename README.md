@@ -1,6 +1,6 @@
 # School Staff and Student ID Card Management System
 
-SCMS currently includes a responsive public landing page and a basic PHP/MySQL sign-in flow. Authentication supports active accounts with the `admin`, `registrar`, and `staff` roles. The dashboard confirms the signed-in user's role, but student/staff management, card generation, and public ID verification modules are not implemented yet.
+SCMS includes a responsive public landing page, a PHP/MySQL sign-in flow, and school-scoped student and class management. Authentication supports active accounts with the `admin`, `registrar`, and `staff` roles. Public ID verification is not implemented.
 
 ## Current features
 
@@ -10,8 +10,10 @@ SCMS currently includes a responsive public landing page and a basic PHP/MySQL s
 - Database-backed user lookup and password verification using PHP `password_verify()` and prepared PDO statements.
 - CSRF tokens, strict-mode HTTP-only SameSite session cookies, and session ID rotation after successful sign-in.
 - Protected dashboard that reads the active user's current details and role from MySQL; the session stores only the authenticated user's ID.
+- The dashboard's latest-student panel loads from the authenticated `api/recent_students.php` endpoint. School users see only their own school's records; super administrators see platform-wide results. The panel refreshes every 30 seconds and when the dashboard becomes visible again.
 - Admin-only user management page for creating accounts and updating profile, role, status, and password directly in MySQL. The last active administrator cannot be disabled or demoted.
 - Numbered SQL migrations run automatically, under a MySQL advisory lock, on the first database-backed request in each PHP process.
+- School-scoped classes and student records are managed through the Students area. Classes are unique by school, class name, and section; student rows reference the school-specific class registry with a composite foreign key. The Classes page supports class creation, editing, and deletion, enrollment counts, class-specific student rosters, CSV downloads, print-to-PDF, and transfers between classes at the same school. Student creation and editing use registered classes, while CSV import and bulk updates validate and preserve class assignments. Existing `students.*` permissions govern student and class management. `add_students.php`, `edit_students.php`, `import_students.php`, and `bulk_update_students.php` provide the corresponding workflows. Student records can also be selected directly when generating student ID cards.
 - Authorized card users can browse school-scoped card templates, preview them with synthetic sample data, and select the school's default template. The student gallery includes a blue-and-gold landscape design whose name, logo, and colors come from the selected school's branding. Its semantic markup and standalone styles are in `assets/templates/student-id-card.html` and `assets/css/student-id-card.css`.
 - POST-only sign-out with CSRF validation.
 - Account-help page; self-service password reset is not configured.

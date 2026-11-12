@@ -30,6 +30,8 @@ $profileImageUrl = scms_user_profile_image_url($sidebarUser['image_path'] ?? nul
 $initials = strtoupper(substr($firstName, 0, 1) . substr($lastName, 0, 1));
 $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
 $isStaffSection = in_array($currentPage, ['staff_management.php', 'add_staff.php', 'edit_staff.php', 'import_staff.php', 'bulk_update_staff.php'], true);
+$isStudentsSection = in_array($currentPage, ['students.php', 'add_students.php', 'edit_students.php', 'import_students.php', 'bulk_update_students.php'], true);
+$isClassesSection = $currentPage === 'classes.php';
 $isCardsSection = in_array($currentPage, ['cards.php', 'templates.php'], true);
 $isSchoolsSection = in_array($currentPage, ['school management.php', 'add_school.php', 'edit_school.php'], true);
 $isUsersSection = in_array($currentPage, ['users.php', 'add_user.php', 'edit_user.php'], true);
@@ -60,8 +62,14 @@ $isUsersSection = in_array($currentPage, ['users.php', 'add_user.php', 'edit_use
         <?php endif; ?>
 
         <?php if (scms_has_permission('students.view')): ?>
-        <a href="students.php" class="scms-nav-item<?= $currentPage === 'students.php' ? ' is-active' : '' ?>"<?= $currentPage === 'students.php' ? ' aria-current="page"' : '' ?>>
+        <a href="students.php" class="scms-nav-item<?= $isStudentsSection ? ' is-active' : '' ?>"<?= $currentPage === 'students.php' ? ' aria-current="page"' : ($isStudentsSection ? ' aria-current="location"' : '') ?>>
             <i class="fas fa-graduation-cap"></i><span>Students</span>
+        </a>
+        <?php endif; ?>
+
+        <?php if (scms_has_permission('students.view')): ?>
+        <a href="classes.php" class="scms-nav-item<?= $isClassesSection ? ' is-active' : '' ?>"<?= $isClassesSection ? ' aria-current="page"' : '' ?>>
+            <i class="fas fa-chalkboard"></i><span>Classes</span>
         </a>
         <?php endif; ?>
 

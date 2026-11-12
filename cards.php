@@ -119,6 +119,29 @@ function scms_card_resolve_person(PDO $database, int $schoolId, string $sourceTy
             'role' => $p['role'] ?? null,
         ];
     }
+    if ($sourceType === 'student') {
+        $studentStatement = $database->prepare(
+            'SELECT s.*, c.class_name AS registered_class_name, c.section AS registered_section
+             FROM students s
+             INNER JOIN school_classes c ON c.id = s.class_id AND c.school_id = s.school_id
+             WHERE s.id = :id AND s.school_id = :school_id LIMIT 1'
+        );
+        $studentStatement->execute(['id' => $sourceId, 'school_id' => $schoolId]);
+        $student = $studentStatement->fetch();
+        if ($student === false) {
+            return null;
+        }
+        return [
+            'person_name' => trim((string) $student['first_name'] . ' ' . (string) $student['last_name']),
+            'person_email' => $student['email'] !== null && $student['email'] !== '' ? $student['email'] : null,
+            'person_code' => $student['admission_number'],
+            'person_photo' => (is_string($student['profile_image_path']) && $student['profile_image_path'] !== '')
+                ? $student['profile_image_path']
+                : 'assets/images/user-placeholder.svg',
+            'department' => null,
+            'role' => trim((string) $student['registered_class_name'] . ($student['registered_section'] ? ' ' . $student['registered_section'] : '')),
+        ];
+    }
     $us = $database->prepare('SELECT u.*, r.name AS role_name FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.id = :id AND u.school_id = :school_id LIMIT 1');
     $us->execute(['id' => $sourceId, 'school_id' => $schoolId]);
     $u = $us->fetch();
@@ -155,6 +178,10 @@ $staffStmt->execute(['school_id' => $selectedSchoolId]);
 $staffList = $staffStmt->fetchAll();
 
 // Load users (potential students)
+$studentsStmt = $database->prepare("SELECT s.id, s.first_name, s.last_name, s.admission_number, s.email, s.profile_image_path, c.class_name, c.section FROM students s INNER JOIN school_classes c ON c.id = s.class_id AND c.school_id = s.school_id WHERE s.school_id = :school_id AND s.status = 'active' ORDER BY s.last_name, s.first_name");
+$studentsStmt->execute(['school_id' => $selectedSchoolId]);
+$studentList = $studentsStmt->fetchAll();
+
 $usersStmt = $database->prepare("SELECT u.id, u.first_name, u.last_name, u.username, u.email, u.image_path, r.name AS role_name FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.school_id = :school_id AND u.status = 'active' ORDER BY u.last_name, u.first_name");
 $usersStmt->execute(['school_id' => $selectedSchoolId]);
 $userList = $usersStmt->fetchAll();
@@ -191,8 +218,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: cards.php?school_id=' . $selectedSchoolId);
             exit;
         }
-        if ($sourceId === false || $sourceId === null || !in_array($sourceType, ['staff', 'user'], true)) {
+        if ($sourceId === false || $sourceId === null || !in_array($sourceType, ['staff', 'student', 'user'], true)) {
             $_SESSION['scms_flash_error'] = 'Please select a person to bind the card to.';
+            header('Location: cards.php?school_id=' . $selectedSchoolId);
+            exit;
+        }
+        if (($sourceType === 'staff' && $cardType !== 'staff') || ($sourceType === 'student' && $cardType !== 'student')) {
+            $_SESSION['scms_flash_error'] = 'The selected person type does not match the card type.';
             header('Location: cards.php?school_id=' . $selectedSchoolId);
             exit;
         }
@@ -229,6 +261,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $personPhoto = (is_string($p['profile_image_path']) && $p['profile_image_path'] !== '') ? $p['profile_image_path'] : 'assets/images/staff-placeholder.svg';
             $department = $p['department'] ?? null;
             $role = $p['role'] ?? null;
+        } elseif ($sourceType === 'student') {
+            $studentStmt = $database->prepare(
+                'SELECT s.*, c.class_name AS registered_class_name, c.section AS registered_section
+                 FROM students s
+                 INNER JOIN school_classes c ON c.id = s.class_id AND c.school_id = s.school_id
+                 WHERE s.id = :id AND s.school_id = :school_id AND s.status = \'active\' LIMIT 1'
+            );
+            $studentStmt->execute(['id' => $sourceId, 'school_id' => $selectedSchoolId]);
+            $student = $studentStmt->fetch();
+            if ($student === false) {
+                $_SESSION['scms_flash_error'] = 'The selected student was not found or is not active.';
+                header('Location: cards.php?school_id=' . $selectedSchoolId);
+                exit;
+            }
+            $personName = trim((string) $student['first_name'] . ' ' . (string) $student['last_name']);
+            $personEmail = $student['email'] !== null && $student['email'] !== '' ? $student['email'] : null;
+            $personCode = $student['admission_number'];
+            $personPhoto = $student['profile_image_path'] !== '' ? $student['profile_image_path'] : 'assets/images/user-placeholder.svg';
+            $department = null;
+            $role = trim((string) $student['registered_class_name'] . ($student['registered_section'] ? ' ' . $student['registered_section'] : ''));
         } else {
             $us = $database->prepare('SELECT u.*, r.name AS role_name FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.id = :id AND u.school_id = :school_id LIMIT 1');
             $us->execute(['id' => $sourceId, 'school_id' => $selectedSchoolId]);
@@ -693,6 +745,7 @@ $academicYear = scms_card_academic_year();
                             <select id="gen_source_type" name="source_type" required>
                                 <option value="">Select source</option>
                                 <option value="staff">Staff Member</option>
+                                <option value="student">Student Record</option>
                                 <option value="user">User</option>
                             </select>
                         </div>
@@ -712,7 +765,7 @@ $academicYear = scms_card_academic_year();
                         </div>
                     </div>
                     <div class="notice" style="margin-top:12px;background:var(--sm-primary-light);color:var(--sm-primary);border:1px solid rgba(37,99,235,0.2);">
-                        <i class="fa-solid fa-info-circle"></i> Card data is bound from existing staff_members and users tables. Template selection applies the chosen layout.
+                        <i class="fa-solid fa-info-circle"></i> Bind staff and student cards to their school records, or bind an existing user account. Template selection applies the chosen layout.
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -797,6 +850,7 @@ $academicYear = scms_card_academic_year();
     <script>
     window.SCMS_CARD_DATA = {
         staff: <?php echo json_encode(array_map(static function($s){ return ['id'=>$s['id'],'name'=>trim($s['first_name'].' '.$s['last_name']),'code'=>$s['sdms_code'],'dept'=>$s['department'],'role'=>$s['role'],'email'=>$s['email']]; }, $staffList), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>,
+        students: <?php echo json_encode(array_map(static function($s){ return ['id'=>$s['id'],'name'=>trim($s['first_name'].' '.$s['last_name']),'code'=>$s['admission_number'],'class'=>$s['class_name'],'section'=>$s['section'],'email'=>$s['email']]; }, $studentList), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>,
         users: <?php echo json_encode(array_map(static function($u){ return ['id'=>$u['id'],'name'=>trim($u['first_name'].' '.$u['last_name']),'code'=>$u['username'],'email'=>$u['email'],'role'=>$u['role_name']??$u['role']??'student']; }, $userList), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP); ?>,
         schoolName: <?= json_encode($schoolName, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>,
         schoolCode: <?= json_encode($schoolCode, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>,

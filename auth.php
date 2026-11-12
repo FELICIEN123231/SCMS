@@ -209,7 +209,13 @@ function scms_tenant_query(string $table, string $where = '', array $params = []
     return $stmt;
 }
 
-function scms_audit_log(string $action, ?string $entityType = null, ?int $entityId = null, ?array $metadata = null): void
+function scms_audit_log(
+    string $action,
+    ?string $entityType = null,
+    ?int $entityId = null,
+    ?array $metadata = null,
+    ?int $schoolId = null
+): void
 {
     try {
         $stmt = scms_database()->prepare(
@@ -218,7 +224,7 @@ function scms_audit_log(string $action, ?string $entityType = null, ?int $entity
         );
         $user = scms_current_user();
         $stmt->execute([
-            'school_id' => scms_current_tenant() ?? 0,
+            'school_id' => $schoolId ?? scms_current_tenant() ?? 0,
             'user_id' => $user['id'] ?? null,
             'action' => $action,
             'entity_type' => $entityType,

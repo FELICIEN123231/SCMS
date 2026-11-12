@@ -66,6 +66,13 @@
           opt.textContent = p.name + (p.code ? ' (' + p.code + ')' : '');
           sourceSelect.appendChild(opt);
         });
+      } else if (st === 'student') {
+        (window.SCMS_CARD_DATA.students || []).forEach(function (p) {
+          var opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = p.name + (p.code ? ' (' + p.code + ')' : '');
+          sourceSelect.appendChild(opt);
+        });
       } else if (st === 'user') {
         (window.SCMS_CARD_DATA.users || []).forEach(function (p) {
           var opt = document.createElement('option');

@@ -145,6 +145,7 @@ try {
 }
 
 $canManageUsers = $user['role'] === 'school_admin' || $isSuperAdmin;
+$canViewStudents = $isSuperAdmin || scms_has_permission('students.view');
 $currentDate = new DateTimeImmutable('now');
 $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 year')->format('Y');
 ?>
@@ -320,10 +321,16 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
               <div class="platform-actions">
                 <?php if (scms_has_permission("admin.settings")): ?><a href="school%20management.php" class="platform-action platform-action-blue"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 2 7v2h20V7L12 2ZM4 11v8H2v2h20v-2h-2v-8h-4v8h-2v-8h-4v8H8v-8H4Z"/></svg>Manage Schools</a><?php endif; ?>
                 <?php if ($isSuperAdmin): ?><a href="add_school.php" class="platform-action platform-action-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>Add School</a><?php endif; ?>
-                <span class="platform-action platform-action-purple is-unavailable"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Z"/></svg>View All Students</span>
+                <a href="students.php" class="platform-action platform-action-purple"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Z"/></svg>View All Students</a>
                 <a href="staff_management.php" class="platform-action platform-action-orange"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17a4 4 0 0 1 0 7.5 6 6 0 0 1 4 5.5v1h-2v-1a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9.1Z"/></svg>View All Staff</a>
                 <?php if ($isSuperAdmin): ?><span class="platform-action platform-action-teal is-unavailable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3.1 1.3v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3.1-1.3l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-1.3-3.1h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 1.3-3.1l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3.1-1.3v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3.1 1.3l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 1.3 3.1h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-1.3 3.1Z"/></svg>System Settings</span><?php endif; ?>
               </div>
+            </section>
+
+            <section class="platform-panel dashboard-students-panel" data-dashboard-students data-endpoint="api/recent_students.php">
+              <header class="platform-panel-header"><h2>Latest Student Information</h2><a href="students.php" class="platform-panel-link">View All <span aria-hidden="true"></span></a></header>
+              <div class="dashboard-student-list" id="recentStudents" aria-live="polite"><div class="dashboard-student-state">Loading recent students…</div></div>
+              <div class="dashboard-student-refresh" id="recentStudentsStatus" role="status">Waiting for the latest update</div>
             </section>
 
             <section class="platform-panel">
@@ -461,6 +468,13 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             </div>
           </article>
 
+          <?php if ($canViewStudents): ?>
+          <article class="scms-panel scms-list-panel dashboard-students-panel" data-dashboard-students data-endpoint="api/recent_students.php">
+            <header class="scms-panel-heading"><h2>Latest Student Information</h2><a href="students.php?school_id=<?= (int) scms_current_tenant() ?>" class="scms-panel-link">View All</a></header>
+            <div class="dashboard-student-list" id="recentStudents" aria-live="polite"><div class="dashboard-student-state">Loading recent students…</div></div>
+            <div class="dashboard-student-refresh" id="recentStudentsStatus" role="status">Waiting for the latest update</div>
+          </article>
+          <?php else: ?>
           <article class="scms-panel scms-expiring-panel">
             <header class="scms-panel-heading"><h2>Expiring Cards</h2><span class="scms-panel-link">View All</span></header>
             <table class="scms-expiring-table">
@@ -468,6 +482,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
               <tbody><tr><td colspan="4"><div class="scms-expiring-empty">Card expiry details will appear here when card management is available.</div></td></tr></tbody>
             </table>
           </article>
+          <?php endif; ?>
 
           <article class="scms-panel scms-school-panel">
             <div class="scms-school-card">
@@ -496,6 +511,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
     </div>
   </div>
   <?php endif; ?>
+  <?php if ($isSuperAdmin || $canViewStudents): ?><script src="assets/js/dashboard-students.js" defer></script><?php endif; ?>
   <script>
     (function () {
       const search = document.getElementById('dashboardSearch');
