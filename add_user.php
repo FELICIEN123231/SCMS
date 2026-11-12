@@ -422,6 +422,7 @@ $csrfToken = scms_csrf_token();
 
   <div class="page-shell">
     <main class="content">
+      <?php include __DIR__ . '/includes/topbar.php'; ?>
       <header class="topbar">
         <div style="display:flex;align-items:center;gap:12px;">
           <span class="topbar-icon" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>

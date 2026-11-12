@@ -157,19 +157,21 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
 <body class="template-page">
 <?php include __DIR__ . '/sidebar.php'; ?>
 <main class="template-main">
-    <header class="template-topbar">
-        <form class="global-search" method="get" action="templates.php">
-            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-            <input name="q" value="<?= $safe($search) ?>" placeholder="Search templates..." aria-label="Search templates">
-            <input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>">
-            <?php if ($filterType !== ''): ?><input type="hidden" name="type" value="<?= $safe($filterType) ?>"><?php endif; ?>
-        </form>
-        <div class="topbar-user">
-            <span class="user-avatar"><?= $safe(strtoupper(substr((string) ($currentUser['first_name'] ?? ''), 0, 1))) ?></span>
-            <strong><?= $safe(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? '')) ?></strong>
-            <span class="user-role"><?= $safe(ucwords(str_replace('_', ' ', $currentUser['role'] ?? 'User'))) ?></span>
-        </div>
-    </header>
+    <?php
+    $topbarSearch = [
+        'id' => 'templates-global-search',
+        'action' => 'templates.php',
+        'name' => 'q',
+        'value' => $search,
+        'label' => 'Search templates',
+        'placeholder' => 'Search templates...',
+        'hidden' => array_filter([
+            'school_id' => $selectedSchoolId,
+            'type' => $filterType !== '' ? $filterType : null,
+        ], static fn ($value): bool => $value !== null),
+    ];
+    include __DIR__ . '/includes/topbar.php';
+    ?>
 
     <div class="template-content">
         <div class="template-heading">

@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --navy: #102a43;
   --navy-deep: #0b2035;
   --ink: #243b53;
@@ -11,6 +11,18 @@
   --white: #fff;
   --font-body: "Segoe UI", Arial, sans-serif;
   --font-heading: "Segoe UI", Arial, sans-serif;
+}
+
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --navy: #f8fafc;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --white: #1e293b;
+    --line: #334155;
+    --mint: #0f172a;
+  }
 }
 
 * { box-sizing: border-box; }

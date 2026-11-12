@@ -909,24 +909,7 @@ $summaryStatus = ucfirst($formValues['status']);
     <div class="page-shell">
 
         <main class="content">
-            <header class="topbar" aria-label="Top navigation">
-                <label class="search" aria-label="Search">
-                    <span aria-hidden="true">âŒ•</span>
-                    <input type="search" placeholder="Search schools, users, or anything..." aria-label="Search schools" />
-                </label>
-                <div class="topbar-spacer"></div>
-                <div class="notifications" aria-label="Notifications">
-                    <span aria-hidden="true"></span>
-                    <span class="dot" aria-hidden="true"></span>
-                </div>
-                <div class="user-profile" aria-label="Current user">
-                    <span class="avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
-                    <div class="user-meta">
-                        <strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong>
-                        <small>Super Admin</small>
-                    </div>
-                </div>
-            </header>
+            <?php include __DIR__ . '/includes/topbar.php'; ?>
 
             <div class="page-header">
                 <div>

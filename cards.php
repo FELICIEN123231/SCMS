@@ -430,26 +430,22 @@ $academicYear = scms_card_academic_year();
     <?php include __DIR__ . '/sidebar.php'; ?>
     <div class="page-shell">
         <main class="content">
-            <header class="topbar">
-                <label class="search-box" aria-label="Search cards">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <form method="get" action="cards.php" id="cards-search-form" style="display:flex;flex:1;">
-                        <input type="hidden" name="school_id" value="<?= (int) $selectedSchoolId ?>">
-                        <?php if ($filterType !== ''): ?><input type="hidden" name="type" value="<?= scms_escape($filterType) ?>"><?php endif; ?>
-                        <?php if ($filterStatus !== ''): ?><input type="hidden" name="status" value="<?= scms_escape($filterStatus) ?>"><?php endif; ?>
-                        <input type="search" name="search" value="<?= scms_escape($searchTerm) ?>" placeholder="Search by name, card number, code..." style="border:none;background:transparent;flex:1;outline:none;">
-                    </form>
-                </label>
-                <div class="topbar-actions">
-                    <div class="user-pill">
-                        <span class="avatar" aria-hidden="true"><?= scms_escape(substr($currentUser['first_name'], 0, 1) . substr($currentUser['last_name'], 0, 1)) ?></span>
-                        <div>
-                            <strong><?= scms_escape($currentUser['first_name'] . ' ' . $currentUser['last_name']) ?></strong>
-                            <small><?= scms_escape(ucfirst(str_replace('_', ' ', $currentUser['role']))) ?></small>
-                        </div>
-                    </div>
-                </div>
-            </header>
+            <?php
+            $topbarSearch = [
+                'id' => 'cards-global-search',
+                'action' => 'cards.php',
+                'name' => 'search',
+                'value' => $searchTerm,
+                'label' => 'Search cards',
+                'placeholder' => 'Search by name, card number, code...',
+                'hidden' => array_filter([
+                    'school_id' => $selectedSchoolId,
+                    'type' => $filterType !== '' ? $filterType : null,
+                    'status' => $filterStatus !== '' ? $filterStatus : null,
+                ], static fn ($value): bool => $value !== null),
+            ];
+            include __DIR__ . '/includes/topbar.php';
+            ?>
 
             <div class="page-header">
                 <div>

@@ -828,15 +828,7 @@ foreach ($schools as $school) {
 <body class="staff-page">
     <?php include __DIR__ . '/sidebar.php'; ?>
     <main class="staff-content">
-        <header class="staff-topbar">
-            <div class="user-pill">
-                <span class="avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
-                <div>
-                    <strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong>
-                    <small><?= scms_escape(ucfirst(str_replace('_', ' ', $user['role']))) ?></small>
-                </div>
-            </div>
-        </header>
+        <?php include __DIR__ . '/includes/topbar.php'; ?>
         <div class="staff-page-header">
             <div class="staff-breadcrumb" aria-label="Breadcrumb">
                 <span aria-hidden="true">⌂</span><span>/</span>

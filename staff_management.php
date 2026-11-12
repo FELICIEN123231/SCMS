@@ -405,26 +405,17 @@ foreach ($schools as $school) {
     <?php include __DIR__ . '/sidebar.php'; ?>
     <div class="page-shell">
         <main class="content">
-            <header class="topbar">
-                <label class="search-box" aria-label="Search staff records">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" form="staff-search-form" name="search" value="<?= scms_escape($searchTerm) ?>" placeholder="Search schools, users, or anything..." />
-                </label>
-
-                <div class="topbar-actions">
-                    <button class="notification" type="button" aria-label="Notifications">
-                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
-                    </button>
-                    <div class="user-pill">
-                        <span class="avatar" aria-hidden="true"><?= scms_escape(substr($user['first_name'], 0, 1) . substr($user['last_name'], 0, 1)) ?></span>
-                        <div>
-                            <strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong>
-                            <small><?= scms_escape(ucfirst(str_replace('_', ' ', $user['role']))) ?></small>
-                        </div>
-                        <i class="fa-solid fa-chevron-down user-chevron" aria-hidden="true"></i>
-                    </div>
-                </div>
-            </header>
+            <?php
+            $topbarSearch = [
+                'id' => 'staff-global-search',
+                'form' => 'staff-search-form',
+                'name' => 'search',
+                'value' => $searchTerm,
+                'label' => 'Search staff records',
+                'placeholder' => 'Search schools, users, or anything...',
+            ];
+            include __DIR__ . '/includes/topbar.php';
+            ?>
 
             <div class="page-header">
                 <div>

@@ -168,26 +168,14 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
   <div class="platform-dashboard">
 
     <div class="platform-main">
-      <header class="platform-topbar">
-        <button type="button" class="platform-menu-toggle" id="platformSidebarToggle" data-scms-sidebar-toggle aria-label="Toggle navigation" aria-expanded="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-        </button>
-        <label class="platform-search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16 16 4.5 4.5"/></svg>
-          <input id="platformSearch" type="search" placeholder="Search schools, students, staff, or card number..." aria-label="Search schools and activity">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16 16 4.5 4.5"/></svg>
-        </label>
-        <span class="platform-topbar-spacer"></span>
-        <button type="button" class="platform-notification" aria-label="Notifications">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
-          <span class="platform-notification-count">!</span>
-        </button>
-        <div class="platform-profile">
-          <span class="platform-avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
-          <span class="platform-profile-copy"><strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong><small>System Administrator</small></span>
-          <svg class="platform-profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-        </div>
-      </header>
+      <?php
+      $topbarSearch = [
+          'id' => 'platformSearch',
+          'label' => 'Search schools and activity',
+          'placeholder' => 'Search schools, students, staff, or card number...',
+      ];
+      include __DIR__ . '/includes/topbar.php';
+      ?>
 
       <main class="platform-content">
         <section class="platform-page-heading">
@@ -365,24 +353,14 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
   <div class="scms-dashboard">
 
     <div class="scms-main">
-      <header class="scms-topbar">
-        <button class="scms-sidebar-toggle" id="schoolSidebarToggle" data-scms-sidebar-toggle type="button" aria-label="Toggle navigation" aria-expanded="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-        </button>
-        <label class="scms-search">
-          <input type="search" id="dashboardSearch" placeholder="Search students, staff, or card number..." aria-label="Search recent accounts">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m16.5 16.5 4 4"/></svg>
-        </label>
-        <span class="scms-topbar-spacer"></span>
-        <button type="button" class="scms-icon-button" aria-label="Notifications are not configured">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
-        </button>
-        <div class="scms-top-profile">
-          <span class="scms-avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
-          <span class="scms-profile-copy"><strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong><small><?= scms_escape($roleLabel) ?></small></span>
-          <svg class="scms-profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-        </div>
-      </header>
+      <?php
+      $topbarSearch = [
+          'id' => 'dashboardSearch',
+          'label' => 'Search recent accounts',
+          'placeholder' => 'Search students, staff, or card number...',
+      ];
+      include __DIR__ . '/includes/topbar.php';
+      ?>
 
       <main class="scms-content">
         <section class="scms-page-heading">
@@ -535,13 +513,6 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
         });
       }
 
-      // Notification button handlers
-      document.querySelectorAll('.scms-icon-button, .platform-notification').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          alert('Notifications are not configured yet.');
-        });
-      });
-
       if (platformSearch || schoolFilter) {
         const applyPlatformFilters = function () {
           const query = platformSearch ? platformSearch.value.trim().toLocaleLowerCase() : '';
@@ -562,6 +533,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
         }
       }
     })();
+
   </script>
 </body>
 </html>

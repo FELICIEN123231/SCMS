@@ -172,28 +172,17 @@ $csrfToken = scms_csrf_token();
     <?php include __DIR__ . '/sidebar.php'; ?>
     <div class="page-shell">
         <main class="content">
-            <header class="topbar">
-                <label class="search-box" aria-label="Search user accounts">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" form="user-search-form" name="search" value="<?= scms_escape($searchTerm ?? '') ?>" placeholder="Search schools, users, or anything..." />
-                </label>
-                <div class="topbar-actions">
-                    <button class="notification" type="button" aria-label="Notifications">
-                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
-                    </button>
-                    <div class="user-pill">
-                        <img class="avatar user-pill-photo"
-                             src="<?= scms_escape(scms_user_profile_image_url($currentUser['image_path'] ?? null)) ?>"
-                             alt="<?= scms_escape($currentUser['first_name'] . ' ' . $currentUser['last_name']) ?>"
-                             onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';">
-                        <div>
-                            <strong><?= scms_escape($currentUser['first_name'] . ' ' . $currentUser['last_name']) ?></strong>
-                            <small><?= scms_escape(ucfirst(str_replace('_', ' ', $currentUser['role']))) ?></small>
-                        </div>
-                        <i class="fa-solid fa-chevron-down user-chevron" aria-hidden="true"></i>
-                    </div>
-                </div>
-            </header>
+            <?php
+            $topbarSearch = [
+                'id' => 'users-global-search',
+                'form' => 'user-search-form',
+                'name' => 'search',
+                'value' => $searchTerm ?? '',
+                'label' => 'Search user accounts',
+                'placeholder' => 'Search schools, users, or anything...',
+            ];
+            include __DIR__ . '/includes/topbar.php';
+            ?>
 
             <div class="page-header">
                 <div>

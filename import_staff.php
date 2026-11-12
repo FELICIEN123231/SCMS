@@ -345,6 +345,7 @@ foreach ($schools as $school) {
 <body class="staff-tool-page">
     <?php include __DIR__ . '/sidebar.php'; ?>
     <main class="staff-tool-content">
+        <?php include __DIR__ . '/includes/topbar.php'; ?>
         <header class="staff-tool-header">
             <div>
                 <a class="staff-tool-back" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">

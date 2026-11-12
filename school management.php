@@ -242,15 +242,14 @@ $suspendedAngle = count($schools) > 0 ? (int) round($schoolCounts['suspended'] /
 <div class="school-management">
 
   <div class="school-main">
-    <header class="school-topbar">
-      <button class="school-menu-toggle" id="schoolMenuToggle" data-scms-sidebar-toggle type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">☰</button>
-      <label class="school-global-search"><span aria-hidden="true">⌕</span><input id="globalSearch" type="search" placeholder="Search schools, users, or anything..." aria-label="Search schools"><span aria-hidden="true">⌕</span></label>
-      <span class="school-topbar-spacer"></span>
-      <span class="school-notifications" aria-label="Notifications">♧</span>
-      <span class="school-user-avatar" aria-hidden="true"><?= scms_escape($initials) ?></span>
-      <span class="school-user-copy"><strong><?= scms_escape($user['first_name'] . ' ' . $user['last_name']) ?></strong><small>System Administrator</small></span>
-      <span class="school-user-chevron" aria-hidden="true">⌄</span>
-    </header>
+    <?php
+    $topbarSearch = [
+        'id' => 'globalSearch',
+        'label' => 'Search schools',
+        'placeholder' => 'Search schools, users, or anything...',
+    ];
+    include __DIR__ . '/includes/topbar.php';
+    ?>
 
     <main class="school-content">
       <header class="school-page-heading">
