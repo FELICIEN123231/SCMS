@@ -1327,6 +1327,8 @@ body.dashboard-body { min-width: 320px; margin: 0; color: #12294b; background: #
     .dashboard-student-copy small { overflow: hidden; color: #6681a9; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
     .dashboard-student-contact { color: #526b8e !important; }
     .dashboard-student-status { width: fit-content; padding: 2px 6px; border-radius: 10px; background: #e6f8f2; color: #118163; font-size: 7px; text-transform: capitalize; }
+    .dashboard-student-status.is-expired { background: #fff1df; color: #a75a0a; }
+    .dashboard-student-status.is-revoked { background: #fdebf0; color: #ae3450; }
     .dashboard-student-date { max-width: 92px; color: #6882a9; font-size: 8px; text-align: right; }
     .dashboard-student-state { display: grid; min-height: 120px; place-items: center; padding: 18px; color: #7488a6; font-size: 10px; line-height: 1.5; text-align: center; }
     .dashboard-student-refresh { padding: 0 12px 10px; color: #8295b0; font-size: 8px; text-align: right; }
@@ -1895,6 +1897,17 @@ body.dashboard-body { min-width: 320px; margin: 0; color: #12294b; background: #
 .platform-trend-chart .trend-blue { fill: none; stroke: #1675f2; stroke-width: 1.7; }
 .platform-trend-chart .trend-purple { fill: none; stroke: #8a4fe9; stroke-width: 1.7; }
 .platform-trend-placeholder { display: grid; height: 145px; align-content: center; justify-items: center; gap: 5px; padding: 15px; color: #6c82a2; font-size: 9px; text-align: center; }
+.platform-card-trend { min-height: 155px; padding: 8px 12px 12px; }
+.platform-trend-bars { display: grid; height: 132px; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 10px; }
+.platform-trend-month { display: grid; height: 100%; grid-template-rows: minmax(0, 1fr) 14px 14px; justify-items: center; gap: 3px; color: #58749a; }
+.platform-trend-month b { color: #506d91; font-size: 8px; font-weight: 600; }
+.platform-trend-month small { font-size: 8px; }
+.platform-trend-stack { display: flex; width: min(28px, 72%); height: 100%; align-self: end; align-items: end; justify-content: center; gap: 3px; border-bottom: 1px solid #dfe8f2; background: repeating-linear-gradient(to top, transparent 0 24%, #edf2f8 25% 26%, transparent 27% 49%); }
+.platform-trend-stack i { display: block; width: 9px; min-height: 3px; border-radius: 3px 3px 0 0; background: #1675f2; }
+.platform-trend-stack i.is-staff { background: #8a4fe9; }
+.dashboard-card-row .dashboard-student-status { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-card-row .dashboard-student-status.is-active { background: #e6f8f2; color: #118163; }
+.platform-panel .dashboard-card-row .dashboard-student-status { font-size: 6px; }
 .platform-activity-list { padding: 0 11px 5px; }
 .platform-activity-row { display: flex; min-height: 51px; align-items: center; gap: 9px; border-top: 1px solid #eaf0f7; }
 .platform-activity-icon { display: grid; width: 35px; height: 35px; flex: 0 0 35px; place-items: center; color: #fff; background: #1878ef; border-radius: 50%; }

@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/auth.php';
-require_once __DIR__ . '/includes/card_service.php';
+require_once __DIR__ . '/includes/card_generator_service.php';
 
 try {
     $currentUser = scms_require_auth();
@@ -95,12 +95,7 @@ if ($flashError !== null) {
 // Helpers
 function scms_card_generate_number(PDO $database, int $schoolId, string $cardType, string $schoolCode): string
 {
-    $typeInitial = $cardType === 'staff' ? 'ST' : 'SD';
-    $countStmt = $database->prepare('SELECT COUNT(*) FROM id_cards WHERE school_id = :school_id AND card_type = :card_type');
-    $countStmt->execute(['school_id' => $schoolId, 'card_type' => $cardType]);
-    $count = (int) $countStmt->fetchColumn();
-    $seq = $count + 1;
-    return $schoolCode . '-' . $typeInitial . '-' . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+    return scms_card_generator_allocate_number($database, $schoolId, $cardType, $schoolCode);
 }
 
 function scms_card_resolve_person(PDO $database, int $schoolId, string $sourceType, int $sourceId): ?array
@@ -478,11 +473,12 @@ $academicYear = scms_card_academic_year();
     <link rel="stylesheet" href="assets/css/staff_management.css">
     <link rel="stylesheet" href="assets/css/cards.css">
     <link rel="stylesheet" href="assets/css/student-id-card.css">
+    <link rel="stylesheet" href="assets/css/card-workspace.css">
 </head>
-<body class="staff-management-page">
+<body class="staff-management-page cards-page">
     <?php include __DIR__ . '/sidebar.php'; ?>
     <div class="page-shell">
-        <main class="content">
+        <main class="content cards-content">
             <?php
             $topbarSearch = [
                 'id' => 'cards-global-search',
@@ -513,6 +509,9 @@ $academicYear = scms_card_academic_year();
                     <p>Manage and generate staff and student identification cards with template selection, data binding, and printing.</p>
                 </div>
                 <?php if ($canGenerate): ?>
+                <a class="cta" href="card_generator.php?school_id=<?= (int) $selectedSchoolId ?>">
+                    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Batch generator
+                </a>
                 <button class="cta" type="button" data-open-modal="generate-card-modal" onclick="var m=document.getElementById('generate-card-modal'); if(m){m.classList.add('is-open');document.body.classList.add('modal-open');}">
                     <i class="fa-solid fa-id-card" aria-hidden="true"></i> Generate ID Card
                 </button>

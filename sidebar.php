@@ -32,7 +32,7 @@ $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
 $isStaffSection = in_array($currentPage, ['staff_management.php', 'add_staff.php', 'edit_staff.php', 'import_staff.php', 'bulk_update_staff.php'], true);
 $isStudentsSection = in_array($currentPage, ['students.php', 'add_students.php', 'edit_students.php', 'import_students.php', 'bulk_update_students.php'], true);
 $isClassesSection = $currentPage === 'classes.php';
-$isCardsSection = in_array($currentPage, ['cards.php', 'templates.php'], true);
+$isCardsSection = in_array($currentPage, ['cards.php', 'card_generator.php', 'templates.php'], true);
 $isSchoolsSection = in_array($currentPage, ['school management.php', 'add_school.php', 'edit_school.php'], true);
 $isUsersSection = in_array($currentPage, ['users.php', 'add_user.php', 'edit_user.php'], true);
 ?>
@@ -76,6 +76,9 @@ $isUsersSection = in_array($currentPage, ['users.php', 'add_user.php', 'edit_use
         <?php if (scms_has_permission('cards.view')): ?>
         <a href="cards.php" class="scms-nav-item<?= $isCardsSection && $currentPage === 'cards.php' ? ' is-active' : '' ?>"<?= $isCardsSection && $currentPage === 'cards.php' ? ' aria-current="page"' : '' ?>>
             <i class="fas fa-id-card"></i><span>ID Cards</span>
+        </a>
+        <a href="card_generator.php" class="scms-nav-item<?= $currentPage === 'card_generator.php' ? ' is-active' : '' ?>"<?= $currentPage === 'card_generator.php' ? ' aria-current="page"' : '' ?>>
+            <i class="fas fa-wand-magic-sparkles"></i><span>Generate Cards</span>
         </a>
         <a href="templates.php" class="scms-nav-item<?= $currentPage === 'templates.php' ? ' is-active' : '' ?>"<?= $currentPage === 'templates.php' ? ' aria-current="page"' : '' ?>>
             <i class="fas fa-layer-group"></i><span>Card Templates</span>

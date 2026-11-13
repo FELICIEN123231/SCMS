@@ -154,6 +154,7 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
     <link rel="stylesheet" href="assets/css/cards.css">
     <link rel="stylesheet" href="assets/css/student-id-card.css">
     <link rel="stylesheet" href="assets/css/templates.css">
+    <link rel="stylesheet" href="assets/css/card-workspace.css">
 </head>
 <body class="template-page">
 <?php include __DIR__ . '/sidebar.php'; ?>

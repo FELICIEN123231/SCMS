@@ -16,6 +16,7 @@ $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_na
 $isSuperAdmin = $user['role'] === 'super_admin';
 $canViewStudents = $isSuperAdmin || scms_has_permission('students.view');
 $canViewStaff = $isSuperAdmin || scms_has_permission('staff.view');
+$canViewCards = $isSuperAdmin || scms_has_permission('cards.view');
 
 if (!$isSuperAdmin && scms_current_tenant() === null) {
     header('Location: login.php');
@@ -29,6 +30,7 @@ $activeStudents = 0;
 $totalUsers = 0;
 $totalStaff = 0;
 $activeStaff = 0;
+$cardStats = ['total' => 0, 'active' => 0, 'expired' => 0, 'revoked' => 0, 'student' => 0, 'staff' => 0];
 $recentUsers = [];
 $platformStats = [
     'schools' => 0,
@@ -36,6 +38,8 @@ $platformStats = [
     'active_students' => 0,
     'staff' => 0,
     'active_staff' => 0,
+    'cards' => 0,
+    'active_cards' => 0,
     'users' => 0,
     'roles' => 0,
     'database_size' => null,
@@ -68,7 +72,6 @@ try {
         $platformStats['users'] = (int) $database->query(
             "SELECT COUNT(*) FROM users WHERE status = 'active'"
         )->fetchColumn();
-
         $platformStats['roles'] = (int) $database->query(
             'SELECT COUNT(DISTINCT name) FROM roles'
         )->fetchColumn();
@@ -76,7 +79,8 @@ try {
         $platformSchoolsStatement = $database->query(
             "SELECT s.id, s.name, s.status,
                     (SELECT COUNT(*) FROM students st WHERE st.school_id = s.id) AS students,
-                    (SELECT COUNT(*) FROM staff_members sm WHERE sm.school_id = s.id) AS staff
+                    (SELECT COUNT(*) FROM staff_members sm WHERE sm.school_id = s.id) AS staff,
+                    (SELECT COUNT(*) FROM id_cards c WHERE c.school_id = s.id) AS cards
              FROM schools s
              WHERE s.status != 'archived'
              ORDER BY s.name
@@ -152,6 +156,30 @@ try {
         $totalStaff = (int) $staffMetrics['total'];
         $activeStaff = (int) $staffMetrics['active'];
     }
+    if ($canViewCards) {
+        $cardMetricsQuery = $database->prepare(
+            "SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE
+                        WHEN status = 'active' AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE())
+                        THEN 1 ELSE 0 END), 0) AS active,
+                    COALESCE(SUM(CASE
+                        WHEN status = 'expired' OR (status = 'active' AND expiry_date < CURRENT_DATE())
+                        THEN 1 ELSE 0 END), 0) AS expired,
+                    COALESCE(SUM(CASE WHEN status = 'revoked' THEN 1 ELSE 0 END), 0) AS revoked,
+                    COALESCE(SUM(CASE WHEN card_type = 'student' THEN 1 ELSE 0 END), 0) AS student,
+                    COALESCE(SUM(CASE WHEN card_type = 'staff' THEN 1 ELSE 0 END), 0) AS staff
+             FROM id_cards" . $recordScope
+        );
+        $cardMetricsQuery->execute($recordParams);
+        $cardMetrics = $cardMetricsQuery->fetch();
+        foreach (array_keys($cardStats) as $metric) {
+            $cardStats[$metric] = (int) $cardMetrics[$metric];
+        }
+        if ($isSuperAdmin) {
+            $platformStats['cards'] = $cardStats['total'];
+            $platformStats['active_cards'] = $cardStats['active'];
+        }
+    }
 
     $recentStatement = $database->prepare(
         'SELECT u.first_name, u.last_name, r.name AS role_name, u.created_at
@@ -217,8 +245,8 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
           <article class="platform-kpi kpi-blue"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 2 7v2h20V7L12 2ZM4 11v8H2v2h20v-2h-2v-8h-4v8h-2v-8h-4v8H8v-8H4Zm4-5v2h8V6h-8Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Schools</span><strong class="platform-kpi-value"><?= number_format($platformStats['schools']) ?></strong><small class="platform-kpi-note is-unavailable">Active schools</small></span></article>
           <article class="platform-kpi kpi-green"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM3 21v-1a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H3Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Students</span><strong class="platform-kpi-value" data-dashboard-metric="students-total"><?= number_format($platformStats['students']) ?></strong><small class="platform-kpi-note" data-dashboard-metric="students-active"><?= number_format($platformStats['active_students']) ?> active</small></span></article>
           <article class="platform-kpi kpi-purple"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17.7a4 4 0 0 1 0 7.4 5.8 5.8 0 0 1 4 5.5v.8h-2v-.8a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9.1Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Staff</span><strong class="platform-kpi-value" data-dashboard-metric="staff-total"><?= number_format($platformStats['staff']) ?></strong><small class="platform-kpi-note" data-dashboard-metric="staff-active"><?= number_format($platformStats['active_staff']) ?> active</small></span></article>
-          <article class="platform-kpi kpi-teal"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Cards Issued</span><strong class="platform-kpi-value">&mdash;</strong><small class="platform-kpi-note is-unavailable">Card module not available</small></span></article>
-          <article class="platform-kpi kpi-orange"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Pending Cards</span><strong class="platform-kpi-value">&mdash;</strong><small class="platform-kpi-note is-unavailable">Card module not available</small></span></article>
+          <article class="platform-kpi kpi-teal"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Cards Issued</span><strong class="platform-kpi-value" data-dashboard-card-total><?= number_format($platformStats['cards']) ?></strong><small class="platform-kpi-note" data-dashboard-card-active-note><?= number_format($platformStats['active_cards']) ?> active</small></span></article>
+          <article class="platform-kpi kpi-orange"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Expired Cards</span><strong class="platform-kpi-value" data-dashboard-card-status="expired"><?= number_format($cardStats['expired']) ?></strong><small class="platform-kpi-note">Require renewal</small></span></article>
         </section>
 
         <div class="platform-dashboard-grid">
@@ -259,7 +287,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                     <?php else: ?>
                     <?php foreach ($platformSchools as $index => $platformSchool): ?>
                     <tr data-platform-search="<?= scms_escape($platformSchool['name'] . ' ' . $platformSchool['status']) ?>" data-school-id="<?= (int) $platformSchool['id'] ?>">
-                      <td class="school-number"><?= $index + 1 ?></td><td class="platform-school-name"><?= scms_escape($platformSchool['name']) ?></td><td>&mdash;</td><td data-platform-school-metric="students"><?= number_format((int) $platformSchool['students']) ?></td><td data-platform-school-metric="staff"><?= number_format((int) $platformSchool['staff']) ?></td><td>&mdash;</td><td><span class="platform-school-status"><?= scms_escape(ucfirst($platformSchool['status'])) ?></span></td><td><a class="platform-school-view" href="school%20management.php?school=<?= (int) $platformSchool['id'] ?>">View</a></td>
+                      <td class="school-number"><?= $index + 1 ?></td><td class="platform-school-name"><?= scms_escape($platformSchool['name']) ?></td><td>&mdash;</td><td data-platform-school-metric="students"><?= number_format((int) $platformSchool['students']) ?></td><td data-platform-school-metric="staff"><?= number_format((int) $platformSchool['staff']) ?></td><td data-platform-school-metric="cards"><?= number_format((int) $platformSchool['cards']) ?></td><td><span class="platform-school-status"><?= scms_escape(ucfirst($platformSchool['status'])) ?></span></td><td><a class="platform-school-view" href="school%20management.php?school=<?= (int) $platformSchool['id'] ?>">View</a></td>
                     </tr>
                     <?php endforeach; ?>
                     <?php endif; ?>
@@ -270,8 +298,8 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
 
             <section class="platform-panel">
               <header class="platform-panel-header"><h2>Card Issuance Trend (Last 6 Months)</h2></header>
-              <div class="platform-trend-legend"><span><i></i>Generated</span><span><i class="purple"></i>Printed</span></div>
-              <div class="platform-trend-placeholder"><strong>Card issuance data isn't available yet</strong><span>Card generation and print history will appear here when card management is implemented.</span></div>
+              <div class="platform-trend-legend"><span><i></i>Student cards</span><span><i class="purple"></i>Staff cards</span></div>
+              <div class="platform-card-trend" id="platformCardTrend" aria-live="polite"><div class="platform-trend-placeholder"><strong>Loading card issuance history…</strong></div></div>
             </section>
           </div>
 
@@ -279,17 +307,23 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             <section class="platform-panel">
               <header class="platform-panel-header"><h2>Card Status Overview</h2></header>
               <div class="platform-donut-body">
-                <div class="platform-donut is-empty"><span class="platform-donut-center"><strong></strong><span>Total Cards</span></span></div>
+                <div class="platform-donut is-empty" id="platformCardDonut" data-dashboard-card-donut><span class="platform-donut-center"><strong data-dashboard-card-total><?= number_format($platformStats['cards']) ?></strong><span>Total Cards</span></span></div>
                 <div class="platform-donut-legend">
-                  <div><i></i><span>Active</span><small></small></div>
-                  <div><i class="orange"></i><span>Expired</span><small></small></div>
-                  <div><i class="red"></i><span>Revoked</span><small></small></div>
-                  <div><i class="purple"></i><span>Lost</span><small></small></div>
-                  <div><i class="blue"></i><span>Damaged</span><small></small></div>
+                  <div><i></i><span>Active</span><small data-dashboard-card-status="active"><?= number_format($platformStats['active_cards']) ?></small></div>
+                  <div><i class="orange"></i><span>Expired</span><small data-dashboard-card-status="expired"><?= number_format($cardStats['expired']) ?></small></div>
+                  <div><i class="red"></i><span>Revoked</span><small data-dashboard-card-status="revoked"><?= number_format($cardStats['revoked']) ?></small></div>
                 </div>
               </div>
-              <div class="platform-empty-state"><strong>Card tracking isn't configured</strong><span>Card statuses will be summarized here when the card module is available.</span></div>
+              <div class="platform-empty-state" data-dashboard-card-empty hidden><strong>No cards have been issued</strong><span>Newly issued cards will appear in this overview.</span></div>
             </section>
+
+            <?php if ($canViewCards): ?>
+            <section class="platform-panel dashboard-students-panel" data-dashboard-panel="cards">
+              <header class="platform-panel-header"><h2>Recently Issued Cards</h2><a href="cards.php" class="platform-panel-link">View All <span aria-hidden="true"></span></a></header>
+              <div class="dashboard-student-list" id="recentCards" aria-live="polite"><div class="dashboard-student-state">Loading recent cards…</div></div>
+              <div class="dashboard-student-refresh" id="recentCardsStatus" role="status">Waiting for the latest update</div>
+            </section>
+            <?php endif; ?>
 
             <section class="platform-panel">
               <header class="platform-panel-header"><h2>Recent Activities <small>(System Wide)</small></h2><a href="#platform-activity" class="platform-panel-link">View All <span aria-hidden="true"></span></a></header>
@@ -424,11 +458,11 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
           </article>
           <article class="scms-metric-card metric-green">
             <span class="scms-metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg></span>
-            <span class="scms-metric-copy"><span class="scms-metric-label">Cards Issued</span><strong class="scms-metric-value">&mdash;</strong><small class="scms-metric-note scms-note-unavailable">Card management not available</small></span>
+            <span class="scms-metric-copy"><span class="scms-metric-label">Cards Issued</span><strong class="scms-metric-value" data-dashboard-card-total><?= $canViewCards ? number_format($cardStats['total']) : '—' ?></strong><small class="scms-metric-note" data-dashboard-card-active-note><?= $canViewCards ? number_format($cardStats['active']) . ' active' : 'Access restricted' ?></small></span>
           </article>
           <article class="scms-metric-card metric-orange">
             <span class="scms-metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></span>
-            <span class="scms-metric-copy"><span class="scms-metric-label">Pending Cards</span><strong class="scms-metric-value">&mdash;</strong><small class="scms-metric-note scms-note-unavailable">Card workflow not available</small></span>
+            <span class="scms-metric-copy"><span class="scms-metric-label">Expired Cards</span><strong class="scms-metric-value" data-dashboard-card-status="expired"><?= $canViewCards ? number_format($cardStats['expired']) : '—' ?></strong><small class="scms-metric-note"><?= $canViewCards ? 'Require renewal' : 'Access restricted' ?></small></span>
           </article>
         </section>
 
@@ -451,10 +485,10 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
           <article class="scms-panel">
             <header class="scms-panel-heading"><h2>Card Issuance Statistics</h2><span class="scms-period-select">This Year <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 10 5 5 5-5"/></svg></span></header>
             <div class="scms-issuance-body">
-              <div class="scms-donut scms-donut-unavailable" aria-label="Card statistics are not available"><span class="scms-donut-label"><strong>&mdash;</strong><span>Total Issued</span></span></div>
+              <div class="scms-donut scms-donut-unavailable" id="dashboardCardDonut" data-dashboard-card-donut aria-label="Card statistics are loading"><span class="scms-donut-label"><strong data-dashboard-card-total><?= $canViewCards ? number_format($cardStats['total']) : '—' ?></strong><span>Total Issued</span></span></div>
               <div class="scms-issuance-legend">
-                <div><i class="scms-legend-dot"></i><span>Student Cards</span><small>Not available</small></div>
-                <div><i class="scms-legend-dot purple"></i><span>Staff Cards</span><small>Not available</small></div>
+                <div><i class="scms-legend-dot"></i><span>Active</span><small data-dashboard-card-status="active"><?= $canViewCards ? number_format($cardStats['active']) : '—' ?></small></div>
+                <div><i class="scms-legend-dot purple"></i><span>Expired / revoked</span><small><span data-dashboard-card-status="expired"><?= $canViewCards ? number_format($cardStats['expired']) : '—' ?></span> / <span data-dashboard-card-status="revoked"><?= $canViewCards ? number_format($cardStats['revoked']) : '—' ?></span></small></div>
               </div>
             </div>
           </article>
@@ -464,8 +498,8 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             <div class="scms-quick-actions">
               <?php if (scms_has_permission("students.create")): ?><a href="register-student.php" class="scms-action scms-action-blue"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9v-1.5A5.5 5.5 0 0 1 7.5 14h3a5.5 5.5 0 0 1 5.5 5.5V21H2Zm17-10v3h-3v2h3v3h2v-3h3v-2h-3v-3h-2Z"/></svg>Register Student</a><?php else: ?><span class="scms-action scms-action-blue is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9v-1.5A5.5 5.5 0 0 1 7.5 14h3a5.5 5.5 0 0 1 5.5 5.5V21H2Zm17-10v3h-3v2h3v3h2v-3h3v-2h-3v-3h-2Z"/></svg>Register Student</span><?php endif; ?>
               <?php if (scms_has_permission("staff.create")): ?><a href="staff_management.php" class="scms-action scms-action-green"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17a4 4 0 0 1 0 7.5 6 6 0 0 1 4 5.5v1h-2v-1a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9.1Z"/></svg>Register Staff</a><?php else: ?><span class="scms-action scms-action-green is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17a4 4 0 0 1 0 7.5 6 6 0 0 1 4 5.5v1h-2v-1a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9.1Z"/></svg>Register Staff</span><?php endif; ?>
-              <?php if (scms_has_permission("cards.generate")): ?><a href="generate-card.php" class="scms-action scms-action-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg>Generate Card</a><?php else: ?><span class="scms-action scms-action-purple is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg>Generate Card</span><?php endif; ?>
-              <?php if (scms_has_permission("cards.print")): ?><a href="print-cards.php" class="scms-action scms-action-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Print Cards</a><?php else: ?><span class="scms-action scms-action-orange is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Print Cards</span><?php endif; ?>
+              <?php if (scms_has_permission("cards.generate")): ?><a href="card_generator.php" class="scms-action scms-action-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg>Generate Cards</a><?php else: ?><span class="scms-action scms-action-purple is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg>Generate Cards</span><?php endif; ?>
+              <?php if (scms_has_permission("cards.print")): ?><a href="cards.php" class="scms-action scms-action-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Manage &amp; Print Cards</a><?php else: ?><span class="scms-action scms-action-orange is-unavailable" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1 2-2h-2"/><path d="M6 14h12v7H6z"/></svg>Manage &amp; Print Cards</span><?php endif; ?>
             </div>
           </article>
         </section>
@@ -498,6 +532,14 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             </div>
           </article>
 
+          <?php if ($canViewCards): ?>
+          <article class="scms-panel scms-list-panel dashboard-students-panel" data-dashboard-panel="cards">
+            <header class="scms-panel-heading"><h2>Recently Issued Cards</h2><a href="cards.php?school_id=<?= (int) scms_current_tenant() ?>" class="scms-panel-link">View All</a></header>
+            <div class="dashboard-student-list" id="recentCards" aria-live="polite"><div class="dashboard-student-state">Loading recent cards…</div></div>
+            <div class="dashboard-student-refresh" id="recentCardsStatus" role="status">Waiting for the latest update</div>
+          </article>
+          <?php endif; ?>
+
           <?php if ($canViewStudents): ?>
           <article class="scms-panel scms-list-panel dashboard-students-panel" data-dashboard-panel="students">
             <header class="scms-panel-heading"><h2>Latest Student Information</h2><a href="students.php?school_id=<?= (int) scms_current_tenant() ?>" class="scms-panel-link">View All</a></header>
@@ -514,7 +556,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
           </article>
           <?php endif; ?>
 
-          <?php if (!$canViewStudents && !$canViewStaff): ?>
+          <?php if (!$canViewStudents && !$canViewStaff && !$canViewCards): ?>
           <article class="scms-panel scms-expiring-panel">
             <header class="scms-panel-heading"><h2>Expiring Cards</h2><span class="scms-panel-link">View All</span></header>
             <table class="scms-expiring-table">
@@ -551,7 +593,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
     </div>
   </div>
   <?php endif; ?>
-  <?php if ($isSuperAdmin || $canViewStudents || $canViewStaff): ?><script src="assets/js/dashboard-students.js" defer></script><?php endif; ?>
+  <?php if ($isSuperAdmin || $canViewStudents || $canViewStaff || $canViewCards): ?><script src="assets/js/dashboard-students.js" defer></script><?php endif; ?>
   <script>
     (function () {
       const search = document.getElementById('dashboardSearch');

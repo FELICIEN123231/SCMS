@@ -115,6 +115,152 @@
     applySearch();
   }
 
+  function renderCards(cards) {
+    var list = document.getElementById('recentCards');
+    if (!list) return;
+    list.replaceChildren();
+    if (cards.length === 0) {
+      list.appendChild(createEmptyState('No ID cards have been issued yet.'));
+      return;
+    }
+
+    cards.forEach(function (card, index) {
+      var row = document.createElement('a');
+      row.className = 'dashboard-student-row dashboard-card-row';
+      row.href = 'cards.php?' + new URLSearchParams({
+        school_id: String(card.school_id),
+        search: String(card.card_number || '')
+      }).toString();
+      row.dataset.search = [
+        card.person_name, card.person_code, card.card_number, card.card_type,
+        card.status, card.school_name, card.expiry_date
+      ].filter(Boolean).join(' ');
+
+      var avatar = document.createElement('span');
+      avatar.className = 'dashboard-student-avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.textContent = card.card_type === 'student' ? 'S' : 'T';
+      avatar.style.setProperty('--student-avatar-index', String(index % 5));
+
+      var details = document.createElement('span');
+      details.className = 'dashboard-student-copy';
+      var name = document.createElement('strong');
+      name.textContent = card.person_name || 'Unnamed cardholder';
+      var info = document.createElement('small');
+      info.textContent = [
+        card.card_number,
+        card.card_type === 'student' ? 'Student card' : 'Staff card',
+        card.school_name
+      ].filter(Boolean).join(' · ');
+      var status = document.createElement('span');
+      var cardStatus = ['active', 'expired', 'revoked'].includes(card.status) ? card.status : 'unknown';
+      status.className = 'dashboard-student-status is-' + cardStatus;
+      status.textContent = cardStatus +
+        (card.expiry_date ? ' · expires ' + card.expiry_date : '');
+
+      var date = document.createElement('time');
+      date.className = 'dashboard-student-date';
+      date.dateTime = card.created_at;
+      date.textContent = formatDate(card.created_at);
+      details.append(name, info, status);
+      row.append(avatar, details, date);
+      list.appendChild(row);
+    });
+    applySearch();
+  }
+
+  function updateCardMetrics(cards) {
+    if (!cards || !cards.metrics) return;
+    var metrics = cards.metrics;
+    ['total', 'active', 'expired', 'revoked', 'student', 'staff'].forEach(function (key) {
+      var value = Number(metrics[key]);
+      if (!Number.isInteger(value) || value < 0) {
+        throw new Error('The card metrics response was invalid.');
+      }
+      if (key === 'total') {
+        document.querySelectorAll('[data-dashboard-card-total]').forEach(function (node) {
+          node.textContent = new Intl.NumberFormat().format(value);
+        });
+      } else {
+        document.querySelectorAll('[data-dashboard-card-status="' + key + '"]').forEach(function (node) {
+          node.textContent = new Intl.NumberFormat().format(value);
+        });
+      }
+    });
+    document.querySelectorAll('[data-dashboard-card-active-note]').forEach(function (node) {
+      node.textContent = new Intl.NumberFormat().format(Number(metrics.active)) + ' active';
+    });
+
+    var donut = document.querySelector('[data-dashboard-card-donut]');
+    if (donut) {
+      var total = Number(metrics.total);
+      var activeEnd = total ? (Number(metrics.active) / total) * 100 : 0;
+      var expiredEnd = activeEnd + (total ? (Number(metrics.expired) / total) * 100 : 0);
+      donut.classList.toggle('is-empty', total === 0);
+      donut.classList.toggle('scms-donut-unavailable', total === 0);
+      donut.style.background = total
+        ? 'conic-gradient(#0bad73 0 ' + activeEnd + '%, #ff9b12 ' + activeEnd + '% ' + expiredEnd + '%, #f13e4d ' + expiredEnd + '% 100%)'
+        : '';
+      donut.setAttribute('aria-label', total + ' cards: ' + metrics.active + ' active, ' +
+        metrics.expired + ' expired, ' + metrics.revoked + ' revoked');
+    }
+    document.querySelectorAll('[data-dashboard-card-empty]').forEach(function (node) {
+      node.hidden = Number(metrics.total) > 0;
+    });
+  }
+
+  function renderCardTrend(rows) {
+    var container = document.getElementById('platformCardTrend');
+    if (!container) return;
+    if (!Array.isArray(rows)) throw new Error('The card issuance trend response was invalid.');
+    var months = new Map();
+    rows.forEach(function (row) {
+      var total = Number(row.total);
+      if (!/^\d{4}-\d{2}$/.test(row.month) || !['student', 'staff'].includes(row.card_type)
+        || !Number.isInteger(total) || total < 0) {
+        throw new Error('The card issuance trend response was invalid.');
+      }
+      if (!months.has(row.month)) months.set(row.month, { student: 0, staff: 0 });
+      months.get(row.month)[row.card_type] = total;
+    });
+    var current = new Date();
+    for (var offset = 5; offset >= 0; offset--) {
+      var monthDate = new Date(current.getFullYear(), current.getMonth() - offset, 1);
+      var key = monthDate.getFullYear() + '-' + String(monthDate.getMonth() + 1).padStart(2, '0');
+      if (!months.has(key)) months.set(key, { student: 0, staff: 0 });
+    }
+    var ordered = Array.from(months.entries()).sort(function (left, right) {
+      return left[0].localeCompare(right[0]);
+    }).slice(-6);
+    var maximum = Math.max(1, ...ordered.map(function (entry) {
+      return entry[1].student + entry[1].staff;
+    }));
+    var bars = document.createElement('div');
+    bars.className = 'platform-trend-bars';
+    ordered.forEach(function (entry) {
+      var date = new Date(entry[0] + '-01T00:00:00');
+      var group = document.createElement('div');
+      group.className = 'platform-trend-month';
+      group.setAttribute('aria-label', new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(date));
+      var stack = document.createElement('span');
+      stack.className = 'platform-trend-stack';
+      var student = document.createElement('i');
+      student.className = 'is-student';
+      student.style.height = Math.max(3, entry[1].student / maximum * 100) + '%';
+      var staff = document.createElement('i');
+      staff.className = 'is-staff';
+      staff.style.height = Math.max(3, entry[1].staff / maximum * 100) + '%';
+      stack.append(student, staff);
+      var label = document.createElement('small');
+      label.textContent = new Intl.DateTimeFormat(undefined, { month: 'short' }).format(date);
+      var count = document.createElement('b');
+      count.textContent = new Intl.NumberFormat().format(entry[1].student + entry[1].staff);
+      group.append(stack, count, label);
+      bars.appendChild(group);
+    });
+    container.replaceChildren(bars);
+  }
+
   function toMonthlyValues(rows) {
     if (!Array.isArray(rows)) throw new Error('The registration trend response was invalid.');
     var values = new Array(12).fill(0);
@@ -196,10 +342,12 @@
       var id = String(school.id);
       var students = Number(school.students);
       var staff = Number(school.staff);
-      if (!Number.isFinite(students) || students < 0 || !Number.isFinite(staff) || staff < 0) {
+      var cards = Number(school.cards);
+      if (!Number.isFinite(students) || students < 0 || !Number.isFinite(staff) || staff < 0
+        || !Number.isFinite(cards) || cards < 0) {
         throw new Error('The school metrics response was invalid.');
       }
-      countsById.set(id, { students: students, staff: staff });
+      countsById.set(id, { students: students, staff: staff, cards: cards });
       maximum = Math.max(maximum, students, staff);
       maximumStudents = Math.max(maximumStudents, students);
     });
@@ -227,6 +375,7 @@
     if (!hasLoadedData) {
       setStatus('recentStudentsStatus', 'Loading recent student information…');
       setStatus('recentStaffStatus', 'Loading recent staff information…');
+      setStatus('recentCardsStatus', 'Loading recent card information…');
     }
 
     try {
@@ -249,6 +398,11 @@
       if (document.getElementById('recentStaff') && !Array.isArray(payload.staff)) {
         throw new Error('The recent staff response was invalid.');
       }
+      if (document.getElementById('recentCards')
+        && (!payload.cards || !payload.cards.metrics
+          || !Array.isArray(payload.cards.recent) || !Array.isArray(payload.cards.trend))) {
+        throw new Error('The recent card response was invalid.');
+      }
       if (Array.isArray(payload.staff)) {
         payload.staff.forEach(function (record) {
           if (!record || typeof record.email !== 'string' || typeof record.phone !== 'string') {
@@ -262,8 +416,11 @@
       }
 
       updateMetrics(payload.metrics);
+      updateCardMetrics(payload.cards);
       if (Array.isArray(payload.students)) renderRecords('students', payload.students);
       if (Array.isArray(payload.staff)) renderRecords('staff', payload.staff);
+      if (payload.cards && Array.isArray(payload.cards.recent)) renderCards(payload.cards.recent);
+      if (payload.cards && Array.isArray(payload.cards.trend)) renderCardTrend(payload.cards.trend);
       drawTrend(payload.trends);
       if (payload.schools) updatePlatformSchools(payload.schools);
       hasLoadedData = true;
@@ -271,10 +428,11 @@
       var updatedAt = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(generatedAt);
       setStatus('recentStudentsStatus', 'Updated ' + updatedAt);
       setStatus('recentStaffStatus', 'Updated ' + updatedAt);
+      setStatus('recentCardsStatus', 'Updated ' + updatedAt);
       setStatus('dashboardRegistrationStatus', 'Updated ' + updatedAt);
     } catch (error) {
       if (!hasLoadedData) {
-        ['recentStudents', 'recentStaff'].forEach(function (id) {
+        ['recentStudents', 'recentStaff', 'recentCards'].forEach(function (id) {
           var list = document.getElementById(id);
           if (list) list.replaceChildren(createEmptyState('Dashboard information could not be loaded.'));
         });
@@ -284,6 +442,7 @@
         : (error instanceof Error ? error.message : 'Dashboard information is unavailable.');
       setStatus('recentStudentsStatus', message);
       setStatus('recentStaffStatus', message);
+      setStatus('recentCardsStatus', message);
       setStatus('dashboardRegistrationStatus', message);
     } finally {
       requestInProgress = false;

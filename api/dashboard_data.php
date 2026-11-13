@@ -25,17 +25,17 @@ try {
     $isSuperAdmin = ($user['role'] ?? '') === 'super_admin';
     $canViewStudents = $isSuperAdmin || scms_has_permission('students.view');
     $canViewStaff = $isSuperAdmin || scms_has_permission('staff.view');
-
-    if (!$canViewStudents && !$canViewStaff) {
-        http_response_code(403);
-        echo json_encode(['error' => 'You do not have permission to view dashboard records.']);
-        exit;
-    }
+    $canViewCards = $isSuperAdmin || scms_has_permission('cards.view');
 
     $schoolId = scms_current_tenant();
     if (!$isSuperAdmin && $schoolId === null) {
         http_response_code(403);
         echo json_encode(['error' => 'Your account is not assigned to a school.']);
+        exit;
+    }
+    if (!$canViewStudents && !$canViewStaff && !$canViewCards) {
+        http_response_code(403);
+        echo json_encode(['error' => 'You do not have permission to view dashboard records.']);
         exit;
     }
 
@@ -45,6 +45,7 @@ try {
     $metrics = [];
     $students = null;
     $staff = null;
+    $cards = null;
     $trends = ['students' => null, 'staff' => null];
     $yearStart = date('Y') . '-01-01 00:00:00';
     $nextYearStart = ((int) date('Y') + 1) . '-01-01 00:00:00';
@@ -167,22 +168,101 @@ try {
         );
     }
 
+    if ($canViewCards) {
+        $cardMetricsQuery = $database->prepare(
+            "SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE
+                        WHEN status = 'active' AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE())
+                        THEN 1 ELSE 0 END), 0) AS active,
+                    COALESCE(SUM(CASE
+                        WHEN status = 'expired' OR (status = 'active' AND expiry_date < CURRENT_DATE())
+                        THEN 1 ELSE 0 END), 0) AS expired,
+                    COALESCE(SUM(CASE WHEN status = 'revoked' THEN 1 ELSE 0 END), 0) AS revoked,
+                    COALESCE(SUM(CASE WHEN card_type = 'student' THEN 1 ELSE 0 END), 0) AS student,
+                    COALESCE(SUM(CASE WHEN card_type = 'staff' THEN 1 ELSE 0 END), 0) AS staff
+             FROM id_cards" . $scope
+        );
+        $cardMetricsQuery->execute($params);
+        $cardMetrics = $cardMetricsQuery->fetch();
+
+        $recentCardsQuery = $database->prepare(
+            "SELECT c.id, c.school_id, c.person_name, c.person_code, c.card_number,
+                    c.card_type,
+                    CASE WHEN c.status = 'active' AND c.expiry_date < CURRENT_DATE()
+                         THEN 'expired' ELSE c.status END AS status,
+                    c.expiry_date, c.created_at, s.name AS school_name
+             FROM id_cards c
+             INNER JOIN schools s ON s.id = c.school_id
+             " . ($isSuperAdmin ? '' : 'WHERE c.school_id = :school_id') . "
+             ORDER BY c.created_at DESC, c.id DESC
+             LIMIT 8"
+        );
+        $recentCardsQuery->execute($params);
+        $recentCards = array_map(
+            static fn (array $card): array => [
+                'id' => (int) $card['id'],
+                'school_id' => (int) $card['school_id'],
+                'person_name' => (string) $card['person_name'],
+                'person_code' => (string) ($card['person_code'] ?? ''),
+                'card_number' => (string) $card['card_number'],
+                'card_type' => (string) $card['card_type'],
+                'status' => (string) $card['status'],
+                'expiry_date' => (string) ($card['expiry_date'] ?? ''),
+                'school_name' => (string) $card['school_name'],
+                'created_at' => (string) $card['created_at'],
+            ],
+            $recentCardsQuery->fetchAll()
+        );
+
+        $cardTrendQuery = $database->prepare(
+            "SELECT DATE_FORMAT(created_at, '%Y-%m') AS month, card_type, COUNT(*) AS total
+             FROM id_cards
+             " . ($isSuperAdmin ? '' : 'WHERE school_id = :school_id AND') . "
+                 created_at >= DATE_FORMAT(DATE_SUB(CURRENT_DATE(), INTERVAL 5 MONTH), '%Y-%m-01')
+             GROUP BY DATE_FORMAT(created_at, '%Y-%m'), card_type
+             ORDER BY month, card_type"
+        );
+        $cardTrendQuery->execute($params);
+        $cards = [
+            'metrics' => [
+                'total' => (int) $cardMetrics['total'],
+                'active' => (int) $cardMetrics['active'],
+                'expired' => (int) $cardMetrics['expired'],
+                'revoked' => (int) $cardMetrics['revoked'],
+                'student' => (int) $cardMetrics['student'],
+                'staff' => (int) $cardMetrics['staff'],
+            ],
+            'recent' => $recentCards,
+            'trend' => array_map(
+                static fn (array $row): array => [
+                    'month' => (string) $row['month'],
+                    'card_type' => (string) $row['card_type'],
+                    'total' => (int) $row['total'],
+                ],
+                $cardTrendQuery->fetchAll()
+            ),
+        ];
+    }
+
     $schoolCounts = null;
     if ($isSuperAdmin) {
-        $schoolCounts = $database->query(
+        $schoolCountsQuery = $database->query(
             'SELECT s.id, s.name,
                     (SELECT COUNT(*) FROM students st WHERE st.school_id = s.id) AS students,
-                    (SELECT COUNT(*) FROM staff_members sm WHERE sm.school_id = s.id) AS staff
+                    (SELECT COUNT(*) FROM staff_members sm WHERE sm.school_id = s.id) AS staff,
+                    (SELECT COUNT(*) FROM id_cards c WHERE c.school_id = s.id) AS cards
              FROM schools s
              WHERE s.status != \'archived\'
              ORDER BY s.name
              LIMIT 6'
-        )->fetchAll();
+        );
+        $schoolCounts = $schoolCountsQuery->fetchAll();
         $schoolCounts = array_map(
             static fn (array $school): array => [
                 'id' => (int) $school['id'],
                 'students' => (int) $school['students'],
                 'staff' => (int) $school['staff'],
+                'cards' => (int) $school['cards'],
             ],
             $schoolCounts
         );
@@ -195,6 +275,7 @@ try {
         ],
         'students' => $students,
         'staff' => $staff,
+        'cards' => $cards,
         'trends' => $trends,
         'schools' => $schoolCounts,
         'generated_at' => gmdate(DateTimeInterface::ATOM),

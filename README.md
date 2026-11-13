@@ -10,11 +10,12 @@ SCMS includes a responsive public landing page, a PHP/MySQL sign-in flow, and sc
 - Database-backed user lookup and password verification using PHP `password_verify()` and prepared PDO statements.
 - CSRF tokens, strict-mode HTTP-only SameSite session cookies, and session ID rotation after successful sign-in.
 - Protected dashboard that reads the active user's current details and role from MySQL; the session stores only the authenticated user's ID.
-- The dashboard loads student and staff totals, recent records, registration trends, and platform school counts from the authenticated `api/dashboard_data.php` endpoint. School users see only records from their assigned school and must have the corresponding `students.view` or `staff.view` permission; super administrators see platform-wide results. The dashboard refreshes every 30 seconds and when the page becomes visible or focused, while preserving the last successful data if a refresh fails.
+- The dashboard loads student, staff, and ID-card totals, recent records, registration and card issuance trends, card status breakdowns, and platform school counts from the authenticated `api/dashboard_data.php` endpoint. School users see only records from their assigned school and must have the corresponding `students.view`, `staff.view`, or `cards.view` permission; super administrators see platform-wide results. The dashboard refreshes every 30 seconds and when the page becomes visible or focused, while preserving the last successful data if a refresh fails.
 - Admin-only user management page for creating accounts and updating profile, role, status, and password directly in MySQL. The last active administrator cannot be disabled or demoted.
 - Numbered SQL migrations run automatically, under a MySQL advisory lock, on the first database-backed request in each PHP process.
 - School-scoped classes and student records are managed through the Students area. Classes are unique by school, class name, and section; student rows reference the school-specific class registry with a composite foreign key. The Classes page supports class creation, editing, and deletion, enrollment counts, class-specific student rosters, CSV downloads, print-to-PDF, and transfers between classes at the same school. Student creation and editing use registered classes, while CSV import and bulk updates validate and preserve class assignments. Existing `students.*` permissions govern student and class management. `add_students.php`, `edit_students.php`, `import_students.php`, and `bulk_update_students.php` provide the corresponding workflows. Student records can also be selected directly when generating student ID cards.
 - Authorized card users can browse school-scoped card templates, preview them with synthetic sample data, and select the school's default template. The student gallery includes a blue-and-gold landscape design whose name, logo, and colors come from the selected school's branding. Its semantic markup and standalone styles are in `assets/templates/student-id-card.html` and `assets/css/student-id-card.css`.
+- Users with `cards.view` can open **Generate Cards** from ID Cards. Its class filter is loaded from the selected school's database on page load and when switching to student cards. The school-scoped workflow searches and filters active staff-directory records, user accounts, or students; prepares batches of up to 100; skips people with an active card; renders QR codes in the non-persistent review preview; and saves the confirmed batch transactionally. Generation uses an idempotency key and a locked per-school/type card-number sequence. Users with `cards.print` can export saved cards as individual-card or A4/US Letter print-sheet PDFs, or as 300-DPI PNGs in a ZIP. QR code preview and PDF/PNG rendering use pinned QRCode.js, html2canvas, jsPDF, and JSZip browser assets from jsDelivr; the browser must be able to reach that CDN for preview and export.
 - POST-only sign-out with CSRF validation.
 - Account-help page; self-service password reset is not configured.
 - Three accepted account roles: `admin`, `registrar`, and `staff`.
@@ -31,6 +32,7 @@ SCMS/
 │   ├── database.php      # Shared PDO connection to MySQL database scms
 ├── dashboard.php         # Protected signed-in landing page
 ├── users.php             # Admin-only MySQL account management
+├── card_generator.php    # School-scoped card batch preview, save, and export
 ├── database/
 │   ├── .htaccess         # Blocks direct web access to database files
 │   ├── migrations/       # Numbered, automatically applied SQL migrations
@@ -41,6 +43,8 @@ SCMS/
 ├── login.js              # Password visibility toggle
 ├── login.php             # Sign-in form and authentication
 ├── logout.php            # CSRF-protected sign-out
+├── includes/
+│   └── card_generator_service.php # Batch selection, rendering, and numbering helpers
 ├── script.js             # Public home page navigation behavior
 ├── styles.css            # Public home page styles
 └── README.md
@@ -84,6 +88,8 @@ SCMS/
 Migration `025_ten_digit_phone_numbers.sql` adds write-time database guards for staff, student/guardian, school, and user phone fields. Non-empty values must be exactly 10 ASCII digits; blank and `NULL` remain allowed. Existing records are not rewritten. If an older value does not meet the new rule, correct it through the appropriate management page when that record is next edited.
 
 Migration `026_staff_student_date_validation.sql` rejects future staff hire dates and student birth dates that indicate an age under three on inserts or when those date fields are changed. Existing dates are preserved and can be corrected through staff/student management pages.
+
+Migration `027_card_generation_batches.sql` adds idempotent card-generation batch records, links generated cards to their batch, and initializes per-school card-number sequences from existing card numbers.
 
 7. Open [http://localhost/SCMS/home.php](http://localhost/SCMS/home.php) and choose **Sign in**, or visit [http://localhost/SCMS/login.php](http://localhost/SCMS/login.php). Signed-in administrators can select **Manage users** from the dashboard.
 
