@@ -155,7 +155,7 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
     <link rel="stylesheet" href="assets/css/staff.css">
     <link rel="stylesheet" href="assets/css/staff_management.css">
 </head>
-<body class="staff-management-page">
+<body class="staff-management-page students-page">
 <?php include __DIR__ . '/sidebar.php'; ?>
 <div class="page-shell">
     <main class="content" data-students-dashboard
@@ -215,6 +215,11 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
                 </form>
 
                 <section class="table-card">
+                    <div class="students-print-heading" aria-hidden="true">
+                        <h1>Student List</h1>
+                        <p><span data-print-school-name><?= $safe($schoolName) ?></span></p>
+                        <div><span data-print-student-count><?= count($studentRows) ?></span> students <span class="students-print-separator">|</span> Printed <span data-print-date></span></div>
+                    </div>
                     <div class="card-header"><h2 class="card-title">Student List <span data-student-result-count>(<?= count($studentRows) ?>)</span></h2><span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <span data-student-school-name><?= $safe($schoolName) ?></span></span></div>
                     <div id="students-load-status" class="notice" role="status" aria-live="polite" hidden></div>
                     <div class="table-wrap">
@@ -223,7 +228,7 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
                             <tbody id="studentsTableBody">
                             <?php foreach ($studentRows as $index => $student): ?>
                                 <?php $fullName = trim((string) $student['first_name'] . ' ' . (string) $student['last_name']); ?>
-                                <tr>
+                                <tr data-class-name="<?= $safe($student['class_name']) ?>" data-status="<?= $safe(strtolower((string) $student['status'])) ?>">
                                     <td class="row-number"><?= $index + 1 ?></td>
                                     <td><img class="staff-photo" src="<?= $safe($student['profile_image_path']) ?>" alt="" onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';"></td>
                                     <td class="name-cell"><strong><?= $safe($fullName) ?></strong><small><?= $safe($student['email'] ?: '-') ?></small></td>
@@ -252,7 +257,7 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
                     <?php if ($canEditStudent): ?><a class="quick-action" href="bulk_update_students.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Bulk Update Students</a><?php endif; ?>
                     <a class="quick-action" href="classes.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-chalkboard" aria-hidden="true"></i> Manage Classes</a>
                     <a class="quick-action" href="#studentsTable"><i class="fa-regular fa-address-card" aria-hidden="true"></i> Browse Student List</a>
-                    <button class="quick-action" type="button" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i> Print Student List</button>
+                    <button class="quick-action" type="button" data-students-print><i class="fa-solid fa-print" aria-hidden="true"></i> Print Student List</button>
                     <a class="quick-action" href="cards.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Manage ID Cards</a>
                     <a class="quick-action" href="students.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear Search</a>
                 </section>

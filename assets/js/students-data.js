@@ -12,6 +12,10 @@ export function initStudentDataTable() {
   const classFilter = document.querySelector('[data-table-filter="class"]');
   const statusFilter = document.querySelector('[data-table-filter="status"]');
   const statusMessage = document.getElementById('students-load-status');
+  const printButton = document.querySelector('[data-students-print]');
+  const printSchoolName = document.querySelector('[data-print-school-name]');
+  const printStudentCount = document.querySelector('[data-print-student-count]');
+  const printDate = document.querySelector('[data-print-date]');
 
   if (!dashboard || !table || !tableBody || !searchForm || !statusMessage) {
     console.error('Student management page is missing required elements.');
@@ -232,6 +236,7 @@ export function initStudentDataTable() {
     if (count) count.textContent = '(' + payload.count + ')';
     const schoolName = document.querySelector('[data-student-school-name]');
     if (schoolName) schoolName.textContent = String(payload.school_name || '');
+    if (printSchoolName) printSchoolName.textContent = String(payload.school_name || '');
     updateClassOptions(payload.class_counts);
     applyFilters();
   }
@@ -303,6 +308,18 @@ export function initStudentDataTable() {
   if (schoolSelect) schoolSelect.addEventListener('change', loadStudents);
   [classFilter, statusFilter].forEach(function (filter) {
     if (filter) filter.addEventListener('change', applyFilters);
+  });
+  if (printButton) {
+    printButton.addEventListener('click', function () {
+      window.print();
+    });
+  }
+  window.addEventListener('beforeprint', function () {
+    const visibleStudents = tableBody.querySelectorAll('tr[data-class-name]:not([hidden])');
+    if (printStudentCount) printStudentCount.textContent = String(visibleStudents.length);
+    if (printDate) {
+      printDate.textContent = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(new Date());
+    }
   });
 
   loadStudents();
