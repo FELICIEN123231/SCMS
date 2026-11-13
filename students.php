@@ -14,6 +14,7 @@ if (!$isSuperAdmin && !scms_has_permission('students.view')) {
     exit('You do not have permission to view student records.');
 }
 
+try {
 $database = scms_database();
 $tenantSchoolId = scms_current_tenant();
 if ($isSuperAdmin) {
@@ -30,7 +31,7 @@ if ($isSuperAdmin) {
 }
 
 $schoolIds = array_map(static fn (array $school): int => (int) $school['id'], $schools);
-$schoolValue = $_SERVER['REQUEST_METHOD'] === 'POST'
+$schoolValue = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
     ? ($_POST['school_id'] ?? null)
     : ($_GET['school_id'] ?? null);
 $requestedSchoolId = filter_var($schoolValue, FILTER_VALIDATE_INT);
@@ -44,8 +45,12 @@ $error = is_string($_SESSION['scms_flash_error'] ?? null) ? $_SESSION['scms_flas
 unset($_SESSION['scms_flash_success'], $_SESSION['scms_flash_error']);
 $csrfToken = scms_csrf_token();
 $searchTerm = is_string($_GET['search'] ?? null) ? trim($_GET['search']) : '';
+if (strlen($searchTerm) > 200) {
+    http_response_code(400);
+    exit('The search term must not exceed 200 characters.');
+}
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
     $studentId = filter_var($_POST['student_id'] ?? null, FILTER_VALIDATE_INT);
     $postedSchoolId = filter_var($_POST['school_id'] ?? null, FILTER_VALIDATE_INT);
@@ -126,6 +131,15 @@ foreach ($studentRows as $student) {
 arsort($classCounts);
 
 $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+} catch (PDOException $exception) {
+    error_log('SCMS students page database error: ' . $exception->getMessage());
+    http_response_code(503);
+    exit('Student information is temporarily unavailable. Please try again later.');
+} catch (RuntimeException $exception) {
+    error_log('SCMS students page configuration error: ' . $exception->getMessage());
+    http_response_code(503);
+    exit('Student information is temporarily unavailable. Please try again later.');
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -137,7 +151,6 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="assets/css/staff.css">
     <link rel="stylesheet" href="assets/css/staff_management.css">
@@ -145,7 +158,11 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
 <body class="staff-management-page">
 <?php include __DIR__ . '/sidebar.php'; ?>
 <div class="page-shell">
-    <main class="content">
+    <main class="content" data-students-dashboard
+          data-endpoint="api/students.php"
+          data-csrf-token="<?= $safe($csrfToken) ?>"
+          data-can-edit="<?= $canEditStudent ? 'true' : 'false' ?>"
+          data-can-delete="<?= $canDeleteStudent ? 'true' : 'false' ?>">
         <?php
         $topbarSearch = [
             'id' => 'students-global-search',
@@ -175,10 +192,10 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
         </div>
 
         <div class="summary-grid">
-            <div class="summary-card summary-total"><span class="summary-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span><div class="summary-copy"><span class="summary-label">Total Students</span><strong class="summary-value"><?= $summaryCounts['total'] ?></strong><span class="summary-footer">Registered at this school</span></div></div>
-            <div class="summary-card summary-active"><span class="summary-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span><div class="summary-copy"><span class="summary-label">Active Students</span><strong class="summary-value"><?= $summaryCounts['active'] ?></strong><span class="summary-footer">Currently enrolled</span></div></div>
-            <div class="summary-card summary-leave"><span class="summary-icon"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span><div class="summary-copy"><span class="summary-label">Transferred</span><strong class="summary-value"><?= $summaryCounts['transferred'] ?></strong><span class="summary-footer">Transferred student records</span></div></div>
-            <div class="summary-card summary-suspended"><span class="summary-icon"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span><div class="summary-copy"><span class="summary-label">Graduated</span><strong class="summary-value"><?= $summaryCounts['graduated'] ?></strong><span class="summary-footer">Completed enrollment</span></div></div>
+            <div class="summary-card summary-total"><span class="summary-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span><div class="summary-copy"><span class="summary-label">Total Students</span><strong class="summary-value" data-student-summary="total"><?= $summaryCounts['total'] ?></strong><span class="summary-footer">Registered at this school</span></div></div>
+            <div class="summary-card summary-active"><span class="summary-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span><div class="summary-copy"><span class="summary-label">Active Students</span><strong class="summary-value" data-student-summary="active"><?= $summaryCounts['active'] ?></strong><span class="summary-footer">Currently enrolled</span></div></div>
+            <div class="summary-card summary-leave"><span class="summary-icon"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span><div class="summary-copy"><span class="summary-label">Transferred</span><strong class="summary-value" data-student-summary="transferred"><?= $summaryCounts['transferred'] ?></strong><span class="summary-footer">Transferred student records</span></div></div>
+            <div class="summary-card summary-suspended"><span class="summary-icon"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span><div class="summary-copy"><span class="summary-label">Graduated</span><strong class="summary-value" data-student-summary="graduated"><?= $summaryCounts['graduated'] ?></strong><span class="summary-footer">Completed enrollment</span></div></div>
         </div>
 
         <?php if ($notice !== ''): ?><div class="notice success" role="status"><?= $safe($notice) ?></div><?php endif; ?>
@@ -188,21 +205,22 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
             <div class="staff-main-column">
                 <form id="students-search-form" method="get" action="students.php">
                     <div class="filter-toolbar">
-                        <label class="filter-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" name="search" data-table-search value="<?= $safe($searchTerm) ?>" placeholder="Search by name, SDMS CODE, class, or guardian" aria-label="Search student list"></label>
-                        <?php if ($isSuperAdmin): ?><select class="filter-select" name="school_id" aria-label="Filter by school" onchange="this.form.submit()"><?php foreach ($schools as $school): ?><option value="<?= (int) $school['id'] ?>" <?= (int) $school['id'] === $selectedSchoolId ? 'selected' : '' ?>><?= $safe($school['name']) ?></option><?php endforeach; ?></select><?php else: ?><input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>"><?php endif; ?>
-                        <select class="filter-select" data-table-filter="4" aria-label="Filter by class"><option value="">All Classes</option><?php foreach (array_keys($classCounts) as $className): ?><option value="<?= $safe($className) ?>"><?= $safe($className) ?></option><?php endforeach; ?></select>
-                        <select class="filter-select" data-table-filter="7" aria-label="Filter by status"><option value="">All Statuses</option><?php foreach (['active', 'inactive', 'transferred', 'graduated'] as $status): ?><option value="<?= $safe(ucfirst($status)) ?>"><?= $safe(ucfirst($status)) ?></option><?php endforeach; ?></select>
+                        <label class="filter-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="students-table-search" type="search" name="search" data-table-search value="<?= $safe($searchTerm) ?>" placeholder="Search by name, SDMS CODE, class, or guardian" aria-label="Search student list"></label>
+                        <?php if ($isSuperAdmin): ?><select class="filter-select" name="school_id" data-school-select aria-label="Filter by school"><?php foreach ($schools as $school): ?><option value="<?= (int) $school['id'] ?>" <?= (int) $school['id'] === $selectedSchoolId ? 'selected' : '' ?>><?= $safe($school['name']) ?></option><?php endforeach; ?></select><?php else: ?><input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>"><?php endif; ?>
+                        <select class="filter-select" data-table-filter="class" aria-label="Filter by class"><option value="">All Classes</option><?php foreach (array_keys($classCounts) as $className): ?><option value="<?= $safe($className) ?>"><?= $safe($className) ?></option><?php endforeach; ?></select>
+                        <select class="filter-select" data-table-filter="status" aria-label="Filter by status"><option value="">All Statuses</option><?php foreach (['active', 'inactive', 'transferred', 'graduated'] as $status): ?><option value="<?= $safe($status) ?>"><?= $safe(ucfirst($status)) ?></option><?php endforeach; ?></select>
                         <button class="quick-action" type="submit" style="border:1px solid var(--sm-border);background:var(--sm-card-bg);border-radius:var(--sm-radius-sm);padding:8px 12px;"><i class="fa-solid fa-filter" aria-hidden="true"></i> Apply</button>
                         <a class="quick-action" href="students.php?school_id=<?= $selectedSchoolId ?>" style="border:1px solid var(--sm-border);background:var(--sm-card-bg);border-radius:var(--sm-radius-sm);padding:8px 12px;text-decoration:none;color:inherit;"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear</a>
                     </div>
                 </form>
 
                 <section class="table-card">
-                    <div class="card-header"><h2 class="card-title">Student List <span>(<?= count($studentRows) ?>)</span></h2><span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <?= $safe($schoolName) ?></span></div>
+                    <div class="card-header"><h2 class="card-title">Student List <span data-student-result-count>(<?= count($studentRows) ?>)</span></h2><span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <span data-student-school-name><?= $safe($schoolName) ?></span></span></div>
+                    <div id="students-load-status" class="notice" role="status" aria-live="polite" hidden></div>
                     <div class="table-wrap">
                         <table id="studentsTable" class="table table-hover staff-table" aria-label="Student records table">
                             <thead><tr><th>#</th><th>Photo</th><th>Name</th><th>SDMS CODE</th><th>Class</th><th>Section</th><th>School</th><th>Status</th><th>Actions</th></tr></thead>
-                            <tbody>
+                            <tbody id="studentsTableBody">
                             <?php foreach ($studentRows as $index => $student): ?>
                                 <?php $fullName = trim((string) $student['first_name'] . ' ' . (string) $student['last_name']); ?>
                                 <tr>
@@ -251,10 +269,11 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
         </div>
     </main>
 </div>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
-<script src="assets/js/students.js"></script>
+
+<script type="module">
+    import { initStudentDataTable } from './assets/js/students-data.js';
+    initStudentDataTable();
+</script>
+
 </body>
 </html>

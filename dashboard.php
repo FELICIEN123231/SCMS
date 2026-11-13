@@ -14,6 +14,8 @@ $roleLabels = [
 $roleLabel = $roleLabels[$user['role']] ?? 'Authorized user';
 $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_name'], 0, 1));
 $isSuperAdmin = $user['role'] === 'super_admin';
+$canViewStudents = $isSuperAdmin || scms_has_permission('students.view');
+$canViewStaff = $isSuperAdmin || scms_has_permission('staff.view');
 
 if (!$isSuperAdmin && scms_current_tenant() === null) {
     header('Location: login.php');
@@ -23,13 +25,17 @@ if (!$isSuperAdmin && scms_current_tenant() === null) {
 $schoolName = $isSuperAdmin ? 'SCMS Platform' : 'Your School';
 $schoolInfo = null;
 $totalStudents = 0;
+$activeStudents = 0;
 $totalUsers = 0;
 $totalStaff = 0;
+$activeStaff = 0;
 $recentUsers = [];
 $platformStats = [
     'schools' => 0,
     'students' => 0,
+    'active_students' => 0,
     'staff' => 0,
+    'active_staff' => 0,
     'users' => 0,
     'roles' => 0,
     'database_size' => null,
@@ -45,21 +51,23 @@ try {
             "SELECT COUNT(*) FROM schools WHERE status != 'archived'"
         )->fetchColumn();
 
-        $platformStatsStatement = $database->query(
-            "SELECT
-                COUNT(DISTINCT CASE WHEN r.name = 'student' THEN u.id END) AS students,
-                COUNT(DISTINCT CASE WHEN r.name IN ('teacher', 'staff', 'registrar') THEN u.id END) AS staff,
-                COUNT(DISTINCT u.id) AS users
-             FROM users u
-             JOIN roles r ON r.id = u.role_id
-             WHERE u.status = 'active'"
-        );
-        $platformCounts = $platformStatsStatement->fetch();
-        if ($platformCounts !== false) {
-            $platformStats['students'] = (int) $platformCounts['students'];
-            $platformStats['staff'] = (int) $platformCounts['staff'];
-            $platformStats['users'] = (int) $platformCounts['users'];
-        }
+        $platformStudentMetrics = $database->query(
+            "SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active
+             FROM students"
+        )->fetch();
+        $platformStats['students'] = (int) $platformStudentMetrics['total'];
+        $platformStats['active_students'] = (int) $platformStudentMetrics['active'];
+        $platformStaffMetrics = $database->query(
+            "SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active
+             FROM staff_members"
+        )->fetch();
+        $platformStats['staff'] = (int) $platformStaffMetrics['total'];
+        $platformStats['active_staff'] = (int) $platformStaffMetrics['active'];
+        $platformStats['users'] = (int) $database->query(
+            "SELECT COUNT(*) FROM users WHERE status = 'active'"
+        )->fetchColumn();
 
         $platformStats['roles'] = (int) $database->query(
             'SELECT COUNT(DISTINCT name) FROM roles'
@@ -67,13 +75,10 @@ try {
 
         $platformSchoolsStatement = $database->query(
             "SELECT s.id, s.name, s.status,
-                    COUNT(DISTINCT CASE WHEN r.name = 'student' AND u.status = 'active' THEN u.id END) AS students,
-                    COUNT(DISTINCT CASE WHEN r.name IN ('teacher', 'staff', 'registrar') AND u.status = 'active' THEN u.id END) AS staff
+                    (SELECT COUNT(*) FROM students st WHERE st.school_id = s.id) AS students,
+                    (SELECT COUNT(*) FROM staff_members sm WHERE sm.school_id = s.id) AS staff
              FROM schools s
-             LEFT JOIN users u ON u.school_id = s.id
-             LEFT JOIN roles r ON r.id = u.role_id
              WHERE s.status != 'archived'
-             GROUP BY s.id, s.name, s.status
              ORDER BY s.name
              LIMIT 6"
         );
@@ -110,29 +115,51 @@ try {
     }
 
     $tenantFilter = $isSuperAdmin
-        ? 'WHERE u.status = \'active\''
-        : 'WHERE u.school_id = :school_id AND u.status = \'active\'';
+        ? 'WHERE status = \'active\''
+        : 'WHERE school_id = :school_id AND status = \'active\'';
     $metricsStatement = $database->prepare(
-        'SELECT COUNT(*) AS total_users,
-                COALESCE(SUM(CASE WHEN r.name = \'student\' THEN 1 ELSE 0 END), 0) AS total_students,
-                COALESCE(SUM(CASE WHEN r.name IN (\'teacher\', \'staff\', \'registrar\') THEN 1 ELSE 0 END), 0) AS total_staff
-         FROM users u
-         JOIN roles r ON r.id = u.role_id
+        'SELECT COUNT(*) AS total_users
+         FROM users
          ' . $tenantFilter
     );
     $metricsStatement->execute($isSuperAdmin ? [] : ['school_id' => scms_current_tenant()]);
     $metrics = $metricsStatement->fetch();
     if ($metrics !== false) {
         $totalUsers = (int) $metrics['total_users'];
-        $totalStudents = (int) $metrics['total_students'];
-        $totalStaff = (int) $metrics['total_staff'];
+    }
+
+    $recordScope = $isSuperAdmin ? '' : ' WHERE school_id = :school_id';
+    $recordParams = $isSuperAdmin ? [] : ['school_id' => scms_current_tenant()];
+    if ($canViewStudents) {
+        $studentCount = $database->prepare(
+            'SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN status = \'active\' THEN 1 ELSE 0 END), 0) AS active
+             FROM students' . $recordScope
+        );
+        $studentCount->execute($recordParams);
+        $studentMetrics = $studentCount->fetch();
+        $totalStudents = (int) $studentMetrics['total'];
+        $activeStudents = (int) $studentMetrics['active'];
+    }
+    if ($canViewStaff) {
+        $staffCount = $database->prepare(
+            'SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN status = \'active\' THEN 1 ELSE 0 END), 0) AS active
+             FROM staff_members' . $recordScope
+        );
+        $staffCount->execute($recordParams);
+        $staffMetrics = $staffCount->fetch();
+        $totalStaff = (int) $staffMetrics['total'];
+        $activeStaff = (int) $staffMetrics['active'];
     }
 
     $recentStatement = $database->prepare(
         'SELECT u.first_name, u.last_name, r.name AS role_name, u.created_at
          FROM users u
          JOIN roles r ON r.id = u.role_id
-         ' . $tenantFilter . '
+         ' . ($isSuperAdmin
+             ? 'WHERE u.status = \'active\''
+             : 'WHERE u.school_id = :school_id AND u.status = \'active\'') . '
          ORDER BY u.created_at DESC, u.id DESC
          LIMIT 5'
     );
@@ -145,7 +172,6 @@ try {
 }
 
 $canManageUsers = $user['role'] === 'school_admin' || $isSuperAdmin;
-$canViewStudents = $isSuperAdmin || scms_has_permission('students.view');
 $currentDate = new DateTimeImmutable('now');
 $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 year')->format('Y');
 ?>
@@ -178,7 +204,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
       include __DIR__ . '/includes/topbar.php';
       ?>
 
-      <main class="platform-content">
+      <main class="platform-content" data-dashboard-live data-endpoint="api/dashboard_data.php">
         <section class="platform-page-heading">
           <div><h1>Super Admin Dashboard</h1><p>Manage all schools, users, and system settings from one place.</p></div>
           <div class="platform-heading-tools">
@@ -189,8 +215,8 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
 
         <section class="platform-kpis" aria-label="Platform metrics">
           <article class="platform-kpi kpi-blue"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 2 7v2h20V7L12 2ZM4 11v8H2v2h20v-2h-2v-8h-4v8h-2v-8h-4v8H8v-8H4Zm4-5v2h8V6h-8Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Schools</span><strong class="platform-kpi-value"><?= number_format($platformStats['schools']) ?></strong><small class="platform-kpi-note is-unavailable">Active schools</small></span></article>
-          <article class="platform-kpi kpi-green"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM3 21v-1a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H3Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Students</span><strong class="platform-kpi-value"><?= number_format($platformStats['students']) ?></strong><small class="platform-kpi-note is-unavailable">Student accounts</small></span></article>
-          <article class="platform-kpi kpi-purple"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17.7a4 4 0 0 1 0 7.4 5.8 5.8 0 0 1 4 5.5v.8h-2v-.8a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Staff</span><strong class="platform-kpi-value"><?= number_format($platformStats['staff']) ?></strong><small class="platform-kpi-note is-unavailable">Staff accounts</small></span></article>
+          <article class="platform-kpi kpi-green"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM3 21v-1a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H3Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Students</span><strong class="platform-kpi-value" data-dashboard-metric="students-total"><?= number_format($platformStats['students']) ?></strong><small class="platform-kpi-note" data-dashboard-metric="students-active"><?= number_format($platformStats['active_students']) ?> active</small></span></article>
+          <article class="platform-kpi kpi-purple"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17.7a4 4 0 0 1 0 7.4 5.8 5.8 0 0 1 4 5.5v.8h-2v-.8a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9.1Z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Total Staff</span><strong class="platform-kpi-value" data-dashboard-metric="staff-total"><?= number_format($platformStats['staff']) ?></strong><small class="platform-kpi-note" data-dashboard-metric="staff-active"><?= number_format($platformStats['active_staff']) ?> active</small></span></article>
           <article class="platform-kpi kpi-teal"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Cards Issued</span><strong class="platform-kpi-value">&mdash;</strong><small class="platform-kpi-note is-unavailable">Card module not available</small></span></article>
           <article class="platform-kpi kpi-orange"><span class="platform-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></span><span class="platform-kpi-copy"><span class="platform-kpi-label">Pending Cards</span><strong class="platform-kpi-value">&mdash;</strong><small class="platform-kpi-note is-unavailable">Card module not available</small></span></article>
         </section>
@@ -211,8 +237,8 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                   <?php $studentHeight = max(1, (int) round(((int) $platformSchool['students'] / $barMaximum) * 100)); $staffHeight = max(1, (int) round(((int) $platformSchool['staff'] / $barMaximum) * 100)); ?>
                   <div class="platform-bar-group" data-platform-search="<?= scms_escape($platformSchool['name']) ?>" data-school-id="<?= (int) $platformSchool['id'] ?>">
                     <div class="platform-bar-pair">
-                      <span class="platform-bar-item" style="height:<?= $studentHeight ?>%"><b><?= number_format((int) $platformSchool['students']) ?></b></span>
-                      <span class="platform-bar-item is-staff" style="height:<?= $staffHeight ?>%"><b><?= number_format((int) $platformSchool['staff']) ?></b></span>
+                      <span class="platform-bar-item" data-dashboard-bar="students" style="height:<?= $studentHeight ?>%"><b data-platform-school-metric="students"><?= number_format((int) $platformSchool['students']) ?></b></span>
+                      <span class="platform-bar-item is-staff" data-dashboard-bar="staff" style="height:<?= $staffHeight ?>%"><b data-platform-school-metric="staff"><?= number_format((int) $platformSchool['staff']) ?></b></span>
                     </div>
                     <span class="platform-bar-label"><?= scms_escape($platformSchool['name']) ?></span>
                   </div>
@@ -233,7 +259,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                     <?php else: ?>
                     <?php foreach ($platformSchools as $index => $platformSchool): ?>
                     <tr data-platform-search="<?= scms_escape($platformSchool['name'] . ' ' . $platformSchool['status']) ?>" data-school-id="<?= (int) $platformSchool['id'] ?>">
-                      <td class="school-number"><?= $index + 1 ?></td><td class="platform-school-name"><?= scms_escape($platformSchool['name']) ?></td><td>&mdash;</td><td><?= number_format((int) $platformSchool['students']) ?></td><td><?= number_format((int) $platformSchool['staff']) ?></td><td>&mdash;</td><td><span class="platform-school-status"><?= scms_escape(ucfirst($platformSchool['status'])) ?></span></td><td><a class="platform-school-view" href="school%20management.php?school=<?= (int) $platformSchool['id'] ?>">View</a></td>
+                      <td class="school-number"><?= $index + 1 ?></td><td class="platform-school-name"><?= scms_escape($platformSchool['name']) ?></td><td>&mdash;</td><td data-platform-school-metric="students"><?= number_format((int) $platformSchool['students']) ?></td><td data-platform-school-metric="staff"><?= number_format((int) $platformSchool['staff']) ?></td><td>&mdash;</td><td><span class="platform-school-status"><?= scms_escape(ucfirst($platformSchool['status'])) ?></span></td><td><a class="platform-school-view" href="school%20management.php?school=<?= (int) $platformSchool['id'] ?>">View</a></td>
                     </tr>
                     <?php endforeach; ?>
                     <?php endif; ?>
@@ -307,7 +333,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
                 <?php foreach ($platformSchools as $platformSchool): ?>
                 <?php $distributionWidth = max(2, (int) round(((int) $platformSchool['students'] / $distributionMaximum) * 100)); ?>
                 <div class="platform-distribution-row" data-platform-search="<?= scms_escape($platformSchool['name']) ?>" data-school-id="<?= (int) $platformSchool['id'] ?>">
-                  <span><?= scms_escape($platformSchool['name']) ?></span><span class="platform-distribution-track"><i class="platform-distribution-fill" style="width:<?= $distributionWidth ?>%"></i></span><strong><?= number_format((int) $platformSchool['students']) ?></strong>
+                  <span><?= scms_escape($platformSchool['name']) ?></span><span class="platform-distribution-track"><i class="platform-distribution-fill" data-dashboard-distribution style="width:<?= $distributionWidth ?>%"></i></span><strong data-platform-school-metric="students"><?= number_format((int) $platformSchool['students']) ?></strong>
                 </div>
                 <?php endforeach; ?>
               </div>
@@ -327,10 +353,16 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
               </div>
             </section>
 
-            <section class="platform-panel dashboard-students-panel" data-dashboard-students data-endpoint="api/recent_students.php">
+            <section class="platform-panel dashboard-students-panel" data-dashboard-panel="students">
               <header class="platform-panel-header"><h2>Latest Student Information</h2><a href="students.php" class="platform-panel-link">View All <span aria-hidden="true"></span></a></header>
               <div class="dashboard-student-list" id="recentStudents" aria-live="polite"><div class="dashboard-student-state">Loading recent students…</div></div>
               <div class="dashboard-student-refresh" id="recentStudentsStatus" role="status">Waiting for the latest update</div>
+            </section>
+
+            <section class="platform-panel dashboard-students-panel" data-dashboard-panel="staff">
+              <header class="platform-panel-header"><h2>Latest Staff Information</h2><a href="staff_management.php" class="platform-panel-link">View All <span aria-hidden="true"></span></a></header>
+              <div class="dashboard-student-list" id="recentStaff" aria-live="polite"><div class="dashboard-student-state">Loading recent staff…</div></div>
+              <div class="dashboard-student-refresh" id="recentStaffStatus" role="status">Waiting for the latest update</div>
             </section>
 
             <section class="platform-panel">
@@ -369,7 +401,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
       include __DIR__ . '/includes/topbar.php';
       ?>
 
-      <main class="scms-content">
+      <main class="scms-content" data-dashboard-live data-endpoint="api/dashboard_data.php">
         <section class="scms-page-heading">
           <div>
             <h1>Dashboard</h1>
@@ -384,11 +416,11 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
         <section class="scms-metric-grid" aria-label="Key metrics">
           <article class="scms-metric-card metric-blue">
             <span class="scms-metric-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9v-1.5A5.5 5.5 0 0 1 7.5 14h3a5.5 5.5 0 0 1 5.5 5.5V21H2Zm17-10v3h-3v2h3v3h2v-3h3v-2h-3v-3h-2Z"/></svg></span>
-            <span class="scms-metric-copy"><span class="scms-metric-label">Total Students</span><strong class="scms-metric-value"><?= number_format($totalStudents) ?></strong><small class="scms-metric-note"><?= $totalStudents > 0 ? 'Active student accounts' : 'No student accounts yet' ?></small></span>
+            <span class="scms-metric-copy"><span class="scms-metric-label">Total Students</span><strong class="scms-metric-value" data-dashboard-metric="students-total"><?= $canViewStudents ? number_format($totalStudents) : '—' ?></strong><small class="scms-metric-note" data-dashboard-metric="students-active"><?= $canViewStudents ? number_format($activeStudents) . ' active' : 'Access restricted' ?></small></span>
           </article>
           <article class="scms-metric-card metric-purple">
             <span class="scms-metric-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Zm14-17.7a4 4 0 0 1 0 7.4 5.8 5.8 0 0 1 4 5.5v.8h-2v-.8a4 4 0 0 0-3-3.9 6 6 0 0 0 1-9Z"/></svg></span>
-            <span class="scms-metric-copy"><span class="scms-metric-label">Total Staff</span><strong class="scms-metric-value"><?= number_format($totalStaff) ?></strong><small class="scms-metric-note">Active staff accounts</small></span>
+            <span class="scms-metric-copy"><span class="scms-metric-label">Total Staff</span><strong class="scms-metric-value" data-dashboard-metric="staff-total"><?= $canViewStaff ? number_format($totalStaff) : '—' ?></strong><small class="scms-metric-note" data-dashboard-metric="staff-active"><?= $canViewStaff ? number_format($activeStaff) . ' active' : 'Access restricted' ?></small></span>
           </article>
           <article class="scms-metric-card metric-green">
             <span class="scms-metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 15h3"/></svg></span>
@@ -403,19 +435,17 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
         <section class="scms-panel-grid" aria-label="School overview">
           <article class="scms-panel">
             <header class="scms-panel-heading"><h2>Student &amp; Staff Registration Trend</h2><span class="scms-period-select">This Year <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 10 5 5 5-5"/></svg></span></header>
-            <div class="scms-chart-legend"><span class="scms-legend-item"><i class="scms-legend-mark"></i>Students</span><span class="scms-legend-item"><i class="scms-legend-mark purple"></i>Staff</span></div>
-            <svg class="scms-chart" viewBox="0 0 520 190" preserveAspectRatio="none" role="img" aria-label="Illustrative registration chart; no student records are available">
+            <div class="scms-chart-legend"><?php if ($canViewStudents): ?><span class="scms-legend-item" data-trend-legend="students"><i class="scms-legend-mark"></i>Students</span><?php endif; ?><?php if ($canViewStaff): ?><span class="scms-legend-item" data-trend-legend="staff"><i class="scms-legend-mark purple"></i>Staff</span><?php endif; ?></div>
+            <svg class="scms-chart" id="dashboardRegistrationChart" viewBox="0 0 520 190" preserveAspectRatio="none" role="img" aria-label="Monthly student and staff registrations this year">
               <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".12"/><stop offset="1" stop-color="#3b82f6" stop-opacity=".01"/></linearGradient></defs>
               <path class="gridline" d="M30 10H510M30 46H510M30 82H510M30 118H510M30 154H510M30 10V154M78 10V154M126 10V154M174 10V154M222 10V154M270 10V154M318 10V154M366 10V154M414 10V154M462 10V154M510 10V154"/>
-              <text x="0" y="157">0</text><text x="0" y="121">50</text><text x="0" y="85">100</text><text x="0" y="49">150</text><text x="0" y="13">200</text>
-              <path class="chart-fill" d="M30 111 62 108 94 99 126 103 158 91 190 78 222 78 254 77 286 62 318 48 350 34 382 61 414 70 446 68 478 65 510 65V154H30Z"/>
-              <path class="chart-blue" d="M30 111 62 108 94 99 126 103 158 91 190 78 222 78 254 77 286 62 318 48 350 34 382 61 414 70 446 68 478 65 510 65"/>
-              <path class="chart-purple" d="M30 136 62 132 94 128 126 133 158 123 190 121 222 125 254 117 286 108 318 98 350 88 382 92 414 101 446 96 478 91 510 86"/>
-              <g><circle class="point-blue" cx="30" cy="111" r="3"/><circle class="point-blue" cx="94" cy="99" r="3"/><circle class="point-blue" cx="158" cy="91" r="3"/><circle class="point-blue" cx="222" cy="78" r="3"/><circle class="point-blue" cx="286" cy="62" r="3"/><circle class="point-blue" cx="350" cy="34" r="3"/><circle class="point-blue" cx="414" cy="70" r="3"/><circle class="point-blue" cx="478" cy="65" r="3"/></g>
-              <g><circle class="point-purple" cx="30" cy="136" r="3"/><circle class="point-purple" cx="94" cy="128" r="3"/><circle class="point-purple" cx="158" cy="123" r="3"/><circle class="point-purple" cx="222" cy="125" r="3"/><circle class="point-purple" cx="286" cy="108" r="3"/><circle class="point-purple" cx="350" cy="88" r="3"/><circle class="point-purple" cx="414" cy="101" r="3"/><circle class="point-purple" cx="478" cy="91" r="3"/></g>
+              <text x="0" y="157" data-trend-tick="0">0</text><text x="0" y="121" data-trend-tick="25">0</text><text x="0" y="85" data-trend-tick="50">0</text><text x="0" y="49" data-trend-tick="75">0</text><text x="0" y="13" data-trend-tick="100">0</text>
+              <path class="chart-fill" id="dashboardTrendFill" d=""/>
+              <path class="chart-blue" id="dashboardTrendStudents" d=""/>
+              <path class="chart-purple" id="dashboardTrendStaff" d=""/>
               <text x="26" y="177">Jan</text><text x="70" y="177">Feb</text><text x="114" y="177">Mar</text><text x="158" y="177">Apr</text><text x="202" y="177">May</text><text x="246" y="177">Jun</text><text x="290" y="177">Jul</text><text x="334" y="177">Aug</text><text x="378" y="177">Sep</text><text x="422" y="177">Oct</text><text x="466" y="177">Nov</text><text x="500" y="177">Dec</text>
             </svg>
-            <div class="scms-chart-empty">Illustrative chart preview &middot; live registration history is not available</div>
+            <div class="scms-chart-empty" id="dashboardRegistrationStatus" role="status" aria-live="polite"><?= ($canViewStudents || $canViewStaff) ? 'Loading registration history…' : 'Registration history access is restricted.' ?></div>
           </article>
 
           <article class="scms-panel">
@@ -469,12 +499,22 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
           </article>
 
           <?php if ($canViewStudents): ?>
-          <article class="scms-panel scms-list-panel dashboard-students-panel" data-dashboard-students data-endpoint="api/recent_students.php">
+          <article class="scms-panel scms-list-panel dashboard-students-panel" data-dashboard-panel="students">
             <header class="scms-panel-heading"><h2>Latest Student Information</h2><a href="students.php?school_id=<?= (int) scms_current_tenant() ?>" class="scms-panel-link">View All</a></header>
             <div class="dashboard-student-list" id="recentStudents" aria-live="polite"><div class="dashboard-student-state">Loading recent students…</div></div>
             <div class="dashboard-student-refresh" id="recentStudentsStatus" role="status">Waiting for the latest update</div>
           </article>
-          <?php else: ?>
+          <?php endif; ?>
+
+          <?php if ($canViewStaff): ?>
+          <article class="scms-panel scms-list-panel dashboard-students-panel" data-dashboard-panel="staff">
+            <header class="scms-panel-heading"><h2>Latest Staff Information</h2><a href="staff_management.php?school_id=<?= (int) scms_current_tenant() ?>" class="scms-panel-link">View All</a></header>
+            <div class="dashboard-student-list" id="recentStaff" aria-live="polite"><div class="dashboard-student-state">Loading recent staff…</div></div>
+            <div class="dashboard-student-refresh" id="recentStaffStatus" role="status">Waiting for the latest update</div>
+          </article>
+          <?php endif; ?>
+
+          <?php if (!$canViewStudents && !$canViewStaff): ?>
           <article class="scms-panel scms-expiring-panel">
             <header class="scms-panel-heading"><h2>Expiring Cards</h2><span class="scms-panel-link">View All</span></header>
             <table class="scms-expiring-table">
@@ -511,7 +551,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
     </div>
   </div>
   <?php endif; ?>
-  <?php if ($isSuperAdmin || $canViewStudents): ?><script src="assets/js/dashboard-students.js" defer></script><?php endif; ?>
+  <?php if ($isSuperAdmin || $canViewStudents || $canViewStaff): ?><script src="assets/js/dashboard-students.js" defer></script><?php endif; ?>
   <script>
     (function () {
       const search = document.getElementById('dashboardSearch');

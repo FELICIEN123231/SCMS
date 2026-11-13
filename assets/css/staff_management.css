@@ -2361,7 +2361,7 @@ tr.color-highlight-yellow:hover { background: rgba(245, 158, 11, 0.08); }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.staff-management-page .name-cell strong { color: #123b78; font-size: 9px; font-weight: 700; }
+.staff-management-page .name-cell strong { color: #123b78; font-size: 9px; font-weight: 700; text-decoration: none; }
 .staff-management-page .name-cell small { margin-top: 3px; color: #7792b9; font-size: 8px; font-weight: 400; }
 .staff-management-page .employee-code { color: #2e5e9f !important; white-space: nowrap; }
 .staff-management-page .role-badge,
