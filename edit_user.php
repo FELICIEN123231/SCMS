@@ -49,6 +49,7 @@ $formUser = [
     'id' => '',
     'username' => '',
     'email' => '',
+    'phone' => '',
     'first_name' => '',
     'last_name' => '',
     'role' => '',
@@ -63,7 +64,7 @@ $originalStatus = null;
 
 if ($editId !== null) {
     $editStmt = $database->prepare(
-        'SELECT id, username, email, first_name, last_name, role_id, status, image_path
+        'SELECT id, username, email, telephone_number, first_name, last_name, role_id, status, image_path
          FROM users
          WHERE id = :id AND school_id = :school_id'
     );
@@ -77,6 +78,7 @@ if ($editId !== null) {
         'id' => (string) $editUser['id'],
         'username' => $editUser['username'],
         'email' => $editUser['email'],
+        'phone' => (string) ($editUser['telephone_number'] ?? ''),
         'first_name' => $editUser['first_name'],
         'last_name' => $editUser['last_name'],
         'role' => (string) $editUser['role_id'],
@@ -96,6 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $formUser['id'] = $idInput;
         $formUser['username'] = is_string($_POST['username'] ?? null) ? trim($_POST['username']) : '';
         $formUser['email'] = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+        $formUser['phone'] = is_string($_POST['phone'] ?? null) ? trim($_POST['phone']) : '';
         $formUser['first_name'] = is_string($_POST['first_name'] ?? null) ? trim($_POST['first_name']) : '';
         $formUser['last_name'] = is_string($_POST['last_name'] ?? null) ? trim($_POST['last_name']) : '';
         $formUser['role'] = is_string($_POST['role'] ?? null) ? $_POST['role'] : '';
@@ -121,6 +124,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Please enter an email address.';
         } elseif (!filter_var($formUser['email'], FILTER_VALIDATE_EMAIL) || strlen($formUser['email']) > 254) {
             $errors[] = 'Please enter a valid email address.';
+        }
+        if (!scms_phone_number_is_valid($formUser['phone'])) {
+            $errors[] = 'Phone number must contain exactly 10 digits.';
         }
         if (!isset($roles[(int) $formUser['role']])) {
             $errors[] = 'Please select a valid role.';
@@ -218,7 +224,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'first_name' => $formUser['first_name'],
                                 'last_name' => $formUser['last_name'],
                                 'image_path' => $newImagePath,
-                                'telephone_number' => null,
+                                'telephone_number' => $formUser['phone'] !== '' ? $formUser['phone'] : null,
                                 'role_id' => (int) $formUser['role'],
                                 'status' => $formUser['status'],
                                 'id' => $id,
@@ -593,6 +599,10 @@ $csrfToken = scms_csrf_token();
                     <label for="email">Email <span class="required" title="Required">*</span></label>
                     <input id="email" name="email" type="email" maxlength="254" value="<?= scms_escape($formUser['email']) ?>" required autocomplete="email">
                   </div>
+                  <div class="field full">
+                    <label for="phone">Phone number</label>
+                    <input id="phone" name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits." placeholder="10 digits" value="<?= scms_escape($formUser['phone']) ?>" autocomplete="tel">
+                  </div>
                   <div class="field">
                     <label for="role">Role</label>
                     <select id="role" name="role">
@@ -653,6 +663,11 @@ $csrfToken = scms_csrf_token();
                 <strong class="summary-value" id="summaryEmail"><?= scms_escape($formUser['email']) ?: '—' ?></strong>
               </div>
               <div class="summary-row">
+                <span class="summary-icon" aria-hidden="true"><i class="fa-solid fa-phone"></i></span>
+                <span class="summary-label">Phone</span>
+                <strong class="summary-value" id="summaryPhone"><?= scms_escape($formUser['phone']) ?: '—' ?></strong>
+              </div>
+              <div class="summary-row">
                 <span class="summary-icon" aria-hidden="true"><i class="fa-solid fa-user-tag"></i></span>
                 <span class="summary-label">Role</span>
                 <strong class="summary-value" id="summaryRole"><?= $editing ? scms_escape(ucfirst(str_replace('_', ' ', (string) ($editUser['role_name'] ?? '')))) : '—' ?></strong>
@@ -690,6 +705,7 @@ $csrfToken = scms_csrf_token();
 
       var summaryName = document.getElementById('summaryName');
       var summaryEmail = document.getElementById('summaryEmail');
+      var summaryPhone = document.getElementById('summaryPhone');
       var summaryRole = document.getElementById('summaryRole');
       var summaryStatus = document.getElementById('summaryStatus');
       function updateSummary() {
@@ -698,12 +714,13 @@ $csrfToken = scms_csrf_token();
         var name = (first + ' ' + last).trim() || '—';
         if (summaryName) summaryName.textContent = name;
         if (summaryEmail) summaryEmail.textContent = document.getElementById('email').value.trim() || '—';
+        if (summaryPhone) summaryPhone.textContent = document.getElementById('phone').value.trim() || '—';
         var roleSelect = document.querySelector('select[name="role"]');
         if (summaryRole && roleSelect) summaryRole.textContent = roleSelect.options[roleSelect.selectedIndex].text;
         var statusSelect = document.querySelector('select[name="status"]');
         if (summaryStatus && statusSelect) summaryStatus.textContent = statusSelect.options[statusSelect.selectedIndex].text;
       }
-      document.querySelectorAll('#first_name, #last_name, #email, select[name="role"], select[name="status"]').forEach(function(input) {
+      document.querySelectorAll('#first_name, #last_name, #email, #phone, select[name="role"], select[name="status"]').forEach(function(input) {
         input.addEventListener('input', updateSummary);
         input.addEventListener('change', updateSummary);
       });

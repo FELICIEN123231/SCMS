@@ -121,7 +121,7 @@ try {
     }
 
     $usersStmt = $database->prepare(
-        "SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.image_path,
+        "SELECT u.id, u.username, u.email, u.telephone_number, u.first_name, u.last_name, u.image_path,
                 u.role_id, u.status, u.created_at, r.name AS role_name
          FROM users u
          LEFT JOIN roles r ON r.id = u.role_id
@@ -245,13 +245,13 @@ $csrfToken = scms_csrf_token();
                                 <i class="fa-solid fa-magnifying-glass"></i>
                                 <input type="search" data-table-search placeholder="Search by name, username, or email" aria-label="Search users">
                             </label>
-                            <select class="filter-select" data-table-filter="3" aria-label="Filter by role">
+                            <select class="filter-select" data-table-filter="6" aria-label="Filter by role">
                                 <option value="">All roles</option>
                                 <?php foreach ($roles as $roleId => $roleName): ?>
                                     <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <select class="filter-select" data-table-filter="4" aria-label="Filter by status">
+                            <select class="filter-select" data-table-filter="7" aria-label="Filter by status">
                                 <option value="">All statuses</option>
                                 <?php foreach ($statuses as $status): ?>
                                     <option value="<?= scms_escape(ucfirst($status)) ?>"><?= scms_escape(ucfirst($status)) ?></option>
@@ -274,6 +274,7 @@ $csrfToken = scms_csrf_token();
                                         <th>Name</th>
                                         <th>Username</th>
                                         <th>Email</th>
+                                        <th>Phone</th>
                                         <th>Role</th>
                                         <th>Status</th>
                                         <th>Actions</th>
@@ -304,6 +305,13 @@ $csrfToken = scms_csrf_token();
                                         </td>
                                         <td><?= scms_escape($user['username']) ?></td>
                                         <td><?= scms_escape($user['email']) ?></td>
+                                        <td>
+                                            <?php if (!empty($user['telephone_number']) && scms_phone_number_is_valid((string) $user['telephone_number'])): ?>
+                                                <a href="tel:<?= scms_escape($user['telephone_number']) ?>"><?= scms_escape($user['telephone_number']) ?></a>
+                                            <?php else: ?>
+                                                <?= scms_escape($user['telephone_number'] ?? '-') ?>
+                                            <?php endif; ?>
+                                        </td>
                                         <td>
                                             <span class="role-badge role-<?= scms_escape(str_replace(' ', '_', strtolower($roleLabel))) ?>">
                                                 <?= scms_escape($roleLabel) ?>
@@ -341,7 +349,7 @@ $csrfToken = scms_csrf_token();
                                 <?php endforeach; ?>
                                 <?php if ($totalUsers === 0): ?>
                                     <tr>
-                                        <td colspan="8" class="text-center py-4 text-muted">No user accounts found.</td>
+                                        <td colspan="9" class="text-center py-4 text-muted">No user accounts found.</td>
                                     </tr>
                                 <?php endif; ?>
                                 </tbody>

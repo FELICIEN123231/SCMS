@@ -2320,7 +2320,7 @@ tr.color-highlight-yellow:hover { background: rgba(245, 158, 11, 0.08); }
 .staff-management-page .table-wrap { overflow-x: auto; }
 .staff-management-page #staffTable {
   width: 100%;
-  min-width: 800px;
+  min-width: 920px;
   margin: 0;
   border-collapse: separate;
   border-spacing: 0;
@@ -2363,6 +2363,12 @@ tr.color-highlight-yellow:hover { background: rgba(245, 158, 11, 0.08); }
 }
 .staff-management-page .name-cell strong { color: #123b78; font-size: 9px; font-weight: 700; text-decoration: none; }
 .staff-management-page .name-cell small { margin-top: 3px; color: #7792b9; font-size: 8px; font-weight: 400; }
+.staff-management-page .name-cell small a,
+.staff-management-page .staff-phone a { color: inherit; text-decoration: none; }
+.staff-management-page .name-cell small a:hover,
+.staff-management-page .staff-phone a:hover { color: #075fd2; text-decoration: underline; }
+.staff-management-page .staff-phone { min-width: 90px; white-space: nowrap; }
+.staff-management-page .staff-phone a { color: #315886; }
 .staff-management-page .employee-code { color: #2e5e9f !important; white-space: nowrap; }
 .staff-management-page .role-badge,
 .staff-management-page .pill {

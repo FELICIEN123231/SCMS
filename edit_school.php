@@ -95,8 +95,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($academicYear === '' || strlen($academicYear) > 20) {
             $errors[] = 'Enter an academic year no longer than 20 characters.';
         }
-        if ($phone !== '' && (!preg_match('/^\+?[0-9\s()\-]{7,20}$/', $phone) || strlen($phone) > 30)) {
-            $errors[] = 'Enter a valid phone number no longer than 30 characters.';
+        if (!scms_phone_number_is_valid($phone)) {
+            $errors[] = 'Phone number must contain exactly 10 digits.';
         }
         if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255)) {
             $errors[] = 'Enter a valid email address no longer than 255 characters.';
@@ -151,7 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'slug' => $schoolSlug,
                     'school_type' => $schoolType,
                     'academic_year' => $academicYear,
-                    'phone' => $phone,
+                    'phone' => $phone !== '' ? $phone : null,
                     'email' => $email,
                     'website' => $website,
                     'location' => $location,
@@ -1028,8 +1028,8 @@ $currentLogoUrl = scms_school_logo_url($school);
                                 <div class="contact-row">
                                     <div class="field">
                                         <label for="phone">Phone <span class="required">*</span></label>
-                                        <input id="phone" name="phone" type="tel" placeholder="+250 788 123456" value="<?= scms_escape($formValues['phone']) ?>">
-                                        <div class="field-help">Include country code (e.g., +250).</div>
+                                        <input id="phone" name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits." placeholder="10 digits" value="<?= scms_escape($formValues['phone']) ?>">
+                                        <div class="field-help">.</div>
                                     </div>
 
                                     <div class="field">

@@ -63,8 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($schoolType === '') {
             $errors[] = 'School type is required.';
         }
-        if ($phone !== '' && !preg_match('/^\+?[0-9\s()\-]{7,20}$/', $phone)) {
-            $errors[] = 'Please enter a valid phone number.';
+        if (!scms_phone_number_is_valid($phone)) {
+            $errors[] = 'Phone number must contain exactly 10 digits.';
         }
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors[] = 'Please enter a valid email address.';
@@ -112,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'slug' => $schoolSlug,
                     'school_type' => $schoolType,
                     'academic_year' => $academicYear,
-                    'phone' => $phone,
+                    'phone' => $phone !== '' ? $phone : null,
                     'email' => $email,
                     'website' => $website,
                     'location' => $location,
@@ -993,8 +993,8 @@ $summaryStatus = ucfirst($formValues['status']);
                                 <div class="contact-row">
                                     <div class="field">
                                         <label for="phone">Phone <span class="required">*</span></label>
-                                        <input id="phone" name="phone" type="tel" placeholder="+250 788 123456" value="<?= scms_escape($formValues['phone']) ?>">
-                                        <div class="field-help">Include country code (e.g., +250).</div>
+                                        <input id="phone" name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits." placeholder="10 digits" value="<?= scms_escape($formValues['phone']) ?>">
+                                        <div class="field-help">.</div>
                                     </div>
 
                                     <div class="field">

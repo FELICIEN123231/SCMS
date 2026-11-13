@@ -65,14 +65,6 @@ if ($selectedSchoolId > 0) {
     }
 }
 $normaliseEnum = static fn (string $value): string => strtolower((string) preg_replace('/[\s-]+/', '_', trim($value)));
-$validDate = static function (string $value): bool {
-    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-    $dateErrors = DateTimeImmutable::getLastErrors();
-    return $date !== false
-        && $date->format('Y-m-d') === $value
-        && ($dateErrors === false || ($dateErrors['warning_count'] === 0 && $dateErrors['error_count'] === 0));
-};
-
 if (($_GET['download'] ?? '') === 'template') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="students_import_template.csv"');
@@ -201,8 +193,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $rowErrors[] = 'Email address is invalid.';
                         }
                         foreach (['phone', 'guardian_phone'] as $phoneField) {
-                            if ($row[$phoneField] !== '' && !preg_match('/^\+?[0-9\s()\-]{7,30}$/', $row[$phoneField])) {
-                                $rowErrors[] = ucfirst(str_replace('_', ' ', $phoneField)) . ' is invalid.';
+                            if (!scms_phone_number_is_valid($row[$phoneField])) {
+                                $rowErrors[] = ucfirst(str_replace('_', ' ', $phoneField))
+                                    . ' must contain exactly 10 digits.';
                             }
                         }
                         if (mb_strlen($row['guardian_name']) > 160) {
@@ -220,13 +213,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if (!in_array($row['status'], $statuses, true)) {
                             $rowErrors[] = 'Student status value is invalid.';
                         }
-                        foreach (['date_of_birth', 'enrollment_date'] as $dateField) {
-                            if ($row[$dateField] !== '' && !$validDate($row[$dateField])) {
-                                $rowErrors[] = ucfirst(str_replace('_', ' ', $dateField)) . ' must use YYYY-MM-DD format.';
-                            }
+                        if ($row['date_of_birth'] !== '' && !scms_is_valid_student_birth_date($row['date_of_birth'])) {
+                            $rowErrors[] = 'Birthdate must be valid and indicate an age of at least 3 years.';
                         }
-                        if ($row['date_of_birth'] !== '' && $row['date_of_birth'] >= date('Y-m-d')) {
-                            $rowErrors[] = 'Birthdate must be a date in the past.';
+                        if ($row['enrollment_date'] !== '' && !scms_is_valid_date($row['enrollment_date'])) {
+                            $rowErrors[] = 'Enrollment date must use YYYY-MM-DD format.';
                         }
 
                         $classKey = mb_strtolower(trim($row['class_name']))
@@ -383,7 +374,7 @@ foreach ($schools as $school) {
 
     <section class="staff-tool-card">
         <h2>1. Prepare your CSV file</h2>
-        <p>Required columns are <code>first_name</code>, <code>last_name</code>, <code>sdms_code</code>, and <code>class_name</code>. The class name and optional section must match a class registered for the selected school. Other columns are optional. The legacy <code>admission_number</code> header is also accepted as an alias for <code>sdms_code</code>.</p>
+        <p>Required columns are <code>first_name</code>, <code>last_name</code>, <code>sdms_code</code>, and <code>class_name</code>. The class name and optional section must match a class registered for the selected school. Other columns are optional; any supplied student or guardian phone number must contain exactly 10 digits, and students must be at least 3 years old. The legacy <code>admission_number</code> header is also accepted as an alias for <code>sdms_code</code>.</p>
         <a class="staff-tool-button secondary" href="import_students.php?download=template&amp;school_id=<?= (int) $selectedSchoolId ?>"><i class="fa-solid fa-download" aria-hidden="true"></i> Download CSV Template</a>
         <details class="staff-tool-details">
             <summary>Supported values and defaults</summary>

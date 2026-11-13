@@ -118,7 +118,7 @@ try {
 
         $recentQuery = $database->prepare(
             'SELECT s.id, s.school_id, s.first_name, s.last_name,
-                    s.employee_code, s.department, s.role, s.status,
+                    s.employee_code, s.email, s.phone, s.department, s.role, s.status,
                     s.updated_at, schools.name AS school_name
              FROM staff_members s
              INNER JOIN schools ON schools.id = s.school_id
@@ -135,6 +135,8 @@ try {
                     'first_name' => (string) $member['first_name'],
                     'last_name' => (string) $member['last_name'],
                     'employee_code' => (string) $member['employee_code'],
+                    'email' => (string) ($member['email'] ?? ''),
+                    'phone' => (string) ($member['phone'] ?? ''),
                     'department' => (string) $member['department'],
                     'role' => (string) $member['role'],
                     'status' => (string) $member['status'],

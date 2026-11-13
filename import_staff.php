@@ -83,14 +83,6 @@ $statuses = ['active', 'on_leave', 'suspended', 'inactive'];
 $normaliseEnum = static function (string $value): string {
     return strtolower((string) preg_replace('/[\s-]+/', '_', trim($value)));
 };
-$validDate = static function (string $value): bool {
-    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-    $dateErrors = DateTimeImmutable::getLastErrors();
-    return $date !== false
-        && $date->format('Y-m-d') === $value
-        && ($dateErrors === false || ($dateErrors['warning_count'] === 0 && $dateErrors['error_count'] === 0));
-};
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!scms_csrf_is_valid($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Your session could not be verified. Please refresh the page and try again.';
@@ -189,9 +181,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             && (!filter_var($row['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($row['email']) > 255)) {
                             $rowErrors[] = 'Email address is invalid.';
                         }
-                        if ($row['phone'] !== ''
-                            && (!preg_match('/^\+?[0-9\s()\-]{7,30}$/', $row['phone']) || mb_strlen($row['phone']) > 30)) {
-                            $rowErrors[] = 'Phone number is invalid.';
+                        if (!scms_phone_number_is_valid($row['phone'])) {
+                            $rowErrors[] = 'Phone number must contain exactly 10 digits.';
                         }
                         if ($row['address'] !== '' && mb_strlen($row['address']) > 65535) {
                             $rowErrors[] = 'Address is too long.';
@@ -211,8 +202,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 $rowErrors[] = 'The ' . str_replace('_', ' ', $enumField) . ' value is invalid.';
                             }
                         }
-                        if ($row['hire_date'] !== '' && !$validDate($row['hire_date'])) {
-                            $rowErrors[] = 'Hire date must use YYYY-MM-DD format.';
+                        if ($row['hire_date'] !== '' && !scms_is_valid_non_future_date($row['hire_date'])) {
+                            $rowErrors[] = 'Hire date must be a valid date no later than today.';
                         }
                         if ($row['salary'] !== ''
                             && (!is_numeric($row['salary']) || (float) $row['salary'] < 0 || (float) $row['salary'] > 9999999999.99)) {
@@ -375,7 +366,7 @@ foreach ($schools as $school) {
 
         <section class="staff-tool-card">
             <h2>1. Prepare your CSV file</h2>
-            <p>Use the template to ensure column names are correct. Required columns are <code>first_name</code>, <code>last_name</code>, <code>sdms_code</code>, and <code>department</code>. Other columns are optional.</p>
+            <p>Use the template to ensure column names are correct. Required columns are <code>first_name</code>, <code>last_name</code>, <code>sdms_code</code>, and <code>department</code>. Other columns are optional; any supplied phone number must contain exactly 10 digits, and the hire date cannot be in the future.</p>
             <a class="staff-tool-button secondary" href="import_staff.php?download=template&amp;school_id=<?= (int) $selectedSchoolId ?>">
                 <i class="fa-solid fa-download" aria-hidden="true"></i> Download CSV Template
             </a>

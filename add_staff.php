@@ -52,6 +52,7 @@ $formValues = [
 ];
 
 $errors = $schools === [] ? ['Create a school before adding staff members.'] : [];
+$latestHireDate = (new DateTimeImmutable('today'))->format('Y-m-d');
 $successMessage = isset($_GET['created']) && $_GET['created'] === '1'
     ? 'Staff member added successfully.'
     : '';
@@ -110,17 +111,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($formValues['email'] !== '' && (!filter_var($formValues['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($formValues['email']) > 255)) {
             $errors[] = 'Please enter a valid email address.';
         }
-        if ($formValues['phone'] !== '' && (!preg_match('/^\+?[0-9\s()\-]{7,30}$/', $formValues['phone']) || mb_strlen($formValues['phone']) > 30)) {
-            $errors[] = 'Please enter a valid phone number.';
+        if (!scms_phone_number_is_valid($formValues['phone'])) {
+            $errors[] = 'Phone number must contain exactly 10 digits.';
         }
-        if ($formValues['hire_date'] !== '') {
-            $hireDate = DateTimeImmutable::createFromFormat('!Y-m-d', $formValues['hire_date']);
-            $dateErrors = DateTimeImmutable::getLastErrors();
-            if ($hireDate === false
-                || $hireDate->format('Y-m-d') !== $formValues['hire_date']
-                || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))) {
-                $errors[] = 'Please enter a valid hire date in YYYY-MM-DD format.';
-            }
+        if ($formValues['hire_date'] !== '' && !scms_is_valid_non_future_date($formValues['hire_date'])) {
+            $errors[] = 'Hire date must be a valid date no later than today.';
         }
         if ($formValues['salary'] !== '' && (!is_numeric($formValues['salary']) || (float) $formValues['salary'] < 0)) {
             $errors[] = 'Salary must be a non-negative number.';
@@ -802,7 +797,7 @@ $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_na
                             <small>Enter the staff member's full name.</small>
                         </div>
                         <div class="staff-field">
-                            <label for="sdms_code">Employee ID <span class="required">*</span></label>
+                            <label for="sdms_code">SDMS CODE<span class="required">*</span></label>
                             <input id="sdms_code" name="sdms_code" type="text" maxlength="50" value="<?= scms_escape($formValues['sdms_code']) ?>" required autocomplete="off" data-summary="staff-id">
                             <small>Unique staff identifier (e.g., STF001).</small>
                         </div>
@@ -817,8 +812,8 @@ $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_na
                         </div>
                         <div class="staff-field">
                             <label for="hire_date">Hire Date</label>
-                            <input id="hire_date" name="hire_date" type="date" value="<?= scms_escape($formValues['hire_date']) ?>">
-                            <small>Select the staff member's hire date.</small>
+                            <input id="hire_date" name="hire_date" type="date" max="<?= scms_escape($latestHireDate) ?>" value="<?= scms_escape($formValues['hire_date']) ?>">
+                            <small>Hire date cannot be later than today.</small>
                         </div>
                     </div>
                 </section>
@@ -829,8 +824,8 @@ $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_na
                     <div class="staff-card-body staff-fields">
                         <div class="staff-field">
                             <label for="phone">Phone</label>
-                            <input id="phone" name="phone" type="tel" maxlength="30" value="<?= scms_escape($formValues['phone']) ?>" autocomplete="tel">
-                            <small>Include country code (e.g., +250).</small>
+                            <input id="phone" name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits." placeholder="10 digits" value="<?= scms_escape($formValues['phone']) ?>" autocomplete="tel">
+                            <small>.</small>
                         </div>
                         <div class="staff-field">
                             <label for="email">Email</label>

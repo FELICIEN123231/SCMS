@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', function() {
         emptyTable: "No staff members found for this school.",
         zeroRecords: "No matching staff members found."
       },
-      columnDefs: [{ orderable: false, targets: [0, 1, 8] }]
+      columnDefs: [{ orderable: false, targets: [0, 1, 9] }]
     });
   }
 });

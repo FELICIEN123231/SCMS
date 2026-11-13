@@ -72,7 +72,6 @@ $formData = [
     'salary' => '',
     'address' => '',
 ];
-
 $editingRecord = null;
 if ($editingStaffId !== null) {
     $editingStatement = $database->prepare(
@@ -214,10 +213,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = 'Please select a valid gender option.';
                 } elseif ($formData['email'] !== '' && (!filter_var($formData['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($formData['email']) > 255)) {
                     $error = 'Please enter a valid email address.';
-                } elseif ($formData['phone'] !== '' && (!preg_match('/^\+?[0-9\s()\-]{7,30}$/', $formData['phone']) || mb_strlen($formData['phone']) > 30)) {
-                    $error = 'Please enter a valid phone number.';
-                } elseif ($formData['hire_date'] !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $formData['hire_date'])) {
-                    $error = 'Please use the YYYY-MM-DD format for the hire date.';
+                } elseif (!scms_phone_number_is_valid($formData['phone'])) {
+                    $error = 'Phone number must contain exactly 10 digits.';
+                } elseif ($formData['hire_date'] !== ''
+                    && !scms_is_valid_non_future_date($formData['hire_date'])
+                    && $formData['hire_date'] !== (string) ($editingRecord['hire_date'] ?? '')) {
+                    $error = 'Hire date must be a valid date no later than today.';
                 } elseif ($formData['salary'] !== '' && (!is_numeric($formData['salary']) || (float) $formData['salary'] < 0)) {
                     $error = 'Salary must be a valid non-negative number.';
                 }
@@ -481,7 +482,7 @@ foreach ($schools as $school) {
                         <div class="filter-toolbar">
                             <label class="filter-search">
                                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                                <input type="search" data-table-search placeholder="Search by name, employee ID, department, or phone" aria-label="Search staff list">
+                                <input type="search" data-table-search placeholder="Search by name, employee ID, email, phone, or department" aria-label="Search staff list">
                             </label>
                             <select class="filter-select" name="school_id" aria-label="Filter by school" onchange="this.form.submit()">
                                 <?php foreach ($schools as $school): ?>
@@ -490,19 +491,19 @@ foreach ($schools as $school) {
                                     </option>
                                 <?php endforeach; ?>
                             </select>
-                            <select class="filter-select" data-table-filter="4" aria-label="Filter by department">
+                            <select class="filter-select" data-table-filter="5" aria-label="Filter by department">
                                 <option value="">All Departments</option>
                                 <?php foreach (array_keys($departmentCounts) as $department): ?>
                                     <option value="<?= scms_escape($department) ?>"><?= scms_escape($department) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <select class="filter-select" data-table-filter="5" aria-label="Filter by role">
+                            <select class="filter-select" data-table-filter="6" aria-label="Filter by role">
                                 <option value="">All Roles</option>
                                 <?php foreach (array_keys($roleCounts) as $role): ?>
                                     <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $role))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $role))) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <select class="filter-select" data-table-filter="7" aria-label="Filter by status">
+                            <select class="filter-select" data-table-filter="8" aria-label="Filter by status">
                                 <option value="">All Statuses</option>
                                 <?php foreach (['active', 'on_leave', 'suspended', 'inactive'] as $status): ?>
                                     <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $status))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $status))) ?></option>
@@ -523,6 +524,8 @@ foreach ($schools as $school) {
                                     <th>#</th>
                                     <th>Photo</th>
                                     <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
                                     <th>Employee ID</th>
                                     <th>Department</th>
                                     <th>Role</th>
@@ -538,7 +541,20 @@ foreach ($schools as $school) {
                                             <td><img class="staff-photo" src="<?= scms_escape($staffMember['profile_image_path']) ?>" alt="" onerror="this.onerror=null;this.src='assets/images/staff-placeholder.svg';"></td>
                                             <td class="name-cell">
                                                 <strong><?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?></strong>
-                                                <small><?= scms_escape($staffMember['email'] ?? '-') ?></small>
+                                            </td>
+                                            <td class="staff-email">
+                                                <?php if (!empty($staffMember['email']) && filter_var($staffMember['email'], FILTER_VALIDATE_EMAIL)): ?>
+                                                    <a href="mailto:<?= scms_escape($staffMember['email']) ?>"><?= scms_escape($staffMember['email']) ?></a>
+                                                <?php else: ?>
+                                                    <?= scms_escape($staffMember['email'] ?? '-') ?>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td class="staff-phone">
+                                                <?php if (!empty($staffMember['phone']) && scms_phone_number_is_valid((string) $staffMember['phone'])): ?>
+                                                    <a href="tel:<?= scms_escape($staffMember['phone']) ?>"><?= scms_escape($staffMember['phone']) ?></a>
+                                                <?php else: ?>
+                                                    <?= scms_escape($staffMember['phone'] ?? '-') ?>
+                                                <?php endif; ?>
                                             </td>
                                             <td class="employee-code"><?= scms_escape($staffMember['sdms_code']) ?></td>
                                             <td><?= scms_escape($staffMember['department']) ?></td>

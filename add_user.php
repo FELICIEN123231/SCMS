@@ -44,6 +44,7 @@ foreach ($roles as $roleId => $roleName) {
 $formUser = [
     'username' => '',
     'email' => '',
+    'phone' => '',
     'first_name' => '',
     'last_name' => '',
     'role' => $defaultRoleId,
@@ -59,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $formUser['username'] = is_string($_POST['username'] ?? null) ? trim($_POST['username']) : '';
         $formUser['email'] = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+        $formUser['phone'] = is_string($_POST['phone'] ?? null) ? trim($_POST['phone']) : '';
         $formUser['first_name'] = is_string($_POST['first_name'] ?? null) ? trim($_POST['first_name']) : '';
         $formUser['last_name'] = is_string($_POST['last_name'] ?? null) ? trim($_POST['last_name']) : '';
         $formUser['role'] = is_string($_POST['role'] ?? null) ? $_POST['role'] : '';
@@ -84,6 +86,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Please enter an email address.';
         } elseif (!filter_var($formUser['email'], FILTER_VALIDATE_EMAIL) || strlen($formUser['email']) > 254) {
             $errors[] = 'Please enter a valid email address.';
+        }
+        if (!scms_phone_number_is_valid($formUser['phone'])) {
+            $errors[] = 'Phone number must contain exactly 10 digits.';
         }
         if (!isset($roles[(int) $formUser['role']])) {
             $errors[] = 'Please select a valid role.';
@@ -120,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'first_name' => $formUser['first_name'],
                     'last_name' => $formUser['last_name'],
                     'image_path' => $imagePath,
-                    'telephone_number' => null,
+                    'telephone_number' => $formUser['phone'] !== '' ? $formUser['phone'] : null,
                     'password_hash' => password_hash($password, PASSWORD_DEFAULT),
                     'role_id' => (int) $formUser['role'],
                     'status' => $formUser['status'],
@@ -480,6 +485,10 @@ $csrfToken = scms_csrf_token();
                     <label for="email">Email <span class="required" title="Required">*</span></label>
                     <input id="email" name="email" type="email" maxlength="254" value="<?= scms_escape($formUser['email']) ?>" required autocomplete="email">
                   </div>
+                  <div class="field full">
+                    <label for="phone">Phone number</label>
+                    <input id="phone" name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits." placeholder="10 digits" value="<?= scms_escape($formUser['phone']) ?>" autocomplete="tel">
+                  </div>
                   <div class="field">
                     <label for="role">Role</label>
                     <select id="role" name="role">
@@ -543,6 +552,11 @@ $csrfToken = scms_csrf_token();
                 <strong class="summary-value" id="summaryEmail">—</strong>
               </div>
               <div class="summary-row">
+                <span class="summary-icon" aria-hidden="true"><i class="fa-solid fa-phone"></i></span>
+                <span class="summary-label">Phone</span>
+                <strong class="summary-value" id="summaryPhone">—</strong>
+              </div>
+              <div class="summary-row">
                 <span class="summary-icon" aria-hidden="true"><i class="fa-solid fa-user-tag"></i></span>
                 <span class="summary-label">Role</span>
                 <strong class="summary-value" id="summaryRole">—</strong>
@@ -582,6 +596,7 @@ $csrfToken = scms_csrf_token();
         'first_name': document.getElementById('summaryName'),
         'last_name': document.getElementById('summaryName'),
         'email': document.getElementById('summaryEmail'),
+        'phone': document.getElementById('summaryPhone'),
         'role': document.getElementById('summaryRole'),
         'status': document.getElementById('summaryStatus')
       };
@@ -592,12 +607,13 @@ $csrfToken = scms_csrf_token();
         summaryFields['first_name'].textContent = name;
         summaryFields['last_name'].textContent = name;
         summaryFields['email'].textContent = document.getElementById('email').value.trim() || '—';
+        summaryFields['phone'].textContent = document.getElementById('phone').value.trim() || '—';
         var roleSelect = document.getElementById('role') || document.querySelector('select[name="role"]');
         summaryFields['role'].textContent = roleSelect ? roleSelect.options[roleSelect.selectedIndex].text : '—';
         var statusSelect = document.getElementById('status') || document.querySelector('select[name="status"]');
         summaryFields['status'].textContent = statusSelect ? statusSelect.options[statusSelect.selectedIndex].text : '—';
       }
-      document.querySelectorAll('#first_name, #last_name, #email, select[name="role"], select[name="status"]').forEach(function(input) {
+      document.querySelectorAll('#first_name, #last_name, #email, #phone, select[name="role"], select[name="status"]').forEach(function(input) {
         input.addEventListener('input', updateSummary);
         input.addEventListener('change', updateSummary);
       });

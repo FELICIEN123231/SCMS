@@ -81,6 +81,10 @@ SCMS/
 
 6. On the first database-backed request, pending files in `database/migrations/` are applied once and recorded in `schema_migrations`. The runner serializes migration execution with a MySQL advisory lock. Every new migration file must use a unique name such as `003_add_students.sql`; review and back up the database before adding migrations. Migration SQL runs automatically with the migration account's privileges, including any destructive statements, so only trusted, reviewed files belong in this directory.
 
+Migration `025_ten_digit_phone_numbers.sql` adds write-time database guards for staff, student/guardian, school, and user phone fields. Non-empty values must be exactly 10 ASCII digits; blank and `NULL` remain allowed. Existing records are not rewritten. If an older value does not meet the new rule, correct it through the appropriate management page when that record is next edited.
+
+Migration `026_staff_student_date_validation.sql` rejects future staff hire dates and student birth dates that indicate an age under three on inserts or when those date fields are changed. Existing dates are preserved and can be corrected through staff/student management pages.
+
 7. Open [http://localhost/SCMS/home.php](http://localhost/SCMS/home.php) and choose **Sign in**, or visit [http://localhost/SCMS/login.php](http://localhost/SCMS/login.php). Signed-in administrators can select **Manage users** from the dashboard.
 
 The public home and account-help pages can load without a database. Sign-in and protected dashboard requests require the `scms` database, imported schema, and both sets of configured database credentials because pending migrations run automatically. Credentials are not stored in local project files. No `.env` file is used.

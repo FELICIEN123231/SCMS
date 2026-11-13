@@ -1325,6 +1325,7 @@ body.dashboard-body { min-width: 320px; margin: 0; color: #12294b; background: #
     .dashboard-student-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
     .dashboard-student-copy strong { overflow: hidden; color: #17325a; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
     .dashboard-student-copy small { overflow: hidden; color: #6681a9; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+    .dashboard-student-contact { color: #526b8e !important; }
     .dashboard-student-status { width: fit-content; padding: 2px 6px; border-radius: 10px; background: #e6f8f2; color: #118163; font-size: 7px; text-transform: capitalize; }
     .dashboard-student-date { max-width: 92px; color: #6882a9; font-size: 8px; text-align: right; }
     .dashboard-student-state { display: grid; min-height: 120px; place-items: center; padding: 18px; color: #7488a6; font-size: 10px; line-height: 1.5; text-align: center; }

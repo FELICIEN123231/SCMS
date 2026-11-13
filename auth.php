@@ -48,6 +48,38 @@ function scms_csrf_is_valid(mixed $token): bool
         && hash_equals($_SESSION['csrf_token'], $token);
 }
 
+function scms_phone_number_is_valid(string $phone): bool
+{
+    return $phone === '' || preg_match('/^[0-9]{10}$/D', $phone) === 1;
+}
+
+function scms_is_valid_date(string $date): bool
+{
+    $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+    $dateErrors = DateTimeImmutable::getLastErrors();
+
+    return $parsed !== false
+        && $parsed->format('Y-m-d') === $date
+        && ($dateErrors === false || ($dateErrors['warning_count'] === 0 && $dateErrors['error_count'] === 0));
+}
+
+function scms_is_valid_non_future_date(string $date): bool
+{
+    return scms_is_valid_date($date)
+        && $date <= (new DateTimeImmutable('today'))->format('Y-m-d');
+}
+
+function scms_is_valid_student_birth_date(string $date): bool
+{
+    return scms_is_valid_date($date)
+        && $date <= (new DateTimeImmutable('today'))->modify('-3 years')->format('Y-m-d');
+}
+
+function scms_latest_student_birth_date(): string
+{
+    return (new DateTimeImmutable('today'))->modify('-3 years')->format('Y-m-d');
+}
+
 function scms_current_user(): ?array
 {
     if (!isset($_SESSION['user_id']) || !is_int($_SESSION['user_id']) || $_SESSION['user_id'] < 1) {

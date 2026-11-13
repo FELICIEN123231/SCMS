@@ -43,7 +43,9 @@
       type === 'students' ? record.sdms_code : record.employee_code,
       type === 'students' ? record.class_name : record.department,
       type === 'students' ? record.section : record.role,
-      record.status
+      record.status,
+      type === 'staff' ? record.email : '',
+      type === 'staff' ? record.phone : ''
     ].filter(Boolean).join(' ');
 
     var avatar = document.createElement('span');
@@ -67,6 +69,13 @@
       .filter(Boolean)
       .join(' · ');
 
+    var contact = null;
+    if (type === 'staff' && (record.email || record.phone)) {
+      contact = document.createElement('small');
+      contact.className = 'dashboard-student-contact';
+      contact.textContent = [record.email, record.phone].filter(Boolean).join(' · ');
+    }
+
     var recordStatus = document.createElement('span');
     recordStatus.className = 'dashboard-student-status';
     recordStatus.textContent = record.status || 'Unknown';
@@ -76,7 +85,9 @@
     date.dateTime = record.updated_at;
     date.textContent = formatDate(record.updated_at);
 
-    details.append(name, info, recordStatus);
+    details.append(name, info);
+    if (contact) details.appendChild(contact);
+    details.appendChild(recordStatus);
     row.append(avatar, details, date);
     return row;
   }
@@ -237,6 +248,13 @@
       }
       if (document.getElementById('recentStaff') && !Array.isArray(payload.staff)) {
         throw new Error('The recent staff response was invalid.');
+      }
+      if (Array.isArray(payload.staff)) {
+        payload.staff.forEach(function (record) {
+          if (!record || typeof record.email !== 'string' || typeof record.phone !== 'string') {
+            throw new Error('The staff contact response was invalid.');
+          }
+        });
       }
       var generatedAt = new Date(payload.generated_at);
       if (Number.isNaN(generatedAt.getTime())) {

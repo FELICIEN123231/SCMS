@@ -75,15 +75,7 @@ $form = [
 $profileImagePath = (string) ($record['profile_image_path'] ?? 'assets/images/user-placeholder.svg');
 $error = '';
 
-$isValidDate = static function (string $date): bool {
-    $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-    $dateErrors = DateTimeImmutable::getLastErrors();
-    return $parsed !== false
-        && $parsed->format('Y-m-d') === $date
-        && ($dateErrors === false || ($dateErrors['warning_count'] === 0 && $dateErrors['error_count'] === 0));
-};
-$latestBirthdate = (new DateTimeImmutable('today'))->modify('-1 day')->format('Y-m-d');
-$isPastDate = static fn (string $date): bool => $isValidDate($date) && $date < date('Y-m-d');
+$latestBirthdate = scms_latest_student_birth_date();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach (array_keys($form) as $key) {
@@ -114,13 +106,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Please select a valid student status.';
     } elseif ($form['email'] !== '' && (!filter_var($form['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($form['email']) > 255)) {
         $error = 'Please enter a valid email address.';
-    } elseif ($form['phone'] !== '' && !preg_match('/^\+?[0-9\s()\-]{7,30}$/', $form['phone'])) {
-        $error = 'Please enter a valid phone number.';
-    } elseif ($form['guardian_phone'] !== '' && !preg_match('/^\+?[0-9\s()\-]{7,30}$/', $form['guardian_phone'])) {
-        $error = 'Please enter a valid guardian phone number.';
-    } elseif ($form['date_of_birth'] !== '' && !$isPastDate($form['date_of_birth'])) {
-        $error = 'Birthdate must be a valid date in the past.';
-    } elseif ($form['enrollment_date'] !== '' && !$isValidDate($form['enrollment_date'])) {
+    } elseif (!scms_phone_number_is_valid($form['phone'])) {
+        $error = 'Phone number must contain exactly 10 digits.';
+    } elseif (!scms_phone_number_is_valid($form['guardian_phone'])) {
+        $error = 'Guardian phone number must contain exactly 10 digits.';
+    } elseif ($form['date_of_birth'] !== ''
+        && !scms_is_valid_student_birth_date($form['date_of_birth'])
+        && $form['date_of_birth'] !== (string) ($record['date_of_birth'] ?? '')) {
+        $error = 'Birthdate must be valid and indicate an age of at least 3 years.';
+    } elseif ($form['enrollment_date'] !== '' && !scms_is_valid_date($form['enrollment_date'])) {
         $error = 'Please use a valid enrollment date.';
     } elseif (mb_strlen($form['guardian_name']) > 160) {
         $error = 'Guardian name must be 160 characters or fewer.';
@@ -280,7 +274,7 @@ $csrfToken = scms_csrf_token();
                     <div class="staff-field">
                         <label for="date_of_birth">Birthdate</label>
                         <input id="date_of_birth" name="date_of_birth" type="date" max="<?= $safe($latestBirthdate) ?>" value="<?= $safe($form['date_of_birth']) ?>">
-                        <small>Birthdate must be in the past.</small>
+                        <small>Student must be at least 3 years old.</small>
                     </div>
                 </div>
             </section>
@@ -308,10 +302,10 @@ $csrfToken = scms_csrf_token();
             <section class="staff-card" aria-labelledby="contact-information-title">
                 <h2 class="staff-card-heading" id="contact-information-title"><span class="heading-icon" aria-hidden="true">☎</span>Contact &amp; Guardian Information</h2>
                 <div class="staff-card-body staff-fields">
-                    <div class="staff-field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel" value="<?= $safe($form['phone']) ?>"><small>Include a country code where applicable.</small></div>
+                    <div class="staff-field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits." placeholder="10 digits" autocomplete="tel" value="<?= $safe($form['phone']) ?>"></div>
                     <div class="staff-field"><label for="email">Email</label><input id="email" name="email" type="email" maxlength="255" autocomplete="email" value="<?= $safe($form['email']) ?>"></div>
                     <div class="staff-field"><label for="guardian_name">Guardian Name</label><input id="guardian_name" name="guardian_name" type="text" maxlength="160" value="<?= $safe($form['guardian_name']) ?>"></div>
-                    <div class="staff-field"><label for="guardian_phone">Guardian Phone</label><input id="guardian_phone" name="guardian_phone" type="tel" maxlength="30" value="<?= $safe($form['guardian_phone']) ?>"></div>
+                    <div class="staff-field"><label for="guardian_phone">Guardian Phone</label><input id="guardian_phone" name="guardian_phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits." placeholder="10 digits" value="<?= $safe($form['guardian_phone']) ?>"></div>
                     <div class="staff-field full"><label for="address">Address</label><textarea id="address" name="address" maxlength="65535"><?= $safe($form['address']) ?></textarea></div>
                 </div>
             </section>

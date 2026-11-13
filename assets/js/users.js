@@ -135,7 +135,7 @@ const scmsApp = {
           },
         },
         columnDefs: [
-          { orderable: false, searchable: false, targets: [0, 6] },
+          { orderable: false, searchable: false, targets: [0, 8] },
         ],
       });
 
