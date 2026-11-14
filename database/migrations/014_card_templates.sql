@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS card_templates (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   school_id BIGINT UNSIGNED NOT NULL,
   name VARCHAR(100) NOT NULL,
-  card_type ENUM('staff', 'student') NOT NULL,
+  card_type ENUM('student', 'staff') NOT NULL,
   layout TEXT NULL,
   is_default BOOLEAN NOT NULL DEFAULT FALSE,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -16,58 +16,47 @@ CREATE TABLE IF NOT EXISTS card_templates (
 
 -- Seed default card templates for each school.
 INSERT INTO card_templates (school_id, name, card_type, layout, is_default, is_active)
-SELECT s.id, 'Staff ID Card', 'staff',
-'<div class="scms-card-print scms-card-staff">
-  <div class="scms-card-band"></div>
-  <div class="scms-card-body">
-    <div class="scms-card-school">{{SCHOOL_NAME}}</div>
-    <div class="scms-card-type">Staff Identification Card</div>
-    <div class="scms-card-photo-wrap">
-      <img class="scms-card-photo" src="{{PHOTO_URL}}" alt="Staff photo">
-    </div>
-    <div class="scms-card-details">
-      <div class="scms-card-field"><span class="scms-card-label">Name</span><span class="scms-card-value">{{PERSON_NAME}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Employee ID</span><span class="scms-card-value">{{PERSON_CODE}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Department</span><span class="scms-card-value">{{DEPARTMENT}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Role</span><span class="scms-card-value">{{ROLE}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Email</span><span class="scms-card-value">{{EMAIL}}</span></div>
-    </div>
-  </div>
-  <div class="scms-card-foot">
-    <div class="scms-card-number">{{CARD_NUMBER}}</div>
-    <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
-    <div class="scms-card-valid">Valid until {{EXPIRY_DATE}}</div>
-  </div>
-</div>',
-TRUE, TRUE
-FROM schools s
-WHERE NOT EXISTS (
-  SELECT 1 FROM card_templates ct WHERE ct.school_id = s.id AND ct.card_type = 'staff'
-);
-
-INSERT INTO card_templates (school_id, name, card_type, layout, is_default, is_active)
 SELECT s.id, 'Student ID Card', 'student',
-'<div class="scms-card-print scms-card-student">
-  <div class="scms-card-band"></div>
-  <div class="scms-card-body">
-    <div class="scms-card-school">{{SCHOOL_NAME}}</div>
-    <div class="scms-card-type">Student Identification Card</div>
-    <div class="scms-card-photo-wrap">
-      <img class="scms-card-photo" src="{{PHOTO_URL}}" alt="Student photo">
+'<article class="scms-card-print scms-card-student scms-card-id1"
+  style="--scms-school-primary:{{SCHOOL_PRIMARY_COLOR}};--scms-school-secondary:{{SCHOOL_SECONDARY_COLOR}}"
+  aria-label="Student identity card for {{PERSON_NAME}}">
+  <header class="scms-card-id1-banner">
+    <div class="scms-card-id1-brand">
+      <div class="scms-card-id1-logo" aria-hidden="true">
+        <span>{{SCHOOL_CODE}}</span>
+        <img src="{{SCHOOL_LOGO_URL}}" alt="">
+      </div>
+      <div class="scms-card-id1-title">
+        <div class="scms-card-school">{{SCHOOL_NAME}}</div>
+        <div class="scms-card-type">Knowledge Today, Success Tomorrow</div>
+      </div>
     </div>
-    <div class="scms-card-details">
-      <div class="scms-card-field"><span class="scms-card-label">Name</span><span class="scms-card-value">{{PERSON_NAME}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Student ID</span><span class="scms-card-value">{{PERSON_CODE}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Email</span><span class="scms-card-value">{{EMAIL}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Card Number</span><span class="scms-card-value">{{CARD_NUMBER}}</span></div>
+  </header>
+  <main class="scms-card-id1-main">
+    <h2 class="scms-card-id1-card-label">Student Identity Card</h2>
+    <figure class="scms-card-photo-wrap">
+      <img class="scms-card-photo" src="{{PHOTO_URL}}" alt="Portrait of {{PERSON_NAME}}">
+    </figure>
+    <dl class="scms-card-details">
+      <div class="scms-card-field"><dt class="scms-card-label">Full Name</dt><dd class="scms-card-value">{{PERSON_NAME}}</dd></div>
+      <div class="scms-card-field"><dt class="scms-card-label">Student ID</dt><dd class="scms-card-value">{{PERSON_CODE}}</dd></div>
+      <div class="scms-card-field"><dt class="scms-card-label">Class</dt><dd class="scms-card-value">{{ROLE}}</dd></div>
+      <div class="scms-card-field"><dt class="scms-card-label">Department</dt><dd class="scms-card-value">{{DEPARTMENT}}</dd></div>
+      <div class="scms-card-field"><dt class="scms-card-label">Academic Year</dt><dd class="scms-card-value">{{ACADEMIC_YEAR}}</dd></div>
+    </dl>
+    <aside class="scms-card-id1-verify" aria-label="Card verification">
+      <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
+      <span>Verify This Card</span>
+    </aside>
+  </main>
+  <footer class="scms-card-id1-footer">
+    <div class="scms-card-id1-dates">
+      <div class="scms-card-date"><span>Issue Date</span><strong>{{ISSUE_DATE_DISPLAY}}</strong></div>
+      <div class="scms-card-date"><span>Expiry Date</span><strong>{{EXPIRY_DATE_DISPLAY}}</strong></div>
     </div>
-  </div>
-  <div class="scms-card-foot">
-    <div class="scms-card-number">{{CARD_NUMBER}}</div>
-    <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
-    <div class="scms-card-valid">Academic Year {{ACADEMIC_YEAR}}</div>
-  </div>
-</div>',
+    <div class="scms-card-id1-motto">Be Inspired. Achieve More.</div>
+  </footer>
+</article>',
 TRUE, TRUE
 FROM schools s
 WHERE NOT EXISTS (

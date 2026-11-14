@@ -48,7 +48,7 @@ if ($selectedSchoolId > 0) {
 }
 
 $typeValue = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['type'] ?? '') : ($_GET['type'] ?? '');
-$filterType = is_string($typeValue) && in_array($typeValue, ['staff', 'student'], true) ? $typeValue : '';
+$filterType = is_string($typeValue) && $typeValue === 'student' ? $typeValue : '';
 $searchValue = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['q'] ?? '') : ($_GET['q'] ?? '');
 $search = is_string($searchValue) ? trim($searchValue) : '';
 $notice = $_SESSION['scms_flash_success'] ?? '';
@@ -210,11 +210,7 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
                 <span class="gallery-tab is-active"><i class="fa-solid fa-grip"></i> Available Templates</span>
                 <form method="get" class="gallery-filter">
                     <input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>">
-                    <select name="type" aria-label="Filter by card type">
-                        <option value="">All types</option>
-                        <option value="student" <?= $filterType === 'student' ? 'selected' : '' ?>>Student</option>
-                        <option value="staff" <?= $filterType === 'staff' ? 'selected' : '' ?>>Staff</option>
-                    </select>
+                    <input type="hidden" name="type" value="student">
                     <input name="q" value="<?= $safe($search) ?>" placeholder="Search templates..." aria-label="Search templates">
                     <button aria-label="Apply filters"><i class="fa-solid fa-magnifying-glass"></i></button>
                 </form>

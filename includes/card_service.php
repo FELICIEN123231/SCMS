@@ -1,29 +1,11 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/school_branding.php';
-
-function scms_card_service_generate(PDO $database, array $data): int
+function scms_card_display_date(?string $date): string
 {
-    // Wrapper hook for future centralization; currently delegates to cards.php inline logic.
-    return 0;
-}
-
-function scms_card_academic_year(): string
-{
-    $now = new DateTime('now');
-    $year = (int) $now->format('Y');
-    return (int) $now->format('n') >= 8
-        ? $year . '-' . ($year + 1)
-        : ($year - 1) . '-' . $year;
-}
-
-function scms_card_display_date(mixed $date): string
-{
-    if (!is_string($date) || $date === '') {
+    if ($date === null || $date === '' || $date === '-') {
         return '-';
     }
-
     $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
     return $parsed !== false && $parsed->format('Y-m-d') === $date
         ? $parsed->format('d/m/Y')
@@ -32,29 +14,7 @@ function scms_card_display_date(mixed $date): string
 
 function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
 {
-    $layouts = [
-        'staff' => '<div class="scms-card-print scms-card-staff">
-  <div class="scms-card-band"></div>
-  <img class="scms-card-logo" src="{{SCHOOL_LOGO_URL}}" alt="School logo">
-  <div class="scms-card-body">
-    <div class="scms-card-school">{{SCHOOL_NAME}}</div>
-    <div class="scms-card-type">Staff Identification Card</div>
-    <div class="scms-card-photo-wrap"><img class="scms-card-photo" src="{{PHOTO_URL}}" alt="Staff photo"></div>
-    <div class="scms-card-details">
-      <div class="scms-card-field"><span class="scms-card-label">Name</span><span class="scms-card-value">{{PERSON_NAME}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Employee ID</span><span class="scms-card-value">{{PERSON_CODE}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Department</span><span class="scms-card-value">{{DEPARTMENT}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Role</span><span class="scms-card-value">{{ROLE}}</span></div>
-      <div class="scms-card-field"><span class="scms-card-label">Email</span><span class="scms-card-value">{{EMAIL}}</span></div>
-    </div>
-  </div>
-  <div class="scms-card-foot">
-    <div class="scms-card-number">{{CARD_NUMBER}}</div>
-    <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
-    <div class="scms-card-valid">Valid until {{EXPIRY_DATE}}</div>
-  </div>
-</div>',
-        'student' => '<div class="scms-card-print scms-card-student">
+    $layout = '<div class="scms-card-print scms-card-student">
   <div class="scms-card-band"></div>
   <img class="scms-card-logo" src="{{SCHOOL_LOGO_URL}}" alt="School logo">
   <div class="scms-card-body">
@@ -73,8 +33,7 @@ function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
     <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
     <div class="scms-card-valid">Academic Year {{ACADEMIC_YEAR}}</div>
   </div>
-</div>',
-    ];
+</div>';
 
     $exists = $database->prepare(
         'SELECT id FROM card_templates WHERE school_id = :school_id AND card_type = :card_type LIMIT 1'
@@ -84,16 +43,12 @@ function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
          VALUES (:school_id, :name, :card_type, :layout, 1, 1)'
     );
 
-    foreach ($layouts as $cardType => $layout) {
-        $exists->execute(['school_id' => $schoolId, 'card_type' => $cardType]);
-        if ($exists->fetchColumn() !== false) {
-            continue;
-        }
-
+    $exists->execute(['school_id' => $schoolId, 'card_type' => 'student']);
+    if ($exists->fetchColumn() === false) {
         $insert->execute([
             'school_id' => $schoolId,
-            'name' => ucfirst($cardType) . ' ID Card',
-            'card_type' => $cardType,
+            'name' => 'Student ID Card',
+            'card_type' => 'student',
             'layout' => $layout,
         ]);
     }
@@ -133,7 +88,7 @@ function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
 
 function scms_card_add_logo_fallback(string $layout, string $rendered, string $logoUrl): string
 {
-    if ($logoUrl === '' || str_contains($layout, '{{SCHOOL_LOGO_URL}}')) {
+    if ($logoUrl === '' || str_contains($rendered, '{{SCHOOL_LOGO_URL}}')) {
         return $rendered;
     }
 
@@ -184,7 +139,7 @@ function scms_card_render_template(string $layout, array $data): string
         $rendered
     );
 
-    return scms_card_add_logo_fallback($layout, $rendered, $schoolLogo);
+    return scms_card_add_logo_fallback($rendered, $rendered, $schoolLogo);
 }
 
 function scms_card_service_render_html(array $card, string $schoolName, string $schoolCode, string $academicYear, array $schoolBranding = []): string
