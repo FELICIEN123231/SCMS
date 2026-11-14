@@ -133,7 +133,7 @@ function scms_card_resolve_person(PDO $database, int $schoolId, string $sourceTy
             'person_photo' => (is_string($student['profile_image_path']) && $student['profile_image_path'] !== '')
                 ? $student['profile_image_path']
                 : 'assets/images/user-placeholder.svg',
-            'department' => null,
+            'department' => $student['registered_section'] ?? null,
             'role' => trim((string) $student['registered_class_name'] . ($student['registered_section'] ? ' ' . $student['registered_section'] : '')),
         ];
     }
@@ -274,8 +274,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $personEmail = $student['email'] !== null && $student['email'] !== '' ? $student['email'] : null;
             $personCode = $student['admission_number'];
             $personPhoto = $student['profile_image_path'] !== '' ? $student['profile_image_path'] : 'assets/images/user-placeholder.svg';
-            $department = null;
+            $department = $student['registered_section'] ?? null;
             $role = trim((string) $student['registered_class_name'] . ($student['registered_section'] ? ' ' . $student['registered_section'] : ''));
+            $section = $student['registered_section'] ?? null;
         } else {
             $us = $database->prepare('SELECT u.*, r.name AS role_name FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.id = :id AND u.school_id = :school_id LIMIT 1');
             $us->execute(['id' => $sourceId, 'school_id' => $selectedSchoolId]);
@@ -308,7 +309,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $expiryDateValue = ($expiryDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $expiryDate)) ? (string) $expiryDate : date('Y-m-d', strtotime('+3 years'));
 
         try {
-            $ins = $database->prepare('INSERT INTO id_cards (school_id, card_number, card_type, source_type, source_id, person_name, person_email, person_code, person_photo, department, role, template_id, status, issue_date, expiry_date, qr_payload, generated_by) VALUES (:school_id, :card_number, :card_type, :source_type, :source_id, :person_name, :person_email, :person_code, :person_photo, :department, :role, :template_id, :status, :issue_date, :expiry_date, :qr_payload, :generated_by)');
+            $ins = $database->prepare('INSERT INTO id_cards (school_id, card_number, card_type, source_type, source_id, person_name, person_email, person_code, person_photo, department, role, section, template_id, status, issue_date, expiry_date, qr_payload, generated_by) VALUES (:school_id, :card_number, :card_type, :source_type, :source_id, :person_name, :person_email, :person_code, :person_photo, :department, :role, :section, :template_id, :status, :issue_date, :expiry_date, :qr_payload, :generated_by)');
             $ins->execute([
                 'school_id' => $selectedSchoolId,
                 'card_number' => $cardNumber,
@@ -321,6 +322,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'person_photo' => $personPhoto,
                 'department' => $department,
                 'role' => $role,
+                'section' => $section,
                 'template_id' => $templateId,
                 'status' => 'active',
                 'issue_date' => $issueDateValue,

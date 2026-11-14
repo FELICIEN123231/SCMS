@@ -372,10 +372,10 @@ function scms_card_generator_save(PDO $database, int $schoolId, int $userId, arr
         $insertCard = $database->prepare(
             'INSERT INTO id_cards
              (school_id, card_number, card_type, source_type, source_id, person_name, person_email, person_code,
-              person_photo, department, role, template_id, status, issue_date, expiry_date, qr_payload, generated_by, generation_batch_id)
+              person_photo, department, role, section, template_id, status, issue_date, expiry_date, qr_payload, generated_by, generation_batch_id)
              VALUES
              (:school_id, :card_number, :card_type, :source_type, :source_id, :person_name, :person_email, :person_code,
-              :person_photo, :department, :role, :template_id, :status, :issue_date, :expiry_date, :qr_payload, :generated_by, :generation_batch_id)'
+              :person_photo, :department, :role, :section, :template_id, :status, :issue_date, :expiry_date, :qr_payload, :generated_by, :generation_batch_id)'
         );
         foreach ($eligible as $person) {
             $cardNumber = $slugCode . '-' . $typeCode . '-' . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
@@ -402,6 +402,7 @@ function scms_card_generator_save(PDO $database, int $schoolId, int $userId, arr
                 'person_photo' => $person['person_photo'],
                 'department' => $person['department'],
                 'role' => $person['person_role'],
+                'section' => $person['section'] ?? null,
                 'template_id' => $request['template_id'],
                 'status' => 'active',
                 'issue_date' => $request['issue_date'],

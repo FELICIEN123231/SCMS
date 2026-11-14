@@ -32,6 +32,7 @@ function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
     <div class="scms-card-details">
       <div class="scms-card-field"><span class="scms-card-label">Name</span><span class="scms-card-value">{{PERSON_NAME}}</span></div>
       <div class="scms-card-field"><span class="scms-card-label">Student ID</span><span class="scms-card-value">{{PERSON_CODE}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Section</span><span class="scms-card-value">{{SECTION}}</span></div>
       <div class="scms-card-field"><span class="scms-card-label">Email</span><span class="scms-card-value">{{EMAIL}}</span></div>
       <div class="scms-card-field"><span class="scms-card-label">Card Number</span><span class="scms-card-value">{{CARD_NUMBER}}</span></div>
     </div>
@@ -196,6 +197,7 @@ function scms_card_render_template(string $layout, array $data): string
         '{{ACADEMIC_YEAR}}' => htmlspecialchars((string) ($data['academic_year'] ?? scms_card_academic_year()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{DEPARTMENT}}' => htmlspecialchars((string) ($data['department'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{ROLE}}' => htmlspecialchars((string) ($data['role'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{SECTION}}' => htmlspecialchars((string) ($data['section'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{PHOTO_URL}}' => htmlspecialchars((string) ($data['photo_url'] ?? 'assets/images/staff-placeholder.svg'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
     ];
     $rendered = strtr($layout, $replacements);
@@ -226,6 +228,7 @@ function scms_card_service_render_html(array $card, string $schoolName, string $
         'academic_year' => $academicYear,
         'department' => $card['department'] ?? '-',
         'role' => $card['role'] ?? '-',
+        'section' => $card['section'] ?? '-',
         'photo_url' => $card['person_photo'] ?? 'assets/images/staff-placeholder.svg',
     ]);
 }

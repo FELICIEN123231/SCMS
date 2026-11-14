@@ -1,0 +1,2 @@
+ALTER TABLE id_cards
+  ADD COLUMN section VARCHAR(50) NULL AFTER role;

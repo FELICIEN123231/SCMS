@@ -45,8 +45,8 @@ function scms_card_generator_people_query(
         $from = ' FROM students p INNER JOIN school_classes c ON c.id = p.class_id AND c.school_id = p.school_id';
         $select = "SELECT p.id, 'student' AS source_type, p.first_name, p.last_name,
                           p.admission_number AS person_code, p.email AS person_email,
-                          p.profile_image_path AS person_photo, NULL AS department,
-                          CONCAT(c.class_name, CASE WHEN c.section = '' THEN '' ELSE CONCAT(' ', c.section) END) AS person_role,
+                          p.profile_image_path AS person_photo, c.section AS department,
+                          c.class_name AS person_role,
                           c.class_name, c.section, c.id AS class_id";
         $where = "p.school_id = :school_id AND p.status = 'active'";
         $name = "CONCAT(p.first_name, ' ', p.last_name)";
@@ -344,6 +344,7 @@ function scms_card_generator_render(
         'person_photo' => $person['person_photo'],
         'department' => $person['department'],
         'role' => $person['person_role'],
+        'section' => $person['section'] ?? '-',
         'card_number' => $cardNumber,
         'qr_payload' => $qrPayload,
         'issue_date' => $issueDate,
@@ -381,6 +382,7 @@ function scms_card_generator_response_cards(PDO $database, int $batchId, int $sc
             'person_photo' => $card['person_photo'],
             'department' => $card['department'],
             'person_role' => $card['role'],
+            'section' => $card['section'],
         ];
         $card['rendered_html'] = scms_card_generator_render(
             $person,
