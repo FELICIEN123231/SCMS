@@ -28,7 +28,7 @@ SELECT s.id, 'Student ID Card', 'student',
       </div>
       <div class="scms-card-id1-title">
         <div class="scms-card-school">{{SCHOOL_NAME}}</div>
-        <div class="scms-card-type">Knowledge Today, Success Tomorrow</div>
+        <div class="scms-card-type">Discipline, Success & Wisdom</div>
       </div>
     </div>
   </header>

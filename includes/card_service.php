@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/school_branding.php';
+
 function scms_card_display_date(?string $date): string
 {
     if ($date === null || $date === '' || $date === '-') {
@@ -12,11 +14,17 @@ function scms_card_display_date(?string $date): string
         : $date;
 }
 
+function scms_card_academic_year(): string
+{
+    $year = (int) date('Y');
+    return (int) date('n') >= 8 ? $year . ' - ' . ($year + 1) : ($year - 1) . ' - ' . $year;
+}
+
 function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
 {
     $layout = '<div class="scms-card-print scms-card-student">
   <div class="scms-card-band"></div>
-  <img class="scms-card-logo" src="{{SCHOOL_LOGO_URL}}" alt="School logo">
+  <img class="scms-card-logo scms-card-logo-left" src="{{SCHOOL_LOGO_URL}}" alt="School logo">
   <div class="scms-card-body">
     <div class="scms-card-school">{{SCHOOL_NAME}}</div>
     <div class="scms-card-type">Student Identification Card</div>
@@ -84,18 +92,76 @@ function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
             ]);
         }
     }
+
+    // ---- Staff default inline template ----
+    $staffLayout = '<div class="scms-card-print scms-card-staff">
+  <div class="scms-card-band"></div>
+  <img class="scms-card-logo scms-card-logo-left" src="{{SCHOOL_LOGO_URL}}" alt="School logo">
+  <div class="scms-card-body">
+    <div class="scms-card-school">{{SCHOOL_NAME}}</div>
+    <div class="scms-card-type">Staff Identification Card</div>
+    <div class="scms-card-photo-wrap"><img class="scms-card-photo" src="{{PHOTO_URL}}" alt="Staff photo"></div>
+    <div class="scms-card-details">
+      <div class="scms-card-field"><span class="scms-card-label">Name</span><span class="scms-card-value">{{PERSON_NAME}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Employee ID</span><span class="scms-card-value">{{PERSON_CODE}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Department</span><span class="scms-card-value">{{DEPARTMENT}}</span></div>
+      <div class="scms-card-field"><span class="scms-card-label">Role</span><span class="scms-card-value">{{ROLE}}</span></div>
+    </div>
+  </div>
+  <div class="scms-card-foot">
+    <div class="scms-card-number">{{CARD_NUMBER}}</div>
+    <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
+    <div class="scms-card-valid">Valid until {{EXPIRY_DATE_DISPLAY}}</div>
+  </div>
+</div>';
+
+    $exists->execute(['school_id' => $schoolId, 'card_type' => 'staff']);
+    if ($exists->fetchColumn() === false) {
+        $insert->execute([
+            'school_id' => $schoolId,
+            'name' => 'Staff ID Card',
+            'card_type' => 'staff',
+            'layout' => $staffLayout,
+        ]);
+    }
+
+    // ---- Staff reference template (full id1 design) ----
+    $staffReferenceTemplateName = 'Staff ID Card - Blue and Gold';
+    $exists->execute(['school_id' => $schoolId, 'card_type' => 'staff']);
+    $hasStaffTemplates = $exists->fetchColumn() !== false;
+    if ($hasStaffTemplates) {
+        $staffReferenceExists = $database->prepare(
+            'SELECT id FROM card_templates WHERE school_id = :school_id AND card_type = :card_type AND name = :name LIMIT 1'
+        );
+        $staffReferenceExists->execute([
+            'school_id' => $schoolId,
+            'card_type' => 'staff',
+            'name' => $staffReferenceTemplateName,
+        ]);
+        if ($staffReferenceExists->fetchColumn() === false) {
+            $staffLayoutPath = dirname(__DIR__) . '/assets/templates/staff-id-card.html';
+            $staffLayout = file_get_contents($staffLayoutPath);
+            if ($staffLayout === false) {
+                throw new RuntimeException('Unable to load the staff ID card template.');
+            }
+
+            $insertStaffReference = $database->prepare(
+                'INSERT INTO card_templates (school_id, name, card_type, layout, is_default, is_active)
+                 VALUES (:school_id, :name, :card_type, :layout, 0, 1)'
+            );
+            $insertStaffReference->execute([
+                'school_id' => $schoolId,
+                'name' => $staffReferenceTemplateName,
+                'card_type' => 'staff',
+                'layout' => $staffLayout,
+            ]);
+        }
+    }
 }
 
 function scms_card_add_logo_fallback(string $layout, string $rendered, string $logoUrl): string
 {
-    if ($logoUrl === '' || str_contains($rendered, '{{SCHOOL_LOGO_URL}}')) {
-        return $rendered;
-    }
-
-    $logoTag = '<img class="scms-card-logo scms-card-logo-fallback" src="' .
-        htmlspecialchars($logoUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" alt="School logo">';
-
-    return '<span class="scms-card-logo-host">' . $logoTag . $rendered . '</span>';
+    return $rendered;
 }
 
 function scms_card_render_template(string $layout, array $data): string

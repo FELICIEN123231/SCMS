@@ -29,6 +29,17 @@
   object-fit: contain;
 }
 
+.scms-card-logo-left {
+  position: absolute;
+  top: 13px;
+  left: 7px;
+  right: auto;
+  z-index: 1;
+  width: 12mm;
+  height: 10mm;
+  object-fit: contain;
+}
+
 .scms-card-logo[src=""] {
   display: none;
 }

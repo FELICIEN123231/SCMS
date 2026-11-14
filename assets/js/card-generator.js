@@ -468,6 +468,21 @@
     });
   }
 
+  function scmsFitSchoolName(scope) {
+    var elements = scope ? scope.querySelectorAll('.scms-card-school') : document.querySelectorAll('.scms-card-school');
+    elements.forEach(function (el) {
+      var container = el.closest('.scms-card-id1-title');
+      if (!container) return;
+      var maxWidth = container.clientWidth - 10;
+      if (maxWidth <= 0) return;
+      el.style.fontSize = '12px';
+      el.style.transformOrigin = 'left center';
+      while (el.scrollWidth > maxWidth && parseFloat(el.style.fontSize) > 6) {
+        el.style.fontSize = (parseFloat(el.style.fontSize) - 0.5) + 'px';
+      }
+    });
+  }
+
   function showCurrentCard() {
     var card = state.cards[state.currentIndex];
     el.currentCard.innerHTML = '';
@@ -481,6 +496,7 @@
     el.currentCard.innerHTML = card.rendered_html;
     renderQrCodes(el.currentCard, card);
     applyOrientation(card);
+    scmsFitSchoolName(el.currentCard);
     var clippedFields = Array.prototype.slice.call(el.currentCard.querySelectorAll('.scms-card-value')).some(function (field) {
       return field.scrollWidth > field.clientWidth + 1;
     });

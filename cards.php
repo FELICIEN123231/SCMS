@@ -510,11 +510,8 @@ $academicYear = scms_card_academic_year();
                 </div>
                 <?php if ($canGenerate): ?>
                 <a class="cta" href="card_generator.php?school_id=<?= (int) $selectedSchoolId ?>">
-                    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Batch generator
+                    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Generate ID card
                 </a>
-                <button class="cta" type="button" data-open-modal="generate-card-modal" onclick="var m=document.getElementById('generate-card-modal'); if(m){m.classList.add('is-open');document.body.classList.add('modal-open');}">
-                    <i class="fa-solid fa-id-card" aria-hidden="true"></i> Generate ID Card
-                </button>
                 <?php endif; ?>
             </div>
 
@@ -714,7 +711,11 @@ $academicYear = scms_card_academic_year();
     <div class="modal-overlay" id="generate-card-modal">
         <div class="modal" style="max-width:720px;">
             <div class="modal-header">
-                <h2 class="modal-title"><i class="fa-solid fa-id-card" style="color:var(--sm-primary);margin-right:8px;"></i> Generate ID Card</h2>
+                <?php if ($canGenerate): ?>
+                <a class="cta" href="card_generator.php?school_id=<?= (int) $selectedSchoolId ?>">
+                    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Generate ID card
+                </a>
+                <?php endif; ?>
                 <button class="modal-close" type="button" data-close-modal>&times;</button>
             </div>
             <form method="post" action="cards.php?school_id=<?= (int) $selectedSchoolId ?>">
@@ -855,6 +856,30 @@ $academicYear = scms_card_academic_year();
         schoolCode: <?= json_encode($schoolCode, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>,
         academicYear: <?= json_encode($academicYear, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>
     };
+    </script>
+    <script>
+    (function () {
+      var cardTypeSel = document.getElementById('gen_card_type');
+      var templateSel = document.getElementById('gen_template');
+      if (!cardTypeSel || !templateSel) return;
+      function filterTemplates() {
+        var type = cardTypeSel.value;
+        Array.prototype.forEach.call(templateSel.options, function (option) {
+          if (option.value === '') return;
+          option.hidden = option.dataset.type !== type;
+        });
+        var visible = Array.prototype.filter.call(templateSel.options, function (o) { return o.value !== '' && !o.hidden; });
+        if (visible.length) {
+          templateSel.value = visible[0].value;
+          templateSel.disabled = false;
+        } else {
+          templateSel.value = '';
+          templateSel.disabled = true;
+        }
+      }
+      cardTypeSel.addEventListener('change', filterTemplates);
+      filterTemplates();
+    })();
     </script>
 </body>
 </html>

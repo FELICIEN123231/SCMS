@@ -156,6 +156,7 @@
           var qrSize = el.closest('.scms-card-portrait') ? 36 : 60;
           new QRCode(el, { text: card.qr_payload || card.card_number || '', width: qrSize, height: qrSize });
         }
+        scmsFitSchoolName();
       }, 50);
     } catch (err) {
       console.error('Failed to render card', err);
@@ -207,17 +208,42 @@
     }
   }
 
-  // Search form submit on enter
-  var searchForm = document.getElementById('cards-search-form');
-  if (searchForm) {
-    var searchInput = searchForm.querySelector('input[type="search"]');
-    if (searchInput) {
-      searchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          searchForm.submit();
-        }
-      });
-    }
+// Search form submit on enter
+var searchForm = document.getElementById('cards-search-form');
+if (searchForm) {
+  var searchInput = searchForm.querySelector('input[type="search"]');
+  if (searchInput) {
+    searchInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchForm.submit();
+      }
+    });
   }
+}
+
+// Fit school name to its container width by shrinking font size
+function scmsFitSchoolName() {
+  document.querySelectorAll('.scms-card-school').forEach(function (el) {
+    var container = el.closest('.scms-card-id1-title') || el.parentElement;
+    if (!container) return;
+    var maxWidth = container.clientWidth - 10;
+    if (maxWidth <= 0) return;
+    el.style.fontSize = '12px';
+    el.style.transformOrigin = 'left center';
+    while (el.scrollWidth > maxWidth && parseFloat(el.style.fontSize) > 6) {
+      el.style.fontSize = (parseFloat(el.style.fontSize) - 0.5) + 'px';
+    }
+  });
+}
+
+// Apply fit after card is rendered into the print area
+var area = document.getElementById('card-print-area');
+if (area) {
+  var observer = new MutationObserver(function () {
+    scmsFitSchoolName();
+  });
+  observer.observe(area, { childList: true, subtree: true });
+  scmsFitSchoolName();
+}
 })();
