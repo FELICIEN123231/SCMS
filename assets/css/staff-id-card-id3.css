@@ -75,6 +75,8 @@
   object-fit: contain;
   padding: .5mm;
   z-index: 2;
+  border-radius: 50%;
+  background: transparent;
 }
 
 .scms-card-id3-logo-img[src=""],

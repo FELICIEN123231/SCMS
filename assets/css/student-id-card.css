@@ -119,7 +119,7 @@
   overflow: hidden;
   border: .6mm solid var(--scms-id1-accent);
   border-radius: 50%;
-  background: rgba(255,255,255,.1);
+  background: var(--scms-id1-primary);
   color: #fff;
   font-size: 7px;
   font-weight: 800;
@@ -132,7 +132,8 @@
   height: 100%;
   object-fit: contain;
   padding: 1mm;
-  background: #fff;
+  background: var(--scms-id1-primary);
+  border-radius: 50%;
 }
 .scms-card-id1-logo img[src=""] { display:none; }
 
