@@ -1,0 +1,93 @@
+<article class="scms-card-print scms-card-student scms-card-id2"
+  style="--scms-school-primary:{{SCHOOL_PRIMARY_COLOR}};--scms-school-secondary:{{SCHOOL_SECONDARY_COLOR}}"
+  aria-label="Student identity card for {{PERSON_NAME}}">
+
+  <!-- ══ HEADER BANNER ══════════════════════════════════════════ -->
+  <header class="scms-card-id2-banner">
+    <!-- Brand block: circular logo + divider + school name -->
+    <div class="scms-card-id2-brand">
+      <div class="scms-card-id2-logo" aria-hidden="true">
+        <span>{{SCHOOL_CODE}}</span>
+        <img src="{{SCHOOL_LOGO_URL}}" alt="">
+      </div>
+      <div class="scms-card-id2-divider" aria-hidden="true"></div>
+      <div class="scms-card-id2-title">
+        <div class="scms-card-school">{{SCHOOL_NAME}}</div>
+        <div class="scms-card-type">Be Inspired. Achieve More.</div>
+      </div>
+    </div>
+    <!-- Building photo area: uses school building image if available, else pure-CSS gradient -->
+    <div class="scms-card-id2-building" aria-hidden="true">
+      <img src="{{SCHOOL_BUILDING_IMG}}" alt="" onerror="this.style.display='none'">
+    </div>
+  </header>
+
+  <!-- ══ BODY ════════════════════════════════════════════════════ -->
+  <main class="scms-card-id2-main">
+
+    <!-- Student photo -->
+    <figure class="scms-card-photo-wrap">
+      <img class="scms-card-photo" src="{{PHOTO_URL}}" alt="Portrait of {{PERSON_NAME}}">
+    </figure>
+
+    <!-- Field list: navy pill label | value -->
+    <dl class="scms-card-details">
+      <div class="scms-card-field">
+        <dt class="scms-card-label">Full Name</dt>
+        <dd class="scms-card-value">{{PERSON_NAME}}</dd>
+      </div>
+      <div class="scms-card-field">
+        <dt class="scms-card-label">Student ID</dt>
+        <dd class="scms-card-value">{{PERSON_CODE}}</dd>
+      </div>
+      <div class="scms-card-field">
+        <dt class="scms-card-label">Class</dt>
+        <dd class="scms-card-value">{{ROLE}}</dd>
+      </div>
+      <div class="scms-card-field">
+        <dt class="scms-card-label">Department</dt>
+        <dd class="scms-card-value">{{DEPARTMENT}}</dd>
+      </div>
+      <div class="scms-card-field">
+        <dt class="scms-card-label">Academic Year</dt>
+        <dd class="scms-card-value">{{ACADEMIC_YEAR}}</dd>
+      </div>
+    </dl>
+
+    <!-- QR code + verify pill -->
+    <aside class="scms-card-id2-verify" aria-label="Card verification">
+      <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
+      <span>Verify This Card</span>
+    </aside>
+
+  </main>
+
+  <!-- ══ FOOTER ══════════════════════════════════════════════════ -->
+  <footer class="scms-card-id2-footer">
+
+    <!-- Issue / Expiry dates -->
+    <div class="scms-card-id2-dates">
+      <div class="scms-card-date">
+        <span class="scms-card-date-icon" aria-hidden="true">📅</span>
+        <div class="scms-card-date-info">
+          <span>Issue Date:</span>
+          <strong>{{ISSUE_DATE_DISPLAY}}</strong>
+        </div>
+      </div>
+      <div class="scms-card-date">
+        <span class="scms-card-date-icon" aria-hidden="true">📅</span>
+        <div class="scms-card-date-info">
+          <span>Expiry Date:</span>
+          <strong>{{EXPIRY_DATE_DISPLAY}}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Graduation cap + motto (right side) -->
+    <div class="scms-card-id2-brand-footer">
+      <span class="scms-card-id2-cap" aria-hidden="true">🎓</span>
+      <div class="scms-card-id2-motto">Be Inspired. Achieve More.</div>
+    </div>
+
+  </footer>
+</article>

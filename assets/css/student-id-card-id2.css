@@ -1,0 +1,464 @@
+/* =============================================================
+   ID2 Student Card Template — scms-card-id2
+   Visual style: dark navy pill labels, gold wave arcs,
+   school building photo bleed in header.
+   Replicates the exact design of images/ID2.png
+   ============================================================= */
+
+/* ── Shell ──────────────────────────────────────────────────── */
+.scms-card-id2 {
+  position: relative;
+  display: flex;
+  width: 85.6mm;
+  height: 54mm;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid #b0d2f9;
+  border-radius: 4mm;
+  background: #f4f8ff;
+  box-shadow: 0 3mm 8mm rgba(9, 43, 82, .18);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+
+  /* School-customisable colour tokens */
+  --scms-id2-primary:  var(--scms-school-primary,  #002359);
+  --scms-id2-accent:   var(--scms-school-secondary, #fed12e);
+  --scms-id2-dark:     #01245d;
+  --scms-id2-surface:  #f4f8ff;
+  --scms-id2-text:     #00235c;
+  --scms-id2-heading:  #0c4ec0;
+}
+
+@supports (background: color-mix(in srgb, #000 25%, #fff)) {
+  .scms-card-id2 {
+    --scms-id2-dark:    color-mix(in srgb, var(--scms-id2-primary) 25%, #071d3b);
+    --scms-id2-heading: color-mix(in srgb, var(--scms-id2-primary) 60%, #0879fa);
+  }
+}
+
+.scms-card-id2 *,
+.scms-card-id2 *::before,
+.scms-card-id2 *::after { box-sizing: border-box; }
+
+/* ── HEADER BANNER ──────────────────────────────────────────── */
+.scms-card-id2-banner {
+  position: relative;
+  flex: 0 0 28%;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  color: #fff;
+  /* Deep navy gradient base */
+  background: linear-gradient(105deg, var(--scms-id2-dark) 0%, var(--scms-id2-primary) 100%);
+}
+
+/* Gold diagonal stripe that slashes across the right side of header */
+.scms-card-id2-banner::before {
+  content: "";
+  position: absolute;
+  top: -40%;
+  right: 34%;
+  width: 5%;
+  height: 180%;
+  background: var(--scms-id2-accent);
+  transform: skewX(-18deg);
+  opacity: .9;
+  z-index: 2;
+}
+
+/* Subtle angled light accent line to the right of the gold stripe */
+.scms-card-id2-banner::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  right: 31%;
+  width: 1.5%;
+  height: 180%;
+  background: rgba(173, 220, 255, .55);
+  transform: skewX(-18deg);
+  z-index: 2;
+}
+
+/* ── School building photo (right portion of header) ─────── */
+.scms-card-id2-building {
+  position: absolute;
+  inset: 0 0 0 38%;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.scms-card-id2-building img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
+
+/* Fade the building photo into navy on its left edge */
+.scms-card-id2-building::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, var(--scms-id2-primary) 0%, transparent 60%);
+  z-index: 1;
+}
+
+/* Gold wave arc over the building photo (bottom-right of header) */
+.scms-card-id2-building::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 90% 130%,
+    transparent 0 26%,
+    var(--scms-id2-accent) 26.5% 29.5%,
+    transparent 30%);
+  z-index: 2;
+}
+
+/* ── Brand block: logo + divider + school name ───────────── */
+.scms-card-id2-brand {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  padding: 1.5mm 2mm 1.5mm 2.5mm;
+  /* Stop before the gold stripe */
+  max-width: 63%;
+}
+
+/* Circular logo */
+.scms-card-id2-logo {
+  position: relative;
+  display: grid;
+  width: 12mm;
+  height: 12mm;
+  flex: 0 0 12mm;
+  place-items: center;
+  overflow: hidden;
+  border: .6mm solid var(--scms-id2-accent);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+  font-size: 7px;
+  font-weight: 800;
+}
+
+.scms-card-id2-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 1mm;
+  background: #fff;
+}
+.scms-card-id2-logo img[src=""] { display: none; }
+
+/* Thin vertical white divider */
+.scms-card-id2-divider {
+  flex: 0 0 .5mm;
+  align-self: stretch;
+  margin: 1mm 0;
+  background: rgba(255, 255, 255, .9);
+}
+
+/* School name + tagline */
+.scms-card-id2-title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .8mm;
+  overflow: hidden;
+}
+
+/* Reuse shared school name styles */
+.scms-card-id2 .scms-card-school {
+  overflow: hidden;
+  color: #fff;
+  font-size: clamp(7px, 3vw, 11px);
+  font-weight: 800;
+  letter-spacing: .025em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.scms-card-id2 .scms-card-type {
+  color: #e7f1ff;
+  font-size: 8px;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* ── BODY / MAIN ────────────────────────────────────────────── */
+.scms-card-id2-main {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  /* 3-column: photo | fields | QR */
+  grid-template-columns: 26% minmax(0, 1fr) 19%;
+  align-items: center;
+  gap: 1mm 2mm;
+  padding: 2mm 2.5mm 1.5mm;
+  background-color: var(--scms-id2-surface);
+  /* Subtle radial decorative tint (matches ID2 body highlight) */
+  background-image:
+    radial-gradient(ellipse at 93% 78%, transparent 0 27%, rgba(46, 137, 222, .055) 27.2% 27.7%, transparent 28% 32%, rgba(46, 137, 222, .045) 32.2% 32.7%, transparent 33%),
+    radial-gradient(ellipse at 95% 55%, rgba(86, 159, 231, .10), transparent 36%);
+}
+
+/* Photo — grid column 1, all rows */
+.scms-card-id2-main > .scms-card-photo-wrap {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+
+/* Fields — grid column 2, all rows */
+.scms-card-id2-main > .scms-card-details {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+/* QR — grid column 3, all rows */
+.scms-card-id2-main > .scms-card-id2-verify {
+  grid-column: 3;
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+/* ── Photo ──────────────────────────────────────────────────── */
+.scms-card-id2 .scms-card-photo-wrap {
+  min-width: 0;
+  height: 100%;
+  max-height: 38mm;
+  margin: 0;
+  padding: 0;
+}
+
+.scms-card-id2 .scms-card-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: .45mm solid var(--scms-id2-heading);
+  border-radius: 3mm;
+  object-fit: cover;
+  object-position: center top;
+}
+
+/* ── Field list (label pill + value) ───────────────────────── */
+.scms-card-id2 .scms-card-details {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  gap: 1.5mm;
+}
+
+.scms-card-id2 .scms-card-field {
+  display: grid;
+  /* Pill label column | value column */
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2mm;
+  min-width: 0;
+}
+
+/* ── Pill label ─────────────────────────────────────────────── */
+.scms-card-id2 .scms-card-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Fixed width pill so all labels align */
+  min-width: 14mm;
+  padding: .4mm 2mm;
+  border-radius: 50px;
+  background: var(--scms-id2-primary);
+  color: #fff;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.1;
+  margin: 0;
+  white-space: nowrap;
+  text-transform: none;
+}
+
+/* ── Value text ─────────────────────────────────────────────── */
+.scms-card-id2 .scms-card-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  color: var(--scms-id2-text);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* ── QR + Verify ────────────────────────────────────────────── */
+.scms-card-id2-verify {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5mm;
+  color: var(--scms-id2-primary);
+  font-size: 6px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* "Verify This Card" pill */
+.scms-card-id2-verify > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .5mm 2mm;
+  border-radius: 50px;
+  background: var(--scms-id2-primary);
+  color: #fff;
+  font-size: 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.scms-card-id2 .scms-card-qr {
+  position: relative;
+  display: grid;
+  width: 15mm;
+  height: 15mm;
+  max-width: 100%;
+  place-items: center;
+  overflow: hidden;
+  border: .65mm solid var(--scms-id2-heading);
+  border-radius: 2.5mm;
+  padding: 1mm;
+  background:
+    linear-gradient(90deg, #111 18%, transparent 18% 36%, #111 36% 54%, transparent 54% 72%, #111 72%) 0 0/1.5mm 1.5mm,
+    linear-gradient(#111 18%, transparent 18% 36%, #111 36% 54%, transparent 54% 72%, #111 72%) 0 0/1.5mm 1.5mm,
+    #fff;
+  color: #fff;
+  flex: 0 0 auto;
+}
+
+.scms-card-id2 .scms-card-qr canvas,
+.scms-card-id2 .scms-card-qr img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.scms-card-id2 .scms-card-qr-text { display: none; }
+
+/* ── FOOTER ─────────────────────────────────────────────────── */
+.scms-card-id2-footer {
+  display: flex;
+  min-height: 21%;
+  flex: 0 0 21%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2mm;
+  padding: 1.5mm 2.5mm;
+  color: #fff;
+  /* Gold divider line + navy background + gold arc wave */
+  border-top: 1px solid var(--scms-id2-accent);
+  background:
+    radial-gradient(ellipse at 78% 140%, transparent 0 28%, var(--scms-id2-accent) 28.5% 31%, transparent 31.5%),
+    var(--scms-id2-primary);
+}
+
+/* ── Date blocks ────────────────────────────────────────────── */
+.scms-card-id2-dates {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+}
+
+.scms-card-id2 .scms-card-date {
+  display: flex;
+  align-items: center;
+  gap: 1.5mm;
+}
+
+.scms-card-id2 .scms-card-date-icon {
+  font-size: 8px;
+  color: #7788ae;
+  line-height: 1;
+}
+
+.scms-card-id2 .scms-card-date-info {
+  display: flex;
+  flex-direction: column;
+  gap: .4mm;
+  padding-left: 1.5mm;
+  border-left: .4mm solid rgba(255, 255, 255, .85);
+}
+
+.scms-card-id2 .scms-card-date-info span {
+  font-size: 6px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.scms-card-id2 .scms-card-date-info strong {
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* ── Footer right: grad cap + motto ────────────────────────── */
+.scms-card-id2-brand-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .5mm;
+  max-width: 36%;
+}
+
+.scms-card-id2-cap {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.scms-card-id2-motto {
+  color: #fff;
+  font-size: 7px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: right;
+  /* Gold underline accent */
+  text-decoration: underline;
+  text-decoration-color: var(--scms-id2-accent);
+  text-underline-offset: 1px;
+}
+
+/* ── Size modifier classes (match ID1 conventions) ──────────── */
+.scms-card-id2.scms-card-photo-small .scms-card-id2-main { grid-template-columns: 22% minmax(0, 1fr) 19%; }
+.scms-card-id2.scms-card-photo-large .scms-card-id2-main { grid-template-columns: 30% minmax(0, 1fr) 19%; }
+
+/* Logo alignment modifiers */
+.scms-card-id2.scms-card-logo-center .scms-card-id2-brand { justify-content: center; text-align: center; }
+.scms-card-id2.scms-card-logo-right  .scms-card-id2-brand { flex-direction: row-reverse; justify-content: flex-end; }
+.scms-card-id2.scms-card-header-centered .scms-card-id2-brand { justify-content: center; padding-right: 0; text-align: center; }
+.scms-card-id2.scms-card-header-centered .scms-card-id2-title { align-items: center; }
+
+/* ── Print ──────────────────────────────────────────────────── */
+@media print {
+  .scms-card-id2 {
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

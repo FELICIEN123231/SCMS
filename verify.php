@@ -1032,7 +1032,7 @@ if ($searchedCode !== '') {
                 <form class="verify-form" action="verify.php" method="get">
                     <div class="verify-input-wrap">
                         <i class="fa-solid fa-id-card-clip" aria-hidden="true"></i>
-                        <input class="verify-input" type="text" name="code" value="<?= htmlspecialchars($searchedCode, ENT_QUOTES, 'UTF-8') ?>" placeholder="Enter SDMS Code or Administration # (e.g. 2345678923)..." required autofocus>
+                        <input class="verify-input" type="text" name="code" value="<?= htmlspecialchars($searchedCode, ENT_QUOTES, 'UTF-8') ?>" placeholder="Enter SDMS Code or card number here" aria-label="SDMS Code or Administration Number" required>
                     </div>
                     <button class="verify-submit-btn" type="submit">
                         <i class="fa-solid fa-magnifying-glass"></i> Verify Identity
@@ -1148,7 +1148,7 @@ if ($searchedCode !== '') {
 
                             <div class="result-meta-grid">
                                 <div class="meta-item meta-item-highlight">
-                                    <dt>SDMS Code / Administration #</dt>
+                                    <dt>SDMS Code</dt>
                                     <dd><code><?= htmlspecialchars($cardResult['sdms_code'], ENT_QUOTES, 'UTF-8') ?></code></dd>
                                 </div>
                                 <div class="meta-item">

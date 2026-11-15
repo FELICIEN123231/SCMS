@@ -153,6 +153,7 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="assets/css/cards.css">
     <link rel="stylesheet" href="assets/css/student-id-card.css">
+    <link rel="stylesheet" href="assets/css/student-id-card-id2.css">
     <link rel="stylesheet" href="assets/css/templates.css">
     <link rel="stylesheet" href="assets/css/card-workspace.css">
 </head>

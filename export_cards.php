@@ -72,6 +72,7 @@ $academicYear = scms_card_academic_year();
     <title>Export Cards</title>
     <link rel="stylesheet" href="assets/css/cards.css">
     <link rel="stylesheet" href="assets/css/student-id-card.css">
+    <link rel="stylesheet" href="assets/css/student-id-card-id2.css">
 </head>
 <body class="card-export-page">
 <?php foreach ($cards as $card): ?>

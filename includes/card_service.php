@@ -94,6 +94,33 @@ function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
         }
     }
 
+    // ---- Student ID2 template (pill-label design) ----
+    $id2TemplateName = 'Student ID Card - Pill Label Design';
+    $id2Exists = $database->prepare(
+        'SELECT id FROM card_templates WHERE school_id = :school_id AND card_type = :card_type AND name = :name LIMIT 1'
+    );
+    $id2Exists->execute([
+        'school_id' => $schoolId,
+        'card_type' => 'student',
+        'name' => $id2TemplateName,
+    ]);
+    if ($id2Exists->fetchColumn() === false) {
+        $id2LayoutPath = dirname(__DIR__) . '/assets/templates/student-id-card-id2.html';
+        $id2Layout = file_get_contents($id2LayoutPath);
+        if ($id2Layout !== false) {
+            $insertId2 = $database->prepare(
+                'INSERT INTO card_templates (school_id, name, card_type, layout, is_default, is_active)
+                 VALUES (:school_id, :name, :card_type, :layout, 0, 1)'
+            );
+            $insertId2->execute([
+                'school_id' => $schoolId,
+                'name' => $id2TemplateName,
+                'card_type' => 'student',
+                'layout' => $id2Layout,
+            ]);
+        }
+    }
+
     // ---- Staff default inline template ----
     $staffLayout = '<div class="scms-card-print scms-card-staff">
   <div class="scms-card-band"></div>
@@ -199,6 +226,7 @@ function scms_card_render_template(string $layout, array $data): string
         '{{ROLE}}' => htmlspecialchars((string) ($data['role'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{SECTION}}' => htmlspecialchars((string) ($data['section'] ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         '{{PHOTO_URL}}' => htmlspecialchars((string) ($data['photo_url'] ?? 'assets/images/staff-placeholder.svg'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        '{{SCHOOL_BUILDING_IMG}}' => '',  // ID2 building slot: CSS handles background, img hides itself via onerror
     ];
     $rendered = strtr($layout, $replacements);
     $rendered = str_replace(

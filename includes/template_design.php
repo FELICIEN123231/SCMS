@@ -40,6 +40,8 @@ function scms_template_design_preview(string $layout, array $school = [], string
         '{{DEPARTMENT}}' => 'Science',
         '{{ROLE}}' => $cardType === 'staff' ? 'Teacher' : 'S2 A',
         '{{PHOTO_URL}}' => $cardType === 'staff' ? 'assets/images/staff-placeholder.svg' : 'assets/images/user-placeholder.svg',
+        '{{SCHOOL_BUILDING_IMG}}' => '',   // ID2: no building image in preview; CSS handles the look
+        '{{SECTION}}' => 'A',
     ];
 
     $replacements = [];
