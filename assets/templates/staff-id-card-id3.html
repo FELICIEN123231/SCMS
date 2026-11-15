@@ -1,0 +1,299 @@
+<article class="scms-card-print scms-card-staff scms-card-id3"
+  style="--scms-school-primary:{{SCHOOL_PRIMARY_COLOR}};--scms-school-secondary:{{SCHOOL_SECONDARY_COLOR}}"
+  aria-label="Staff identity card for {{PERSON_NAME}}">
+
+  <!-- ══ TOP-LEFT LOGO BLOCK ════════════════════════════════════ -->
+  <div class="scms-card-id3-brand-corner">
+    <!-- School Logo or Crest -->
+    <div class="scms-card-id3-crest">
+      <img class="scms-card-id3-logo-img" src="{{SCHOOL_LOGO_URL}}" alt="" onerror="this.style.display='none'">
+      <!-- Default fallback Greenwood-style crest if no custom logo -->
+      <div class="scms-card-id3-crest-fallback" aria-hidden="true">
+        <svg viewBox="0 0 100 90" width="100%" height="100%" fill="none">
+          <!-- Laurel wreath left -->
+          <path d="M 28 65 C 18 55 16 35 25 22 C 26 26 23 35 28 45 C 30 48 32 55 35 60 Z" fill="#eab308"/>
+          <path d="M 20 45 C 14 38 15 28 22 18 C 21 24 20 32 25 38 Z" fill="#facc15"/>
+          <path d="M 25 30 C 20 22 23 14 30 8 C 28 14 28 22 31 27 Z" fill="#eab308"/>
+          <!-- Laurel wreath right -->
+          <path d="M 72 65 C 82 55 84 35 75 22 C 74 26 77 35 72 45 C 70 48 68 55 65 60 Z" fill="#eab308"/>
+          <path d="M 80 45 C 86 38 85 28 78 18 C 79 24 80 32 75 38 Z" fill="#facc15"/>
+          <path d="M 75 30 C 80 22 77 14 70 8 C 72 14 72 22 69 27 Z" fill="#eab308"/>
+          <!-- Shield -->
+          <path d="M 50 10 C 65 14 70 20 70 38 C 70 56 50 68 50 68 C 50 68 30 56 30 38 C 30 20 35 14 50 10 Z" fill="#1d4ed8" stroke="#eab308" stroke-width="2.2"/>
+          <!-- Star -->
+          <polygon points="50,16 52,21 57,21 53,24 55,29 50,26 45,29 47,24 43,21 48,21" fill="#facc15"/>
+          <!-- Open Book -->
+          <path d="M 49 34 C 44 32 37 33 35 34 L 35 48 C 37 47 44 46 49 48 Z" fill="#ffffff"/>
+          <path d="M 51 34 C 56 32 63 33 65 34 L 65 48 C 63 47 56 46 51 48 Z" fill="#ffffff"/>
+          <!-- Ribbon Banner -->
+          <path d="M 20 68 L 80 68 L 76 77 L 80 84 L 20 84 L 24 77 Z" fill="#eab308"/>
+          <text x="50" y="77" font-size="6.5" font-weight="900" font-family="Arial, sans-serif" fill="#000" text-anchor="middle">Learn • Grow • Excel</text>
+        </svg>
+      </div>
+    </div>
+    <!-- White curved separator line on right side of green block -->
+    <div class="scms-card-id3-brand-divider" aria-hidden="true"></div>
+  </div>
+
+  <!-- ══ HEADER: SCHOOL NAME & MOTTO ════════════════════════════ -->
+  <header class="scms-card-id3-header">
+    <div class="scms-card-school">{{SCHOOL_NAME}}</div>
+    <div class="scms-card-type">Be Inspired. Achieve More.</div>
+  </header>
+
+  <!-- ══ TOP-RIGHT DETAILED LEAVES & WAVES ══════════════════════ -->
+  <div class="scms-card-id3-leaves" aria-hidden="true">
+    <svg viewBox="0 0 300 220" width="100%" height="100%" fill="none" preserveAspectRatio="none">
+      <defs>
+        <!-- Wave Gradients -->
+        <linearGradient id="id3LimeWave" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#8ce324"/>
+          <stop offset="60%" stop-color="#69c512"/>
+          <stop offset="100%" stop-color="#4ea807"/>
+        </linearGradient>
+        <linearGradient id="id3PaleWave" x1="0%" y1="80%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#c4f482" stop-opacity="0.8"/>
+          <stop offset="50%" stop-color="#9ee638" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="#80d820" stop-opacity="0.2"/>
+        </linearGradient>
+        <linearGradient id="id3DarkRibbon" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#045118"/>
+          <stop offset="50%" stop-color="#096723"/>
+          <stop offset="100%" stop-color="#147e30"/>
+        </linearGradient>
+
+        <!-- Leaf Gradients -->
+        <!-- Leaf 1: Horizontal Left (Medium-Deep Green) -->
+        <linearGradient id="id3LeafHoriz" x1="100%" y1="60%" x2="0%" y2="40%">
+          <stop offset="0%" stop-color="#0a531e"/>
+          <stop offset="50%" stop-color="#187a2d"/>
+          <stop offset="100%" stop-color="#2ca143"/>
+        </linearGradient>
+        
+        <!-- Leaf 2: Diagonal Up-Left (Vibrant Fresh Green) -->
+        <linearGradient id="id3LeafDiag" x1="90%" y1="90%" x2="10%" y2="10%">
+          <stop offset="0%" stop-color="#1b7829"/>
+          <stop offset="45%" stop-color="#46a81e"/>
+          <stop offset="85%" stop-color="#6ecb22"/>
+          <stop offset="100%" stop-color="#88db2b"/>
+        </linearGradient>
+
+        <!-- Leaf 3: Vertical Top (Lime Bright Green) -->
+        <linearGradient id="id3LeafVert" x1="50%" y1="100%" x2="50%" y2="0%">
+          <stop offset="0%" stop-color="#3b9612"/>
+          <stop offset="50%" stop-color="#72ca19"/>
+          <stop offset="100%" stop-color="#8de328"/>
+        </linearGradient>
+
+        <!-- Leaf 4: Upper Right Background (Deep Olive/Forest) -->
+        <linearGradient id="id3LeafBgTop" x1="30%" y1="80%" x2="90%" y2="20%">
+          <stop offset="0%" stop-color="#054516"/>
+          <stop offset="60%" stop-color="#0e6224"/>
+          <stop offset="100%" stop-color="#1d8032"/>
+        </linearGradient>
+
+        <!-- Leaf 5: Far Right Background (Shaded Forest) -->
+        <linearGradient id="id3LeafBgRight" x1="0%" y1="70%" x2="100%" y2="30%">
+          <stop offset="0%" stop-color="#043a12"/>
+          <stop offset="50%" stop-color="#08521d"/>
+          <stop offset="100%" stop-color="#166f2c"/>
+        </linearGradient>
+
+        <!-- Soft drop shadow for leaf realistic depth -->
+        <filter id="id3LeafShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="-1.5" dy="2.5" stdDeviation="2.5" flood-color="#022a0a" flood-opacity="0.3"/>
+        </filter>
+      </defs>
+
+      <!-- ── Sweeping Ribbon Waves ───────────────────────────── -->
+      <path d="M 0 208 C 100 208 190 190 250 150 C 285 125 300 95 300 95 L 300 140 C 250 180 180 215 100 220 L 0 220 Z" fill="url(#id3PaleWave)"/>
+      <path d="M 0 200 C 90 200 170 180 230 140 C 270 110 300 70 300 70 L 300 110 C 260 145 200 185 140 205 C 70 220 0 215 0 215 Z" fill="url(#id3LimeWave)"/>
+      <path d="M 0 198 C 90 198 170 178 230 138 C 270 108 300 68 300 68" stroke="url(#id3DarkRibbon)" stroke-width="2.5" stroke-linecap="round"/>
+
+      <!-- ── Background Leaves 5 & 4 ─────────────────────────── -->
+      <path d="M 190 160 C 220 150 250 140 295 110 C 300 135 290 165 255 180 C 225 180 200 170 190 160 Z" fill="url(#id3LeafBgRight)"/>
+      <path d="M 190 160 Q 245 145 295 110" stroke="#75bc7b" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+
+      <g filter="url(#id3LeafShadow)">
+        <path d="M 190 160 C 205 120 235 65 295 15 C 290 50 270 95 235 135 C 215 150 200 155 190 160 Z" fill="url(#id3LeafBgTop)"/>
+        <path d="M 190 160 Q 240 95 295 15" stroke="#90df90" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+      </g>
+
+      <!-- ── Leaf 3 (Vertical Lime Leaf) ─────────────────────── -->
+      <g filter="url(#id3LeafShadow)">
+        <path d="M 190 160 C 180 115 185 55 215 5 C 245 45 255 105 220 155 C 205 160 195 160 190 160 Z" fill="url(#id3LeafVert)"/>
+        <path d="M 190 160 Q 200 85 215 5" stroke="#f1fee5" stroke-width="2" stroke-linecap="round"/>
+        <path d="M 195 120 Q 207 112 225 118" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
+        <path d="M 198 95 Q 210 87 230 95" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
+        <path d="M 203 65 Q 212 58 227 64" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
+        <path d="M 195 120 Q 188 116 184 121" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
+        <path d="M 198 95 Q 191 90 186 95" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>
+      </g>
+
+      <!-- ── Leaf 2 (Main Diagonal Leaf, pointing up-left) ───── -->
+      <g filter="url(#id3LeafShadow)">
+        <path d="M 190 160 C 155 110 105 50 65 42 C 90 95 140 150 190 160 Z" fill="url(#id3LeafDiag)"/>
+        <path d="M 190 160 Q 130 100 65 42" stroke="#f6ffe8" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M 160 130 Q 150 115 140 122" stroke="#f6ffe8" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>
+        <path d="M 138 108 Q 128 92 114 99" stroke="#f6ffe8" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>
+        <path d="M 112 83 Q 102 67 88 73" stroke="#f6ffe8" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>
+        <path d="M 160 130 Q 166 122 176 131" stroke="#f6ffe8" stroke-width="0.8" stroke-linecap="round" opacity="0.5"/>
+        <path d="M 138 108 Q 145 99 156 110" stroke="#f6ffe8" stroke-width="0.8" stroke-linecap="round" opacity="0.5"/>
+        <path d="M 112 83 Q 119 75 131 84" stroke="#f6ffe8" stroke-width="0.8" stroke-linecap="round" opacity="0.5"/>
+      </g>
+
+      <!-- ── Leaf 1 (Horizontal Left Leaf) ───────────────────── -->
+      <g filter="url(#id3LeafShadow)">
+        <path d="M 190 160 C 145 150 95 160 80 168 C 115 190 160 180 190 160 Z" fill="url(#id3LeafHoriz)"/>
+        <path d="M 190 160 Q 135 165 80 168" stroke="#def8cf" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M 162 162 Q 152 156 142 157" stroke="#def8cf" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>
+        <path d="M 135 164 Q 125 159 113 160" stroke="#def8cf" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>
+        <path d="M 162 162 Q 155 170 147 174" stroke="#def8cf" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>
+        <path d="M 135 164 Q 128 172 118 176" stroke="#def8cf" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>
+      </g>
+
+      <!-- Central Stem Junction -->
+      <path d="M 186 164 Q 191 160 196 158" stroke="#1d662a" stroke-width="2.8" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <!-- ══ BODY MAIN AREA ═════════════════════════════════════════ -->
+  <main class="scms-card-id3-main">
+
+    <!-- Staff Photo (Left Column) -->
+    <figure class="scms-card-photo-wrap">
+      <img class="scms-card-photo" src="{{PHOTO_URL}}" alt="Portrait of {{PERSON_NAME}}">
+    </figure>
+
+    <!-- Field Details (Center Column) -->
+    <dl class="scms-card-details">
+
+      <!-- 1. Full Name -->
+      <div class="scms-card-field">
+        <span class="scms-card-id3-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor">
+            <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+          </svg>
+        </span>
+        <div class="scms-card-id3-field-text">
+          <dt class="scms-card-label">Full Name:</dt>
+          <dd class="scms-card-value">{{PERSON_NAME}}</dd>
+        </div>
+      </div>
+
+      <!-- 2. Staff ID -->
+      <div class="scms-card-field">
+        <span class="scms-card-id3-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor">
+            <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-10 4.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5-1.5-.67-1.5-1.5.67-1.5 1.5-1.5zm3 8.5H7v-1c0-1 2-1.5 3-1.5s3 .5 3 1.5v1zm5-2h-4v-1.5h4V15zm0-3h-4v-1.5h4V12zm0-3h-4V7.5h4V9z"/>
+          </svg>
+        </span>
+        <div class="scms-card-id3-field-text">
+          <dt class="scms-card-label">Staff ID:</dt>
+          <dd class="scms-card-value">{{PERSON_CODE}}</dd>
+        </div>
+      </div>
+
+      <!-- 3. Role / Position -->
+      <div class="scms-card-field">
+        <span class="scms-card-id3-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor">
+            <path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/>
+          </svg>
+        </span>
+        <div class="scms-card-id3-field-text">
+          <dt class="scms-card-label">Role:</dt>
+          <dd class="scms-card-value">{{ROLE}}</dd>
+        </div>
+      </div>
+
+      <!-- 4. Department -->
+      <div class="scms-card-field">
+        <span class="scms-card-id3-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor">
+            <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/>
+          </svg>
+        </span>
+        <div class="scms-card-id3-field-text">
+          <dt class="scms-card-label">Department:</dt>
+          <dd class="scms-card-value">{{DEPARTMENT}}</dd>
+        </div>
+      </div>
+
+      <!-- 5. Academic Year -->
+      <div class="scms-card-field">
+        <span class="scms-card-id3-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor">
+            <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5zm2 4h3v3H7zm5 0h3v3h-3zm5 0h3v3h-3zm-10 5h3v3H7zm5 0h3v3h-3zm5 0h3v3h-3z"/>
+          </svg>
+        </span>
+        <div class="scms-card-id3-field-text">
+          <dt class="scms-card-label">Academic Year:</dt>
+          <dd class="scms-card-value">{{ACADEMIC_YEAR}}</dd>
+        </div>
+      </div>
+
+    </dl>
+
+    <!-- QR Code & Verification (Right Column) -->
+    <aside class="scms-card-id3-verify" aria-label="Card verification">
+      <div class="scms-card-qr">{{QR_PAYLOAD}}</div>
+      <div class="scms-card-id3-verify-pill">
+        <svg viewBox="0 0 24 24" width="8" height="8" fill="currentColor" aria-hidden="true">
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/>
+        </svg>
+        <span>Verify This Card</span>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ══ FOOTER: MOTTO & DATES ══════════════════════════════════ -->
+  <footer class="scms-card-id3-footer">
+
+    <!-- Top Wave Gradient Line -->
+    <div class="scms-card-id3-footer-wave" aria-hidden="true"></div>
+
+    <div class="scms-card-id3-footer-content">
+      <!-- Book Icon & Motto (Left Side) -->
+      <div class="scms-card-id3-footer-left">
+        <svg class="scms-card-id3-footer-book" viewBox="0 0 32 24" width="18" height="13" fill="currentColor" aria-hidden="true">
+          <path d="M15 4.5C12 2.5 6 3 2 4.5V19.5C6 18 12 17.5 15 19.5V4.5ZM17 4.5C20 2.5 26 3 30 4.5V19.5C26 18 20 17.5 17 19.5V4.5Z"/>
+        </svg>
+        <span class="scms-card-id3-footer-sep" aria-hidden="true"></span>
+        <span class="scms-card-id3-footer-motto">Learn • Grow • Excel</span>
+      </div>
+
+      <!-- Dates (Right Side) -->
+      <div class="scms-card-id3-footer-right">
+        <!-- Separator before dates -->
+        <span class="scms-card-id3-footer-sep" aria-hidden="true"></span>
+
+        <!-- Issue Date -->
+        <div class="scms-card-id3-date-block">
+          <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" class="scms-card-id3-date-icon" aria-hidden="true">
+            <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5zm2 4h3v3H7zm5 0h3v3h-3zm5 0h3v3h-3zm-10 5h3v3H7zm5 0h3v3h-3zm5 0h3v3h-3z"/>
+          </svg>
+          <div class="scms-card-id3-date-text">
+            <span>Issue Date:</span>
+            <strong>{{ISSUE_DATE_DISPLAY}}</strong>
+          </div>
+        </div>
+
+        <span class="scms-card-id3-footer-sep" aria-hidden="true"></span>
+
+        <!-- Expiry Date -->
+        <div class="scms-card-id3-date-block">
+          <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" class="scms-card-id3-date-icon" aria-hidden="true">
+            <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5zm2 4h3v3H7zm5 0h3v3h-3zm5 0h3v3h-3zm-10 5h3v3H7zm5 0h3v3h-3zm5 0h3v3h-3z"/>
+          </svg>
+          <div class="scms-card-id3-date-text">
+            <span>Expiry Date:</span>
+            <strong>{{EXPIRY_DATE_DISPLAY}}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </footer>
+</article>

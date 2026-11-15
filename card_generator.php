@@ -584,6 +584,7 @@ $escape = static fn (mixed $value): string => htmlspecialchars((string) $value, 
     <link rel="stylesheet" href="assets/css/cards.css">
     <link rel="stylesheet" href="assets/css/student-id-card.css">
     <link rel="stylesheet" href="assets/css/student-id-card-id2.css">
+    <link rel="stylesheet" href="assets/css/staff-id-card-id3.css">
     <link rel="stylesheet" href="assets/css/card-generator.css">
     <link rel="stylesheet" href="assets/css/card-workspace.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">

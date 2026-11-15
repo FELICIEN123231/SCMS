@@ -429,12 +429,27 @@
   }
 
   function applyExportSafeColors(node) {
-    if (!node.classList.contains('scms-card-id1')) return;
-    var primary = node.style.getPropertyValue('--scms-school-primary').trim();
-    var dark = mixHexColors(primary, '#071d3b', 0.25);
-    var heading = mixHexColors(primary, '#0879fa', 0.60);
-    if (dark) node.style.setProperty('--scms-id1-dark', dark);
-    if (heading) node.style.setProperty('--scms-id1-heading', heading);
+    var primary = (node.style.getPropertyValue('--scms-school-primary') || '').trim();
+    if (!primary && window.getComputedStyle) {
+      primary = window.getComputedStyle(node).getPropertyValue('--scms-school-primary').trim();
+    }
+    if (!primary) primary = '#123d75';
+    if (node.classList.contains('scms-card-id1')) {
+      var dark1 = mixHexColors(primary, '#071d3b', 0.25);
+      var heading1 = mixHexColors(primary, '#0879fa', 0.60);
+      if (dark1) node.style.setProperty('--scms-id1-dark', dark1);
+      if (heading1) node.style.setProperty('--scms-id1-heading', heading1);
+    } else if (node.classList.contains('scms-card-id2')) {
+      var dark2 = mixHexColors(primary, '#071d3b', 0.25);
+      var heading2 = mixHexColors(primary, '#0879fa', 0.60);
+      if (dark2) node.style.setProperty('--scms-id2-dark', dark2);
+      if (heading2) node.style.setProperty('--scms-id2-heading', heading2);
+    } else if (node.classList.contains('scms-card-id3')) {
+      var dark3 = mixHexColors(primary, '#001f08', 0.30);
+      var heading3 = mixHexColors(primary, '#000000', 0.85);
+      if (dark3) node.style.setProperty('--scms-id3-dark', dark3);
+      if (heading3) node.style.setProperty('--scms-id3-heading', heading3);
+    }
   }
 
   function applyOrientation(card) {
@@ -450,7 +465,7 @@
     }
     root.querySelectorAll('.scms-card-qr').forEach(function (container) {
       container.textContent = '';
-      if (!container.closest('.scms-card-id1')) {
+      if (!container.closest('.scms-card-id1') && !container.closest('.scms-card-id2') && !container.closest('.scms-card-id3')) {
         container.style.width = '8mm';
         container.style.height = '8mm';
         container.style.maxWidth = '8mm';
@@ -459,10 +474,11 @@
         container.style.placeItems = 'center';
         container.style.overflow = 'hidden';
       }
+      var qrResolution = container.closest('.scms-card-id3') ? 384 : 256;
       new window.QRCode(container, {
         text: String(card.qr_payload || card.card_number || ''),
-        width: 256,
-        height: 256,
+        width: qrResolution,
+        height: qrResolution,
         correctLevel: window.QRCode.CorrectLevel.M
       });
     });

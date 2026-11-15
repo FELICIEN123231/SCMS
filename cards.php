@@ -476,6 +476,7 @@ $academicYear = scms_card_academic_year();
     <link rel="stylesheet" href="assets/css/cards.css">
     <link rel="stylesheet" href="assets/css/student-id-card.css">
     <link rel="stylesheet" href="assets/css/student-id-card-id2.css">
+    <link rel="stylesheet" href="assets/css/staff-id-card-id3.css">
     <link rel="stylesheet" href="assets/css/card-workspace.css">
 </head>
 <body class="staff-management-page cards-page">

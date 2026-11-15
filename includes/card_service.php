@@ -153,6 +153,42 @@ function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
         ]);
     }
 
+    // ---- Staff ID3 template (green icon-label design) ----
+    $staffId3TemplateName = 'Staff ID Card - Green Icon Design';
+    $staffId3Exists = $database->prepare(
+        'SELECT id FROM card_templates WHERE school_id = :school_id AND card_type = :card_type AND name = :name LIMIT 1'
+    );
+    $staffId3Exists->execute([
+        'school_id' => $schoolId,
+        'card_type' => 'staff',
+        'name' => $staffId3TemplateName,
+    ]);
+    $existingStaffId3Id = $staffId3Exists->fetchColumn();
+    $staffId3LayoutPath = dirname(__DIR__) . '/assets/templates/staff-id-card-id3.html';
+    $staffId3Layout = file_get_contents($staffId3LayoutPath);
+    if ($staffId3Layout !== false) {
+        if ($existingStaffId3Id === false) {
+            $insertStaffId3 = $database->prepare(
+                'INSERT INTO card_templates (school_id, name, card_type, layout, is_default, is_active)
+                 VALUES (:school_id, :name, :card_type, :layout, 0, 1)'
+            );
+            $insertStaffId3->execute([
+                'school_id' => $schoolId,
+                'name' => $staffId3TemplateName,
+                'card_type' => 'staff',
+                'layout' => $staffId3Layout,
+            ]);
+        } else {
+            $updateStaffId3 = $database->prepare(
+                'UPDATE card_templates SET layout = :layout WHERE id = :id'
+            );
+            $updateStaffId3->execute([
+                'layout' => $staffId3Layout,
+                'id' => (int) $existingStaffId3Id,
+            ]);
+        }
+    }
+
     // ---- Staff reference template (full id1 design) ----
     $staffReferenceTemplateName = 'Staff ID Card - Blue and Gold';
     $exists->execute(['school_id' => $schoolId, 'card_type' => 'staff']);

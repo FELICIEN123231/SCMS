@@ -1,0 +1,453 @@
+/* =============================================================
+   ID3 Staff Card Template — scms-card-id3
+   Visual style: Pure white card base, dark-green brand corner with
+   gold crest, large dark-green header, lush vector leaf cluster &
+   swooping lime waves in top-right, circular icon field badges,
+   framed photo, green-framed QR with verify pill, and dark-green
+   wave footer with book icon and dates.
+   Replicates the exact design of images/ID3.png for staff cards.
+   ============================================================= */
+
+/* ── Card Shell ─────────────────────────────────────────────── */
+.scms-card-id3 {
+  position: relative;
+  display: flex;
+  width: 85.6mm;
+  height: 54mm;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid #c2e2cc;
+  border-radius: 3.8mm;
+  background: #ffffff;
+  box-shadow: 0 3mm 8mm rgba(0, 55, 20, .16);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+
+  /* School-customisable colour tokens (defaults match ID3.png) */
+  --scms-id3-primary:  var(--scms-school-primary,  #02531a);
+  --scms-id3-accent:   var(--scms-school-secondary, #7ad31b);
+  --scms-id3-dark:     #013a12;
+  --scms-id3-surface:  #ffffff;
+  --scms-id3-text:     #081d0e;
+  --scms-id3-heading:  #024715;
+  --scms-id3-gold:     #eab308;
+}
+
+.scms-card-id3 *,
+.scms-card-id3 *::before,
+.scms-card-id3 *::after {
+  box-sizing: border-box;
+}
+
+/* ── 1. TOP-LEFT BRAND CORNER ───────────────────────────────── */
+.scms-card-id3-brand-corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 25.5mm;
+  height: 16mm;
+  background: linear-gradient(135deg, var(--scms-id3-dark) 0%, var(--scms-id3-primary) 100%);
+  border-bottom-right-radius: 7.5mm;
+  border-right: 2.2px solid #ffffff;
+  border-bottom: 2.2px solid #ffffff;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 1.5mm 1.5mm 3mm rgba(0, 40, 15, .15);
+}
+
+.scms-card-id3-crest {
+  position: relative;
+  width: 21mm;
+  height: 14mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.scms-card-id3-logo-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: .5mm;
+  z-index: 2;
+}
+
+.scms-card-id3-logo-img[src=""],
+.scms-card-id3-logo-img:not([src]) {
+  display: none;
+}
+
+.scms-card-id3-crest-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── 2. HEADER: SCHOOL NAME & MOTTO ─────────────────────────── */
+.scms-card-id3-header {
+  position: absolute;
+  top: 1.2mm;
+  left: 27mm;
+  right: 24mm;
+  height: 14.8mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .2mm;
+  z-index: 3;
+}
+
+.scms-card-id3 .scms-card-school {
+  color: var(--scms-id3-heading);
+  font-size: clamp(8.5px, 3.2vw, 11px);
+  font-weight: 900;
+  letter-spacing: .02em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+}
+
+.scms-card-id3 .scms-card-type {
+  color: var(--scms-id3-primary);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 7.2px;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.1;
+  white-space: nowrap;
+  margin-top: .4mm;
+}
+
+/* ── 3. TOP-RIGHT DETAILED LEAVES & WAVES ───────────────────── */
+.scms-card-id3-leaves {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 23.5mm;
+  height: 16.5mm;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.scms-card-id3-leaves svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── 4. BODY MAIN AREA ──────────────────────────────────────── */
+.scms-card-id3-main {
+  position: absolute;
+  top: 16.5mm;
+  left: 0;
+  right: 0;
+  bottom: 10.2mm;
+  display: flex;
+  align-items: center;
+  padding: 0 2mm;
+  gap: 1.8mm;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(ellipse at 95% 65%, rgba(120, 215, 35, .08) 0%, transparent 45%),
+    linear-gradient(135deg, transparent 40%, rgba(240, 252, 243, .4) 60%, transparent 80%);
+}
+
+/* ── Photo (Left Column) ────────────────────────────────────── */
+.scms-card-id3-main > .scms-card-photo-wrap {
+  width: 21.5mm;
+  height: 25.5mm;
+  flex: 0 0 21.5mm;
+  margin: 0;
+  padding: 0;
+  border: .55mm solid var(--scms-id3-primary);
+  border-radius: 2.8mm;
+  overflow: hidden;
+  box-shadow: 0 .8mm 2mm rgba(0, 40, 15, .12);
+  background: #f4fbf5;
+}
+
+.scms-card-id3 .scms-card-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+/* ── Field Details (Center Column) ─────────────────────────── */
+.scms-card-id3 .scms-card-details {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .65mm;
+  justify-content: center;
+  margin: 0;
+}
+
+.scms-card-id3 .scms-card-field {
+  display: flex;
+  align-items: center;
+  gap: 1.3mm;
+  min-width: 0;
+}
+
+/* Green Circular Badge */
+.scms-card-id3-icon {
+  width: 4.5mm;
+  height: 4.5mm;
+  min-width: 4.5mm;
+  border-radius: 50%;
+  background: var(--scms-id3-primary);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 .4mm .8mm rgba(0, 40, 15, .15);
+}
+
+.scms-card-id3-icon svg {
+  display: block;
+  width: 2.6mm;
+  height: 2.6mm;
+}
+
+/* Stacked Label & Value */
+.scms-card-id3-field-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.scms-card-id3 .scms-card-label {
+  display: block;
+  color: var(--scms-id3-primary);
+  font-size: 6.3px;
+  font-weight: 800;
+  line-height: 1.1;
+  margin: 0;
+  white-space: nowrap;
+  text-transform: none;
+}
+
+.scms-card-id3 .scms-card-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  color: var(--scms-id3-text);
+  font-size: 8.3px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/* ── QR Code & Verify Pill (Right Column, 24mm = +50% from 16mm) ── */
+.scms-card-id3-verify {
+  width: 25mm;
+  flex: 0 0 25mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .8mm;
+}
+
+.scms-card-id3 .scms-card-qr {
+  position: relative;
+  display: grid;
+  width: 24mm;
+  height: 24mm;
+  place-items: center;
+  overflow: hidden;
+  border: .55mm solid var(--scms-id3-primary);
+  border-radius: 2.8mm;
+  padding: .8mm;
+  background:
+    linear-gradient(90deg, #111 18%, transparent 18% 36%, #111 36% 54%, transparent 54% 72%, #111 72%) 0 0/1.5mm 1.5mm,
+    linear-gradient(#111 18%, transparent 18% 36%, #111 36% 54%, transparent 54% 72%, #111 72%) 0 0/1.5mm 1.5mm,
+    #ffffff;
+  color: #ffffff;
+  box-shadow: 0 .8mm 2mm rgba(0, 40, 15, .1);
+}
+
+.scms-card-id3 .scms-card-qr canvas,
+.scms-card-id3 .scms-card-qr img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+}
+
+.scms-card-id3 .scms-card-qr-text {
+  display: none;
+}
+
+/* Verify Pill */
+.scms-card-id3-verify-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6mm;
+  padding: .35mm 1.8mm;
+  border-radius: 50px;
+  background: var(--scms-id3-primary);
+  color: #ffffff;
+  font-size: 5.2px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 .4mm 1.2mm rgba(0, 40, 15, .2);
+}
+
+.scms-card-id3-verify-pill svg {
+  display: block;
+  flex-shrink: 0;
+  width: 2.2mm;
+  height: 2.2mm;
+}
+
+/* ── 5. FOOTER: MOTTO & DATES ───────────────────────────────── */
+.scms-card-id3-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 10.5mm;
+  background: linear-gradient(135deg, var(--scms-id3-dark) 0%, var(--scms-id3-primary) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  z-index: 5;
+}
+
+/* Top Lime Wave Ribbon */
+.scms-card-id3-footer-wave {
+  position: absolute;
+  top: -1.8mm;
+  left: 0;
+  right: 0;
+  height: 3mm;
+  background:
+    radial-gradient(ellipse at 50% 120%, var(--scms-id3-accent) 0%, var(--scms-id3-accent) 55%, transparent 56%) no-repeat center / 120% 100%;
+  pointer-events: none;
+}
+
+.scms-card-id3-footer-content {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .5mm 2.5mm 0 2.5mm;
+  color: #ffffff;
+  position: relative;
+  z-index: 2;
+}
+
+/* Left Side: Book Icon + Motto */
+.scms-card-id3-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 1.5mm;
+  flex-shrink: 0;
+}
+
+.scms-card-id3-footer-book {
+  display: block;
+  color: #ffffff;
+}
+
+.scms-card-id3-footer-motto {
+  font-family: "Georgia", serif;
+  font-style: italic;
+  font-size: 7.2px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+/* Right Side: Dates */
+.scms-card-id3-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 1.2mm;
+}
+
+.scms-card-id3-footer-sep {
+  width: .35mm;
+  height: 4.8mm;
+  background: rgba(255, 255, 255, .7);
+  flex-shrink: 0;
+  margin: 0 .4mm;
+}
+
+.scms-card-id3-date-block {
+  display: flex;
+  align-items: center;
+  gap: .8mm;
+}
+
+.scms-card-id3-date-icon {
+  display: block;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.scms-card-id3-date-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.scms-card-id3-date-text span {
+  font-size: 5.2px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .9);
+}
+
+.scms-card-id3-date-text strong {
+  font-size: 7.2px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: .2mm;
+}
+
+/* ── Size & Alignment Modifiers ─────────────────────────────── */
+.scms-card-id3.scms-card-photo-small .scms-card-photo-wrap {
+  width: 19mm;
+  height: 22mm;
+  flex-basis: 19mm;
+}
+
+.scms-card-id3.scms-card-photo-large .scms-card-photo-wrap {
+  width: 25mm;
+  height: 28mm;
+  flex-basis: 25mm;
+}
+
+/* ── Print Adjustments ──────────────────────────────────────── */
+@media print {
+  .scms-card-id3 {
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

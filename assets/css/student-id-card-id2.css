@@ -29,13 +29,6 @@
   --scms-id2-heading:  #0c4ec0;
 }
 
-@supports (background: color-mix(in srgb, #000 25%, #fff)) {
-  .scms-card-id2 {
-    --scms-id2-dark:    color-mix(in srgb, var(--scms-id2-primary) 25%, #071d3b);
-    --scms-id2-heading: color-mix(in srgb, var(--scms-id2-primary) 60%, #0879fa);
-  }
-}
-
 .scms-card-id2 *,
 .scms-card-id2 *::before,
 .scms-card-id2 *::after { box-sizing: border-box; }

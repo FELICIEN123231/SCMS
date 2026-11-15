@@ -70,13 +70,6 @@
   height: 100% !important;
 }
 
-@supports (background: color-mix(in srgb, #000 25%, #fff)) {
-  .scms-card-id1 {
-    --scms-id1-dark: color-mix(in srgb, var(--scms-id1-primary) 25%, #071d3b);
-    --scms-id1-heading: color-mix(in srgb, var(--scms-id1-primary) 60%, #0879fa);
-  }
-}
-
 .scms-card-id1-banner {
   position: relative;
   flex: 0 0 28%;

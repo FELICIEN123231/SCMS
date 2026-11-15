@@ -154,7 +154,7 @@
         var el = document.querySelector('#card-print-area .scms-card-qr');
         if (el && window.QRCode) {
           el.innerHTML = '';
-          var qrSize = el.closest('.scms-card-portrait') ? 36 : 60;
+          var qrSize = el.closest('.scms-card-portrait') ? 36 : (el.closest('.scms-card-id3') ? 128 : 60);
           new QRCode(el, { text: card.qr_payload || card.card_number || '', width: qrSize, height: qrSize });
         }
         scmsFitSchoolName();
