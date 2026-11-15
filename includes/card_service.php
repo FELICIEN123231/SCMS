@@ -20,6 +20,39 @@ function scms_card_academic_year(): string
     return (int) date('n') >= 8 ? $year . ' - ' . ($year + 1) : ($year - 1) . ' - ' . $year;
 }
 
+/**
+ * Generates an absolute, direct verification URL for a given SDMS/person code or card number.
+ */
+function scms_generate_verification_url(string $code, ?string $baseUrl = null): string
+{
+    $cleanCode = trim($code);
+    if ($cleanCode === '') {
+        return '';
+    }
+
+    if ($baseUrl === null || $baseUrl === '') {
+        $envBase = getenv('SCMS_APP_URL') ?: getenv('APP_URL');
+        if (is_string($envBase) && $envBase !== '') {
+            $baseUrl = rtrim($envBase, '/');
+        } else {
+            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
+                || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+            $scheme = $isHttps ? 'https' : 'http';
+            $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1';
+
+            $scriptDir = dirname($_SERVER['SCRIPT_NAME'] ?? '/');
+            $scriptDir = str_replace('\\', '/', $scriptDir);
+            $scriptDir = preg_replace('~/includes$~', '', $scriptDir);
+            $scriptDir = ($scriptDir === '/' || $scriptDir === '.') ? '' : '/' . trim($scriptDir, '/');
+
+            $baseUrl = $scheme . '://' . $host . $scriptDir;
+        }
+    }
+
+    return rtrim($baseUrl, '/') . '/verify.php?code=' . rawurlencode($cleanCode);
+}
+
 function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
 {
     $layout = '<div class="scms-card-print scms-card-student">
@@ -276,6 +309,15 @@ function scms_card_render_template(string $layout, array $data): string
 
 function scms_card_service_render_html(array $card, string $schoolName, string $schoolCode, string $academicYear, array $schoolBranding = []): string
 {
+    $qrPayload = (string) ($card['qr_payload'] ?? '');
+    // If empty or legacy JSON payload, dynamically generate the direct verification URL
+    if ($qrPayload === '' || str_starts_with($qrPayload, '{')) {
+        $verificationCode = !empty($card['person_code']) ? (string) $card['person_code'] : (string) ($card['card_number'] ?? '');
+        if ($verificationCode !== '') {
+            $qrPayload = scms_generate_verification_url($verificationCode);
+        }
+    }
+
     return scms_card_render_template($card['template_layout'] ?? '', [
         'school_name' => $schoolName,
         'school_code' => $schoolCode,
@@ -286,7 +328,7 @@ function scms_card_service_render_html(array $card, string $schoolName, string $
         'person_code' => $card['person_code'] ?? '',
         'person_email' => $card['person_email'] ?? '',
         'card_number' => $card['card_number'] ?? '',
-        'qr_payload' => $card['qr_payload'] ?? '',
+        'qr_payload' => $qrPayload,
         'issue_date' => $card['issue_date'] ?? '-',
         'expiry_date' => $card['expiry_date'] ?? '-',
         'academic_year' => $academicYear,

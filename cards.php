@@ -294,15 +294,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $cardNumber = scms_card_generate_number($database, $selectedSchoolId, $cardType, $schoolCode);
-        $qrPayload = json_encode([
-            'card_number' => $cardNumber,
-            'type' => $cardType,
-            'person' => $personName,
-            'school_id' => $selectedSchoolId,
-            'issued_at' => date('c'),
-        ], JSON_UNESCAPED_SLASHES);
-        if ($qrPayload === false) {
-            $qrPayload = $cardNumber . '|' . $cardType . '|' . $personName;
+        $codeForVerification = $personCode !== '' ? $personCode : $cardNumber;
+        $qrPayload = scms_generate_verification_url($codeForVerification);
+        if ($qrPayload === '') {
+            $qrPayload = $cardNumber;
         }
 
         $issueDateValue = ($issueDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $issueDate)) ? (string) $issueDate : date('Y-m-d');

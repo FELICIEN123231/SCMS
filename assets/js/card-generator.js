@@ -475,8 +475,18 @@
         container.style.overflow = 'hidden';
       }
       var qrResolution = container.closest('.scms-card-id3') ? 384 : 256;
+      var qrPayloadText = String(card.qr_payload || card.card_number || '');
+      // Ensure relative verification URLs are converted to full absolute URLs for phone camera recognition
+      if (qrPayloadText && !qrPayloadText.startsWith('http://') && !qrPayloadText.startsWith('https://') && !qrPayloadText.startsWith('{')) {
+        if (qrPayloadText.includes('verify.php') || qrPayloadText.startsWith('/')) {
+          var basePath = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
+          qrPayloadText = qrPayloadText.startsWith('/')
+            ? window.location.origin + qrPayloadText
+            : window.location.origin + basePath + qrPayloadText;
+        }
+      }
       new window.QRCode(container, {
-        text: String(card.qr_payload || card.card_number || ''),
+        text: qrPayloadText,
         width: qrResolution,
         height: qrResolution,
         correctLevel: window.QRCode.CorrectLevel.M

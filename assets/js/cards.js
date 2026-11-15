@@ -155,7 +155,16 @@
         if (el && window.QRCode) {
           el.innerHTML = '';
           var qrSize = el.closest('.scms-card-portrait') ? 36 : (el.closest('.scms-card-id3') ? 128 : 60);
-          new QRCode(el, { text: card.qr_payload || card.card_number || '', width: qrSize, height: qrSize });
+          var qrText = String(card.qr_payload || card.card_number || '');
+          if (qrText && !qrText.startsWith('http://') && !qrText.startsWith('https://') && !qrText.startsWith('{')) {
+            if (qrText.includes('verify.php') || qrText.startsWith('/')) {
+              var basePath = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
+              qrText = qrText.startsWith('/')
+                ? window.location.origin + qrText
+                : window.location.origin + basePath + qrText;
+            }
+          }
+          new QRCode(el, { text: qrText, width: qrSize, height: qrSize });
         }
         scmsFitSchoolName();
       }, 50);

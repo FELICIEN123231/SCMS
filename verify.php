@@ -8,8 +8,13 @@ require_once __DIR__ . '/includes/user_profile.php';
 
 $searchedCode = trim((string) ($_GET['code'] ?? $_GET['sdms_code'] ?? $_GET['admission_number'] ?? $_GET['card_number'] ?? $_GET['card'] ?? $_POST['code'] ?? ''));
 
-// If URL passed in query, parse it
-if (filter_var($searchedCode, FILTER_VALIDATE_URL) !== false) {
+// Fallback to path info if accessed as /verify.php/{code}
+if ($searchedCode === '' && !empty($_SERVER['PATH_INFO'])) {
+    $searchedCode = trim((string) $_SERVER['PATH_INFO'], '/');
+}
+
+// If URL passed in query or scanned, parse it
+if (filter_var($searchedCode, FILTER_VALIDATE_URL) !== false || str_starts_with($searchedCode, 'http://') || str_starts_with($searchedCode, 'https://')) {
     $parsedUrl = parse_url($searchedCode);
     if (!empty($parsedUrl['query'])) {
         parse_str($parsedUrl['query'], $q);
@@ -24,6 +29,12 @@ if (filter_var($searchedCode, FILTER_VALIDATE_URL) !== false) {
         } elseif (!empty($q['card'])) {
             $searchedCode = trim((string) $q['card']);
         }
+    } elseif (!empty($parsedUrl['path'])) {
+        $pathSegments = explode('/', trim($parsedUrl['path'], '/'));
+        $lastSegment = end($pathSegments);
+        if ($lastSegment !== false && $lastSegment !== '' && !str_ends_with($lastSegment, '.php')) {
+            $searchedCode = trim((string) $lastSegment);
+        }
     }
 }
 if (str_starts_with($searchedCode, '{') && str_ends_with($searchedCode, '}')) {
@@ -31,6 +42,8 @@ if (str_starts_with($searchedCode, '{') && str_ends_with($searchedCode, '}')) {
     if (is_array($decoded)) {
         if (!empty($decoded['sdms_code'])) {
             $searchedCode = trim((string) $decoded['sdms_code']);
+        } elseif (!empty($decoded['person_code'])) {
+            $searchedCode = trim((string) $decoded['person_code']);
         } elseif (!empty($decoded['admission_number'])) {
             $searchedCode = trim((string) $decoded['admission_number']);
         } elseif (!empty($decoded['card_number'])) {

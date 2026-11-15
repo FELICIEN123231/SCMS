@@ -218,14 +218,10 @@ function scms_card_generator_preview_data(
             continue;
         }
         $draftNumber = 'PREVIEW-' . str_pad((string) (count($cards) + 1), 4, '0', STR_PAD_LEFT);
-        $qrPayload = json_encode([
-            'preview' => true,
-            'person' => $name,
-            'type' => $request['card_type'],
-            'school_id' => $schoolId,
-        ], JSON_UNESCAPED_SLASHES);
-        if ($qrPayload === false) {
-            throw new RuntimeException('Could not render a preview QR value.');
+        $previewCode = !empty($person['person_code']) ? (string) $person['person_code'] : $draftNumber;
+        $qrPayload = scms_generate_verification_url($previewCode);
+        if ($qrPayload === '') {
+            $qrPayload = $previewCode;
         }
         $cards[] = [
             'source_id' => (int) $person['id'],
@@ -380,15 +376,10 @@ function scms_card_generator_save(PDO $database, int $schoolId, int $userId, arr
         foreach ($eligible as $person) {
             $cardNumber = $slugCode . '-' . $typeCode . '-' . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
             $personName = trim((string) $person['first_name'] . ' ' . (string) $person['last_name']);
-            $qrPayload = json_encode([
-                'card_number' => $cardNumber,
-                'type' => $request['card_type'],
-                'person' => $personName,
-                'school_id' => $schoolId,
-                'issued_at' => date(DATE_ATOM),
-            ], JSON_UNESCAPED_SLASHES);
-            if ($qrPayload === false) {
-                throw new RuntimeException('Could not create the card verification payload.');
+            $codeForVerification = !empty($person['person_code']) ? (string) $person['person_code'] : $cardNumber;
+            $qrPayload = scms_generate_verification_url($codeForVerification);
+            if ($qrPayload === '') {
+                $qrPayload = $codeForVerification;
             }
             $insertCard->execute([
                 'school_id' => $schoolId,

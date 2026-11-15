@@ -20,6 +20,7 @@ function scms_template_design_preview(string $layout, array $school = [], string
     $secondary = is_string($school['secondary_color'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/', $school['secondary_color'])
         ? strtolower($school['secondary_color'])
         : '#eab308';
+    $samplePersonCode = ($cardType === 'staff' ? 'EMP-' : 'STU-') . str_pad((string) random_int(1, 999), 6, '0', STR_PAD_LEFT);
     $samples = [
         '{{SCHOOL_NAME}}' => $schoolName,
         '{{SCHOOL_CODE}}' => $schoolCode !== '' ? $schoolCode : 'SCHOOL',
@@ -27,11 +28,11 @@ function scms_template_design_preview(string $layout, array $school = [], string
         '{{SCHOOL_PRIMARY_COLOR}}' => $primary,
         '{{SCHOOL_SECONDARY_COLOR}}' => $secondary,
         '{{PERSON_NAME}}' => $sampleName,
-        '{{PERSON_CODE}}' => ($cardType === 'staff' ? 'EMP-' : 'STU-') . str_pad((string) random_int(1, 999), 6, '0', STR_PAD_LEFT),
+        '{{PERSON_CODE}}' => $samplePersonCode,
         '{{PERSON_EMAIL}}' => 'alex@example.test',
         '{{EMAIL}}' => 'alex@example.test',
         '{{CARD_NUMBER}}' => 'CARD-' . random_int(1000, 9999),
-        '{{QR_PAYLOAD}}' => 'Preview QR',
+        '{{QR_PAYLOAD}}' => scms_generate_verification_url($samplePersonCode),
         '{{ISSUE_DATE}}' => date('d/m/Y'),
         '{{EXPIRY_DATE}}' => date('d/m/Y', strtotime('+1 year')),
         '{{ISSUE_DATE_DISPLAY}}' => date('d/m/Y'),
