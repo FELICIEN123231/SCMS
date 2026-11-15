@@ -497,14 +497,16 @@
   function scmsFitSchoolName(scope) {
     var elements = scope ? scope.querySelectorAll('.scms-card-school') : document.querySelectorAll('.scms-card-school');
     elements.forEach(function (el) {
-      var container = el.closest('.scms-card-id1-title');
+      var container = el.closest('.scms-card-id1-title') || el.closest('.scms-card-id2-title') || el.closest('.scms-card-id3-header') || el.parentElement;
       if (!container) return;
-      var maxWidth = container.clientWidth - 10;
+      var maxWidth = container.clientWidth - 4;
       if (maxWidth <= 0) return;
-      el.style.fontSize = '12px';
-      el.style.transformOrigin = 'left center';
-      while (el.scrollWidth > maxWidth && parseFloat(el.style.fontSize) > 6) {
-        el.style.fontSize = (parseFloat(el.style.fontSize) - 0.5) + 'px';
+      var maxHeight = container.clientHeight || 45;
+      var currentSize = parseFloat(window.getComputedStyle(el).fontSize) || 10.5;
+      while ((el.scrollHeight > maxHeight || el.scrollWidth > maxWidth) && currentSize > 5.2) {
+        currentSize -= 0.3;
+        el.style.fontSize = currentSize + 'px';
+        el.style.lineHeight = '1.05';
       }
     });
   }

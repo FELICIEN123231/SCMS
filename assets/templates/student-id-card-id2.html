@@ -20,6 +20,10 @@
     <div class="scms-card-id2-building" aria-hidden="true">
       <img src="{{SCHOOL_BUILDING_IMG}}" alt="" onerror="this.style.display='none'">
     </div>
+    <!-- Top-right graduation cap icon (5x size) -->
+    <div class="scms-card-id2-cap-wrap" aria-hidden="true">
+      <span class="scms-card-id2-cap">🎓</span>
+    </div>
   </header>
 
   <!-- ══ BODY ════════════════════════════════════════════════════ -->
@@ -31,28 +35,35 @@
     </figure>
 
     <!-- Field list: navy pill label | value -->
-    <dl class="scms-card-details">
-      <div class="scms-card-field">
-        <dt class="scms-card-label">Full Name</dt>
-        <dd class="scms-card-value">{{PERSON_NAME}}</dd>
+    <div class="scms-card-id2-details-wrap">
+      <div class="scms-card-id2-card-title">
+        <span class="scms-card-id2-card-title-text">Student Identification Card</span>
+        <div class="scms-card-id2-card-title-line" aria-hidden="true"></div>
       </div>
-      <div class="scms-card-field">
-        <dt class="scms-card-label">Student ID</dt>
-        <dd class="scms-card-value">{{PERSON_CODE}}</dd>
-      </div>
-      <div class="scms-card-field">
-        <dt class="scms-card-label">Class</dt>
-        <dd class="scms-card-value">{{ROLE}}</dd>
-      </div>
-      <div class="scms-card-field">
-        <dt class="scms-card-label">Department</dt>
-        <dd class="scms-card-value">{{DEPARTMENT}}</dd>
-      </div>
-      <div class="scms-card-field">
-        <dt class="scms-card-label">Academic Year</dt>
-        <dd class="scms-card-value">{{ACADEMIC_YEAR}}</dd>
-      </div>
-    </dl>
+
+      <dl class="scms-card-details">
+        <div class="scms-card-field">
+          <dt class="scms-card-label">Full Name</dt>
+          <dd class="scms-card-value">{{PERSON_NAME}}</dd>
+        </div>
+        <div class="scms-card-field">
+          <dt class="scms-card-label">Student ID</dt>
+          <dd class="scms-card-value">{{PERSON_CODE}}</dd>
+        </div>
+        <div class="scms-card-field">
+          <dt class="scms-card-label">Class</dt>
+          <dd class="scms-card-value">{{ROLE}}</dd>
+        </div>
+        <div class="scms-card-field">
+          <dt class="scms-card-label">Level</dt>
+          <dd class="scms-card-value">{{DEPARTMENT}}</dd>
+        </div>
+        <div class="scms-card-field">
+          <dt class="scms-card-label">Academic Year</dt>
+          <dd class="scms-card-value">{{ACADEMIC_YEAR}}</dd>
+        </div>
+      </dl>
+    </div>
 
     <!-- QR code + verify pill -->
     <aside class="scms-card-id2-verify" aria-label="Card verification">
@@ -83,9 +94,8 @@
       </div>
     </div>
 
-    <!-- Graduation cap + motto (right side) -->
+    <!-- Motto (right side) -->
     <div class="scms-card-id2-brand-footer">
-      <span class="scms-card-id2-cap" aria-hidden="true">🎓</span>
       <div class="scms-card-id2-motto">Be Inspired. Achieve More.</div>
     </div>
 

@@ -109,6 +109,27 @@
   z-index: 2;
 }
 
+/* ── Top-right graduation cap icon (5x size) ───────────────── */
+.scms-card-id2-cap-wrap {
+  position: absolute;
+  top: 0;
+  right: 1.5mm;
+  height: 100%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.scms-card-id2-cap {
+  font-size: 55px; /* 5x the original 11px dimensions */
+  line-height: 1;
+  display: inline-block;
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 1.2mm 2.5mm rgba(0, 0, 0, .45));
+}
+
 /* ── Brand block: logo + divider + school name ───────────── */
 .scms-card-id2-brand {
   position: relative;
@@ -116,9 +137,11 @@
   display: flex;
   align-items: center;
   gap: 2mm;
-  padding: 1.5mm 2mm 1.5mm 2.5mm;
-  /* Stop before the gold stripe */
-  max-width: 63%;
+  padding: 1mm 2mm 1mm 2mm;
+  /* Maximize space for school name up to top-right graduation cap */
+  max-width: calc(100% - 17mm);
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 /* Circular logo */
@@ -163,30 +186,40 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: .8mm;
-  overflow: hidden;
+  justify-content: center;
+  gap: .3mm;
+  flex: 1 1 auto;
+  overflow: visible;
 }
 
-/* Reuse shared school name styles */
+/* Full school name display with fluid wrapping & zero clipping */
 .scms-card-id2 .scms-card-school {
-  overflow: hidden;
   color: #fff;
-  font-size: clamp(7px, 3vw, 11px);
+  font-size: clamp(6.2px, 2.3vw, 10.5px);
   font-weight: 800;
-  letter-spacing: .025em;
-  line-height: 1.05;
+  letter-spacing: .02em;
+  line-height: 1.06;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  overflow: visible;
+  text-overflow: clip;
+  display: block;
 }
 
 .scms-card-id2 .scms-card-type {
   color: #e7f1ff;
-  font-size: 8px;
+  font-size: clamp(5.4px, 1.8vw, 6.8px);
   font-style: italic;
   font-weight: 600;
   letter-spacing: 0;
-  line-height: 1.1;
+  line-height: 1.05;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: .92;
 }
 
 /* ── BODY / MAIN ────────────────────────────────────────────── */
@@ -218,10 +251,45 @@
 }
 
 /* Fields — grid column 2, all rows */
-.scms-card-id2-main > .scms-card-details {
+.scms-card-id2-main > .scms-card-details,
+.scms-card-id2-main > .scms-card-id2-details-wrap {
   grid-column: 2;
   grid-row: 1 / -1;
   align-self: center;
+  min-width: 0;
+}
+
+.scms-card-id2-details-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1mm;
+  min-width: 0;
+}
+
+/* ── "Student Identification Card" title directly above Full Name ── */
+.scms-card-id2-card-title {
+  display: flex;
+  align-items: center;
+  gap: 1.5mm;
+  min-width: 0;
+  padding-bottom: .2mm;
+}
+
+.scms-card-id2-card-title-text {
+  color: var(--scms-id2-heading);
+  font-size: 7.2px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.scms-card-id2-card-title-line {
+  flex: 1;
+  height: .4mm;
+  background: linear-gradient(to right, var(--scms-id2-accent) 0%, rgba(254, 209, 46, .2) 75%, transparent 100%);
+  border-radius: 999px;
 }
 
 /* QR — grid column 3, all rows */
@@ -255,7 +323,7 @@
   display: grid;
   min-width: 0;
   margin: 0;
-  gap: 1.5mm;
+  gap: 1.15mm;
 }
 
 .scms-card-id2 .scms-card-field {
@@ -411,18 +479,12 @@
   line-height: 1.1;
 }
 
-/* ── Footer right: grad cap + motto ────────────────────────── */
+/* ── Footer right: motto ───────────────────────────────────── */
 .scms-card-id2-brand-footer {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: .5mm;
-  max-width: 36%;
-}
-
-.scms-card-id2-cap {
-  font-size: 11px;
-  line-height: 1;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 38%;
 }
 
 .scms-card-id2-motto {

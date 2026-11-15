@@ -137,10 +137,11 @@ function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
         'card_type' => 'student',
         'name' => $id2TemplateName,
     ]);
-    if ($id2Exists->fetchColumn() === false) {
-        $id2LayoutPath = dirname(__DIR__) . '/assets/templates/student-id-card-id2.html';
-        $id2Layout = file_get_contents($id2LayoutPath);
-        if ($id2Layout !== false) {
+    $existingId2Id = $id2Exists->fetchColumn();
+    $id2LayoutPath = dirname(__DIR__) . '/assets/templates/student-id-card-id2.html';
+    $id2Layout = file_get_contents($id2LayoutPath);
+    if ($id2Layout !== false) {
+        if ($existingId2Id === false) {
             $insertId2 = $database->prepare(
                 'INSERT INTO card_templates (school_id, name, card_type, layout, is_default, is_active)
                  VALUES (:school_id, :name, :card_type, :layout, 0, 1)'
@@ -150,6 +151,14 @@ function scms_ensure_school_card_templates(PDO $database, int $schoolId): void
                 'name' => $id2TemplateName,
                 'card_type' => 'student',
                 'layout' => $id2Layout,
+            ]);
+        } else {
+            $updateId2 = $database->prepare(
+                'UPDATE card_templates SET layout = :layout WHERE id = :id'
+            );
+            $updateId2->execute([
+                'layout' => $id2Layout,
+                'id' => (int) $existingId2Id,
             ]);
         }
     }
