@@ -59,6 +59,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Unable to renew the authenticated session.');
                 }
 
+                try {
+                    $loginUpdate = $database->prepare(
+                        'UPDATE users SET last_login_at = NOW(), last_login_ip = :ip WHERE id = :id'
+                    );
+                    $loginUpdate->execute([
+                        'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+                        'id' => (int) $user['id'],
+                    ]);
+                } catch (Throwable $loginEx) {
+                    error_log('Notice: Could not record last login: ' . $loginEx->getMessage());
+                }
+
+                scms_audit_log('user.login', 'user', (int) $user['id'], [
+                    'username' => $user['username'],
+                    'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+                ], (int) $user['school_id']);
+
                 unset($_SESSION['csrf_token']);
                 $_SESSION['user_id'] = (int) $user['id'];
                 $_SESSION['username'] = $user['username'];
@@ -208,7 +225,7 @@ $csrfToken = scms_csrf_token();
         </form>
 
         <div class="login-divider"><span>OR</span></div>
-        <a class="verify-button" href="home.php#features">
+        <a class="verify-button" href="verify.php">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9.5 12.2 1.7 1.8 3.5-4"/></svg>
           Verify ID Card
         </a>

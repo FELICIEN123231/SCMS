@@ -259,16 +259,18 @@ Super Admin submits users.php POST (action=delete)
 
 ---
 
-## 9. Future Enhancements (Out of Scope for v1)
+## 9. Status of Advanced Capabilities
 
-- Soft-delete with `deleted_at` column and restore capability.
-- Bulk actions (select multiple users → enable/disable/delete).
-- Password reset email integration.
-- Two-factor authentication enforcement for Super Admin.
-- Session impersonation / "login as user" for support.
-- Role-permission matrix UI under `admin.roles`.
-- Export user directory to CSV/PDF.
-- Login history and last-login tracking column.
+- [x] Export user directory to CSV (`export_users.php`).
+- [x] Login history and last-login tracking columns (`last_login_at`, `last_login_ip` in migration 029).
+- [x] Self-service password recovery with expiring tokens (`forgot-password.php`).
+- [x] Public ID card verification portal with live QR camera scanner (`verify.php` and `api/verify_card.php`).
+- [x] User personal profile and self-service password changes (`profile.php`).
+- [x] Comprehensive school & system settings management (`settings.php`).
+- [ ] Soft-delete with `deleted_at` column and restore capability (future).
+- [ ] Bulk actions (select multiple users → enable/disable/delete) (future).
+- [ ] Two-factor authentication enforcement for Super Admin (future).
+- [ ] Session impersonation / "login as user" for support (future).
 
 ---
 

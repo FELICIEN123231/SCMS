@@ -63,7 +63,7 @@
               <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2.5 18a6.5 6.5 0 0 1 13 0h-13Z"/></svg>
               Get Started
             </a>
-            <a class="button button-outline" href="login.php">
+            <a class="button button-outline" href="verify.php">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zm4 0h2v2h-2zm-4 4h2v2h-2zm4 0h2v2h-2z"/></svg>
               Verify ID
             </a>
@@ -95,13 +95,13 @@
           <h2>ID Cards</h2>
           <p>Create and print<br> identification cards.</p>
         </article>
-        <article class="feature-card">
+        <a href="verify.php" class="feature-card feature-card-interactive" style="text-decoration:none;color:inherit;cursor:pointer;">
           <div class="feature-icon feature-orange" aria-hidden="true">
             <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 4h9v9H4zM19 4h9v9h-9zM4 19h9v9H4z"/><path d="M19 19h3v3h-3zm6 0h3v3h-3zm-6 6h3v3h-3zm6 0h3v3h-3z"/></svg>
           </div>
           <h2>QR Verification</h2>
           <p>Check the validity of cards<br> instantly.</p>
-        </article>
+        </a>
       </div>
     </section>
 

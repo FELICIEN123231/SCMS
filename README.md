@@ -1,6 +1,6 @@
 # School Staff and Student ID Card Management System
 
-SCMS includes a responsive public landing page, a PHP/MySQL sign-in flow, and school-scoped student and class management. Authentication supports active accounts with the `admin`, `registrar`, and `staff` roles. Public ID verification is not implemented.
+SCMS includes a responsive public landing page, a PHP/MySQL sign-in flow, school-scoped student and class management, role-based access control, an instant public QR/code ID verification portal (`verify.php`), self-service password recovery (`forgot-password.php`), and system settings management (`settings.php`). Authentication supports active accounts with the `super_admin`, `school_admin`, `registrar`, `teacher`, and `staff` roles.
 
 ## Current features
 
@@ -17,10 +17,14 @@ SCMS includes a responsive public landing page, a PHP/MySQL sign-in flow, and sc
 - Authorized card users can browse school-scoped card templates, preview them with synthetic sample data, and select the school's default template. The student gallery includes a blue-and-gold landscape design whose name, logo, and colors come from the selected school's branding. Its semantic markup and standalone styles are in `assets/templates/student-id-card.html` and `assets/css/student-id-card.css`.
 - Users with `cards.view` can open **Generate Cards** from ID Cards. Its class filter is loaded from the selected school's database on page load and when switching to student cards. The school-scoped workflow searches and filters active staff-directory records, user accounts, or students; prepares batches of up to 100; skips people with an active card; renders QR codes in the non-persistent review preview; and saves the confirmed batch transactionally. Generation uses an idempotency key and a locked per-school/type card-number sequence. Users with `cards.print` can export saved cards as individual-card or A4/US Letter print-sheet PDFs, or as 300-DPI PNGs in a ZIP. QR code preview and PDF/PNG rendering use pinned QRCode.js, html2canvas, jsPDF, and JSZip browser assets from jsDelivr; the browser must be able to reach that CDN for preview and export.
 - POST-only sign-out with CSRF validation.
-- Account-help page; self-service password reset is not configured.
-- Three accepted account roles: `admin`, `registrar`, and `staff`.
+- Public ID card verification portal (`verify.php`) supporting live camera QR scanning, image drag-and-drop decoding, and manual card number lookup, backed by the `api/verify_card.php` endpoint.
+- Self-service password recovery (`forgot-password.php`) using cryptographically secure, single-use tokens expiring in one hour with audit logging.
+- Signed-in user profile management and password changes (`profile.php`).
+- School branding, ID card policy configuration, and system health status (`settings.php`).
+- User directory export to CSV (`export_users.php`) and login activity tracking.
+- Role-based permissions supporting `super_admin`, `school_admin`, `registrar`, `teacher`, and `staff`.
 
-`verify.php` is linked from the public pages but is not included yet. Authentication and dashboard access require MySQL configuration and user accounts.
+Authentication and dashboard access require MySQL configuration and user accounts.
 
 ## Project structure
 
@@ -37,12 +41,16 @@ SCMS/
 │   ├── .htaccess         # Blocks direct web access to database files
 │   ├── migrations/       # Numbered, automatically applied SQL migrations
 │   └── schema.sql        # Manual bootstrap schema and initial admin
+├── export_users.php          # User registry CSV export endpoint
 ├── forgot-password.php   # Account help and administrator referral
 ├── home.php              # Public landing page
 ├── login.css             # Sign-in and dashboard styling
 ├── login.js              # Password visibility toggle
 ├── login.php             # Sign-in form and authentication
 ├── logout.php            # CSRF-protected sign-out
+├── profile.php           # In-app user profile & password update
+├── settings.php          # School branding, card policies, and system health
+├── verify.php            # Public ID card verification portal with QR scanner
 ├── includes/
 │   └── card_generator_service.php # Batch selection, rendering, and numbering helpers
 ├── script.js             # Public home page navigation behavior

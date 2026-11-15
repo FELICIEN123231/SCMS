@@ -83,6 +83,9 @@ $isUsersSection = in_array($currentPage, ['users.php', 'add_user.php', 'edit_use
         <a href="templates.php" class="scms-nav-item<?= $currentPage === 'templates.php' ? ' is-active' : '' ?>"<?= $currentPage === 'templates.php' ? ' aria-current="page"' : '' ?>>
             <i class="fas fa-layer-group"></i><span>Card Templates</span>
         </a>
+        <a href="verify.php" class="scms-nav-item<?= $currentPage === 'verify.php' ? ' is-active' : '' ?>"<?= $currentPage === 'verify.php' ? ' aria-current="page"' : '' ?>>
+            <i class="fas fa-qrcode"></i><span>Verify Cards</span>
+        </a>
         <?php endif; ?>
 
         <?php if ($role === 'super_admin'): ?>

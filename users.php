@@ -122,7 +122,7 @@ try {
 
     $usersStmt = $database->prepare(
         "SELECT u.id, u.username, u.email, u.telephone_number, u.first_name, u.last_name, u.image_path,
-                u.role_id, u.status, u.created_at, r.name AS role_name
+                u.role_id, u.status, u.created_at, u.last_login_at, r.name AS role_name
          FROM users u
          LEFT JOIN roles r ON r.id = u.role_id
          {$schoolFilter}
@@ -196,9 +196,14 @@ $csrfToken = scms_csrf_token();
                     <h1>User Management</h1>
                     <p>Create, edit, enable, disable, and remove school user accounts.</p>
                 </div>
-                <a class="cta" href="add_user.php">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add user
-                </a>
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <a class="cta" href="export_users.php" style="background:#0284c7;color:#ffffff;" title="Download complete user registry as CSV">
+                        <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV
+                    </a>
+                    <a class="cta" href="add_user.php">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add user
+                    </a>
+                </div>
             </div>
 
             <div class="summary-grid">
@@ -277,6 +282,7 @@ $csrfToken = scms_csrf_token();
                                         <th>Phone</th>
                                         <th>Role</th>
                                         <th>Status</th>
+                                        <th>Last Login</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
@@ -321,6 +327,9 @@ $csrfToken = scms_csrf_token();
                                             <span class="pill <?= scms_escape($user['status']) ?>">
                                                 <?= scms_escape($statusLabel) ?>
                                             </span>
+                                        </td>
+                                        <td style="font-size:12px;color:#64748b;white-space:nowrap;">
+                                            <?= !empty($user['last_login_at']) ? date('M j, Y h:i A', strtotime((string) $user['last_login_at'])) : '<span style="color:#94a3b8;">Never</span>' ?>
                                         </td>
                                         <td>
                                             <div class="row-actions">
