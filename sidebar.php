@@ -41,8 +41,10 @@ $isUsersSection = in_array($currentPage, ['users.php', 'add_user.php', 'edit_use
         <div class="scms-sidebar-logo">
             <?php if ($schoolBranding !== null && scms_school_logo_url($schoolBranding) !== ''): ?>
                 <img class="scms-sidebar-logo-image" src="<?= scms_escape(scms_school_logo_url($schoolBranding)) ?>" alt="<?= scms_escape((string) $schoolBranding['name']) ?> logo">
+                <span class="scms-sidebar-logo-text"><?= scms_escape((string) $schoolBranding['name']) ?></span>
             <?php else: ?>
-                SCMS
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:#3b82f6;flex-shrink:0"><path d="M12 2 2 7v2h20V7L12 2ZM4 11v8H2v2h20v-2h-2v-8h-4v8h-2v-8h-4v8H8v-8H4Z"/></svg>
+                <span class="scms-sidebar-logo-text">SCMS</span>
             <?php endif; ?>
         </div>
         <button type="button" class="scms-sidebar-toggle" data-scms-sidebar-toggle aria-controls="scmsSidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
@@ -51,68 +53,84 @@ $isUsersSection = in_array($currentPage, ['users.php', 'add_user.php', 'edit_use
     </div>
 
     <nav class="scms-sidebar-nav" aria-label="Primary">
-        <a href="dashboard.php" class="scms-nav-item<?= $currentPage === 'dashboard.php' ? ' is-active' : '' ?>"<?= $currentPage === 'dashboard.php' ? ' aria-current="page"' : '' ?>>
-            <i class="fas fa-home"></i><span>Dashboard</span>
-        </a>
 
-        <?php if (scms_has_permission('staff.view')): ?>
-        <a href="staff_management.php" class="scms-nav-item<?= $isStaffSection ? ' is-active' : '' ?>"<?= $isStaffSection ? ($currentPage === 'staff_management.php' ? ' aria-current="page"' : ' aria-current="location"') : '' ?>>
-            <i class="fas fa-users"></i><span>Staff</span>
-        </a>
-        <?php endif; ?>
+        <!-- Main -->
+        <div class="scms-nav-group">
+            <span class="scms-nav-group-label">Main</span>
+            <a href="dashboard.php" title="Dashboard" class="scms-nav-item<?= $currentPage === 'dashboard.php' ? ' is-active' : '' ?>"<?= $currentPage === 'dashboard.php' ? ' aria-current="page"' : '' ?>>
+                <i class="fas fa-home" aria-hidden="true"></i><span>Dashboard</span><span class="scms-nav-badge"></span>
+            </a>
+            <?php if (scms_has_permission('staff.view')): ?>
+            <a href="staff_management.php" title="Staff" class="scms-nav-item<?= $isStaffSection ? ' is-active' : '' ?>"<?= $isStaffSection ? ($currentPage === 'staff_management.php' ? ' aria-current="page"' : ' aria-current="location"') : '' ?>>
+                <i class="fas fa-users" aria-hidden="true"></i><span>Staff</span><span class="scms-nav-badge"></span>
+            </a>
+            <?php endif; ?>
+            <?php if (scms_has_permission('students.view')): ?>
+            <a href="students.php" title="Students" class="scms-nav-item<?= $isStudentsSection ? ' is-active' : '' ?>"<?= $currentPage === 'students.php' ? ' aria-current="page"' : ($isStudentsSection ? ' aria-current="location"' : '') ?>>
+                <i class="fas fa-graduation-cap" aria-hidden="true"></i><span>Students</span><span class="scms-nav-badge"></span>
+            </a>
+            <a href="classes.php" title="Classes" class="scms-nav-item<?= $isClassesSection ? ' is-active' : '' ?>"<?= $isClassesSection ? ' aria-current="page"' : '' ?>>
+                <i class="fas fa-chalkboard" aria-hidden="true"></i><span>Classes</span><span class="scms-nav-badge"></span>
+            </a>
+            <?php endif; ?>
+        </div>
 
-        <?php if (scms_has_permission('students.view')): ?>
-        <a href="students.php" class="scms-nav-item<?= $isStudentsSection ? ' is-active' : '' ?>"<?= $currentPage === 'students.php' ? ' aria-current="page"' : ($isStudentsSection ? ' aria-current="location"' : '') ?>>
-            <i class="fas fa-graduation-cap"></i><span>Students</span>
-        </a>
-        <?php endif; ?>
-
-        <?php if (scms_has_permission('students.view')): ?>
-        <a href="classes.php" class="scms-nav-item<?= $isClassesSection ? ' is-active' : '' ?>"<?= $isClassesSection ? ' aria-current="page"' : '' ?>>
-            <i class="fas fa-chalkboard"></i><span>Classes</span>
-        </a>
-        <?php endif; ?>
-
+        <!-- ID Cards -->
         <?php if (scms_has_permission('cards.view')): ?>
-        <a href="cards.php" class="scms-nav-item<?= $isCardsSection && $currentPage === 'cards.php' ? ' is-active' : '' ?>"<?= $isCardsSection && $currentPage === 'cards.php' ? ' aria-current="page"' : '' ?>>
-            <i class="fas fa-id-card"></i><span>ID Cards</span>
-        </a>
-        <a href="card_generator.php" class="scms-nav-item<?= $currentPage === 'card_generator.php' ? ' is-active' : '' ?>"<?= $currentPage === 'card_generator.php' ? ' aria-current="page"' : '' ?>>
-            <i class="fas fa-wand-magic-sparkles"></i><span>Generate Cards</span>
-        </a>
-        <a href="templates.php" class="scms-nav-item<?= $currentPage === 'templates.php' ? ' is-active' : '' ?>"<?= $currentPage === 'templates.php' ? ' aria-current="page"' : '' ?>>
-            <i class="fas fa-layer-group"></i><span>Card Templates</span>
-        </a>
-        <a href="verify.php" class="scms-nav-item<?= $currentPage === 'verify.php' ? ' is-active' : '' ?>"<?= $currentPage === 'verify.php' ? ' aria-current="page"' : '' ?>>
-            <i class="fas fa-qrcode"></i><span>Verify Cards</span>
-        </a>
+        <div class="scms-nav-group">
+            <span class="scms-nav-group-label">ID Cards</span>
+            <a href="cards.php" title="ID Cards" class="scms-nav-item<?= $isCardsSection && $currentPage === 'cards.php' ? ' is-active' : '' ?>"<?= $isCardsSection && $currentPage === 'cards.php' ? ' aria-current="page"' : '' ?>>
+                <i class="fas fa-id-card" aria-hidden="true"></i><span>ID Cards</span><span class="scms-nav-badge"></span>
+            </a>
+            <a href="card_generator.php" title="Generate Cards" class="scms-nav-item<?= $currentPage === 'card_generator.php' ? ' is-active' : '' ?>"<?= $currentPage === 'card_generator.php' ? ' aria-current="page"' : '' ?>>
+                <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i><span>Generate Cards</span><span class="scms-nav-badge"></span>
+            </a>
+            <a href="templates.php" title="Card Templates" class="scms-nav-item<?= $currentPage === 'templates.php' ? ' is-active' : '' ?>"<?= $currentPage === 'templates.php' ? ' aria-current="page"' : '' ?>>
+                <i class="fas fa-layer-group" aria-hidden="true"></i><span>Card Templates</span><span class="scms-nav-badge"></span>
+            </a>
+            <a href="verify.php" title="Verify Cards" class="scms-nav-item<?= $currentPage === 'verify.php' ? ' is-active' : '' ?>"<?= $currentPage === 'verify.php' ? ' aria-current="page"' : '' ?>>
+                <i class="fas fa-qrcode" aria-hidden="true"></i><span>Verify Cards</span><span class="scms-nav-badge"></span>
+            </a>
+        </div>
         <?php endif; ?>
 
+        <!-- Administration (super_admin only) -->
         <?php if ($role === 'super_admin'): ?>
-        <a href="school%20management.php" class="scms-nav-item<?= $isSchoolsSection ? ' is-active' : '' ?>"<?= $isSchoolsSection ? ($currentPage === 'school management.php' ? ' aria-current="page"' : ' aria-current="location"') : '' ?>>
-            <i class="fas fa-school"></i><span>Schools</span>
-        </a>
-        <a href="users.php" class="scms-nav-item<?= $isUsersSection ? ' is-active' : '' ?>"<?= $isUsersSection ? ($currentPage === 'users.php' ? ' aria-current="page"' : ' aria-current="location"') : '' ?>>
-            <i class="fas fa-user-shield"></i><span>Users &amp; Roles</span>
-        </a>
+        <div class="scms-nav-group">
+            <span class="scms-nav-group-label">Administration</span>
+            <a href="school%20management.php" title="Schools" class="scms-nav-item<?= $isSchoolsSection ? ' is-active' : '' ?>"<?= $isSchoolsSection ? ($currentPage === 'school management.php' ? ' aria-current="page"' : ' aria-current="location"') : '' ?>>
+                <i class="fas fa-school" aria-hidden="true"></i><span>Schools</span><span class="scms-nav-badge"></span>
+            </a>
+            <a href="users.php" title="Users &amp; Roles" class="scms-nav-item<?= $isUsersSection ? ' is-active' : '' ?>"<?= $isUsersSection ? ($currentPage === 'users.php' ? ' aria-current="page"' : ' aria-current="location"') : '' ?>>
+                <i class="fas fa-user-shield" aria-hidden="true"></i><span>Users &amp; Roles</span><span class="scms-nav-badge"></span>
+            </a>
+        </div>
         <?php endif; ?>
 
+        <!-- System -->
         <?php if (scms_has_permission('admin.settings')): ?>
-        <a href="settings.php" class="scms-nav-item<?= $currentPage === 'settings.php' ? ' is-active' : '' ?>"<?= $currentPage === 'settings.php' ? ' aria-current="page"' : '' ?>>
-            <i class="fas fa-cog"></i><span>Settings</span>
-        </a>
+        <div class="scms-nav-group">
+            <span class="scms-nav-group-label">System</span>
+            <a href="settings.php" title="Settings" class="scms-nav-item<?= $currentPage === 'settings.php' ? ' is-active' : '' ?>"<?= $currentPage === 'settings.php' ? ' aria-current="page"' : '' ?>>
+                <i class="fas fa-cog" aria-hidden="true"></i><span>Settings</span><span class="scms-nav-badge"></span>
+            </a>
+        </div>
         <?php endif; ?>
+
     </nav>
 
     <div class="scms-sidebar-footer">
-        <a href="profile.php" class="scms-nav-item scms-profile-link<?= $currentPage === 'profile.php' ? ' is-active' : '' ?>"<?= $currentPage === 'profile.php' ? ' aria-current="page"' : '' ?>>
+        <a href="profile.php" title="My Profile" class="scms-nav-item scms-profile-link<?= $currentPage === 'profile.php' ? ' is-active' : '' ?>"<?= $currentPage === 'profile.php' ? ' aria-current="page"' : '' ?>>
             <img class="scms-avatar scms-profile-image" src="<?= scms_escape($profileImageUrl) ?>" alt="<?= scms_escape(trim($firstName . ' ' . $lastName)) ?>" onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';">
-            <span class="scms-profile-name"><?= scms_escape(trim($firstName . ' ' . $lastName)) ?></span>
+            <span class="scms-profile-info">
+                <span class="scms-profile-name"><?= scms_escape(trim($firstName . ' ' . $lastName)) ?></span>
+                <span class="scms-role-badge"><?= scms_escape(str_replace('_', ' ', $role)) ?></span>
+            </span>
         </a>
         <form action="logout.php" method="post" style="margin:0;">
             <input type="hidden" name="csrf_token" value="<?= scms_escape(scms_csrf_token()) ?>">
-            <button type="submit" class="scms-nav-item scms-logout-link" style="width:100%;border:0;background:transparent;text-align:left;cursor:pointer;">
-                <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+            <button type="submit" title="Log out" class="scms-nav-item scms-logout-link" style="width:100%;border:0;background:transparent;text-align:left;cursor:pointer;">
+                <i class="fas fa-sign-out-alt" aria-hidden="true"></i><span>Log out</span>
             </button>
         </form>
     </div>

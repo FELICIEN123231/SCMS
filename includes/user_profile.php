@@ -4,15 +4,17 @@ declare(strict_types=1);
 function scms_user_profile_image_url(mixed $storedPath): string
 {
     $placeholder = 'assets/images/user-placeholder.svg';
-    if (!is_string($storedPath) || $storedPath === '') {
+    if (!is_string($storedPath) || trim($storedPath) === '') {
         return $placeholder;
     }
 
-    $path = ltrim($storedPath, '/');
+    $path = ltrim(trim($storedPath), '/\\');
     if ($path === $placeholder) {
         return $placeholder;
     }
-    if (!preg_match('~^uploads/user-profiles/([a-f0-9]{32}\.(?:jpg|png|webp))$~i', $path, $matches)) {
+
+    // Support both 32-char hex filenames (scms_store_user_profile_image) and user_ID_hex filenames (profile.php)
+    if (!preg_match('~^uploads/user-profiles/([a-zA-Z0-9_\-]+\.(?:jpg|jpeg|png|webp))$~i', $path, $matches)) {
         return $placeholder;
     }
 
@@ -73,7 +75,7 @@ function scms_store_user_profile_image(array $upload): string
 
 function scms_remove_unreferenced_user_profile_image(?string $path): void
 {
-    if (!is_string($path) || !preg_match('~^uploads/user-profiles/([a-f0-9]{32}\.(?:jpg|png|webp))$~i', $path, $matches)) {
+    if (!is_string($path) || !preg_match('~^uploads/user-profiles/([a-zA-Z0-9_\-]+\.(?:jpg|jpeg|png|webp))$~i', $path, $matches)) {
         return;
     }
 

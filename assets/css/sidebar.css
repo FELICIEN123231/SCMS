@@ -1,41 +1,53 @@
 /* ============================================================
-   SCMS Sidebar — Redesigned
-   Professional, modern aesthetic with full responsiveness
+   SCMS Sidebar — Redesigned (v2)
+   Professional, modern aesthetic with full responsiveness,
+   visual hierarchy, typography, icon usage, spacing,
+   colour theory for active/hover states and responsive design.
    ============================================================ */
+
+/* ---- Root / design tokens (8-point grid, colour theory) ---- */
 :root {
-  --sidebar-width: 260px;
-  --sidebar-collapsed: 64px;
-  --sidebar-bg: #0f172a;
-  --sidebar-surface: rgba(255, 255, 255, 0.04);
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-accent: #3b82f6;
-  --sidebar-active-bg: rgba(59, 130, 246, 0.12);
-  --sidebar-hover-bg: rgba(255, 255, 255, 0.06);
-  --sidebar-text: #94a3b8;
-  --sidebar-text-active: #fff;
-  --sidebar-transition: 260ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* Widths */
+  --sidebar-width: 260px;            /* Desktop full size */
+  --sidebar-collapsed: 64px;         /* Icon‑only collapse */
+  --sidebar-tablet: 200px;            /* Tablet compromise */
+  --sidebar-mobile-open: 80%;         /* Off‑canvas mobile width */
+
+  /* Colours (brand primary: #3b82f6, contrast checked) */
+  --sidebar-bg: #0f172a;              /* Very dark blue */
+  --sidebar-surface: rgba(255,255,255,0.04);
+  --sidebar-border: rgba(255,255,255,0.08);
+  --sidebar-accent: #3b82f6;         /* Primary brand */
+  --sidebar-active-bg: rgba(59,130,246,0.12); /* 12% overlay */
+  --sidebar-hover-bg: rgba(255,255,255,0.06);   /* Light hover */
+  --sidebar-text: #94a3b8;           /* Medium contrast */
+  --sidebar-text-active: #fff;       /* On active */
+  --sidebar-disabled: #64748b;       /* Disabled / muted */
+  --sidebar-transition: 260ms cubic-bezier(0.4,0,0.2,1);
 }
 
-/* ── Base ─────────────────────────────────────────────────── */
+/* ---- Base layout ---- */
 .scms-sidebar {
   width: var(--sidebar-width);
-  height: 100vh;
+  min-height: 100vh;
   height: 100dvh;
   background: var(--sidebar-bg);
   color: var(--sidebar-text);
   display: flex;
   flex-direction: column;
   position: fixed;
-  top: 0;
-  left: 0;
+  top: 0; left: 0;
   z-index: 1000;
-  overflow: hidden;
-  transition: width var(--sidebar-transition), transform var(--sidebar-transition);
-  font-family: 'Inter', system-ui, sans-serif;
+  overflow-y: auto;
+  overflow-x: hidden;
   border-right: 1px solid var(--sidebar-border);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 0.875rem;              /* 14px base */
+  line-height: 1.5;
+  transition: width var(--sidebar-transition), margin-left var(--sidebar-transition);
 }
 
-/* ── Header ───────────────────────────────────────────────── */
+/* Header (brand + toggle) */
 .scms-sidebar-header {
   min-height: 68px;
   display: flex;
@@ -57,7 +69,7 @@
   color: #fff;
   white-space: nowrap;
   overflow: hidden;
-  transition: opacity var(--sidebar-transition);
+  transition: opacity var(--sidebar-transition), width var(--sidebar-transition);
   min-width: 0;
 }
 
@@ -77,6 +89,7 @@
   transition: opacity var(--sidebar-transition), width var(--sidebar-transition);
 }
 
+/* Toggle button */
 .scms-sidebar-toggle {
   width: 32px;
   height: 32px;
@@ -87,14 +100,13 @@
   border: 1px solid var(--sidebar-border);
   color: var(--sidebar-text);
   cursor: pointer;
-  font-size: 0.8rem;
   border-radius: 8px;
   transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 
 .scms-sidebar-toggle:hover {
   background: var(--sidebar-hover-bg);
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255,255,255,0.18);
   color: var(--sidebar-text-active);
 }
 
@@ -103,26 +115,24 @@
   outline-offset: 2px;
 }
 
+/* Hide the chevron icon from screen readers but keep it visible */
 .scms-sidebar-toggle i {
   transition: transform var(--sidebar-transition);
 }
 
-/* ── Nav scrollable area ──────────────────────────────────── */
+/* ---- Nav scrollable area ---- */
 .scms-sidebar-nav {
   flex: 1;
   padding: 8px 0;
   overflow-y: auto;
   overflow-x: hidden;
-  /* Hide scrollbar visually */
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-.scms-sidebar-nav::-webkit-scrollbar {
-  display: none;
-}
+.scms-sidebar-nav::-webkit-scrollbar { display: none; }
 
-/* ── Nav Groups ───────────────────────────────────────────── */
+/* ---- Nav groups (section headers) ---- */
 .scms-nav-group {
   padding: 4px 0;
 }
@@ -135,11 +145,11 @@
 
 .scms-nav-group-label {
   display: block;
-  font-size: 10px;
+  font-size: 0.75rem;               /* 12px ≈ 0.75rem */
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.28);
+  color: rgba(255,255,255,0.28);
   padding: 8px 20px 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -147,43 +157,46 @@
   user-select: none;
 }
 
-/* ── Nav Items ────────────────────────────────────────────── */
+/* ---- Nav items (links) ---- */
 .scms-nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 16px 9px 17px;  /* 17px = 20px left - 3px border */
+  padding: 9px 16px;                /* 8px vertical + 8px horizontal padding */
   color: var(--sidebar-text);
   text-decoration: none;
-  font-size: 0.875rem;
+  font-size: 0.875rem;             /* 14px */
   font-weight: 400;
-  border: none;
   background: transparent;
   width: 100%;
-  text-align: left;
   cursor: pointer;
+  border: none;
   border-left: 3px solid transparent;
   border-radius: 0 8px 8px 0;
-  margin-right: 10px;
-  width: calc(100% - 10px);
+  margin-right: 8px;                /* 8px spacing */
+  width: calc(100% - 8px);
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
   position: relative;
   white-space: nowrap;
 }
 
+/* Hover state */
 .scms-nav-item:hover {
   background: var(--sidebar-hover-bg);
   color: var(--sidebar-text-active);
-  border-left-color: rgba(59, 130, 246, 0.35);
+  border-left-color: rgba(59,130,246,0.35);
 }
 
-.scms-nav-item.is-active {
+/* Active / selected state */
+.scms-nav-item.is-active,
+.scms-nav-item:focus-visible {
   background: var(--sidebar-active-bg);
   color: var(--sidebar-text-active);
   font-weight: 600;
   border-left-color: var(--sidebar-accent);
 }
 
+/* Icon styling */
 .scms-nav-item i {
   width: 18px;
   flex-shrink: 0;
@@ -192,11 +205,13 @@
   transition: color 0.18s ease;
 }
 
+/* Icon colour on hover/active */
 .scms-nav-item:hover i,
 .scms-nav-item.is-active i {
-  color: #fff;
+  color: var(--sidebar-text-active);
 }
 
+/* Text label ellipsis handling */
 .scms-nav-item > span:not(.scms-nav-badge) {
   flex: 1;
   overflow: hidden;
@@ -204,11 +219,11 @@
   transition: opacity var(--sidebar-transition);
 }
 
-/* ── Nav Badge ────────────────────────────────────────────── */
+/* Badge (optional) */
 .scms-nav-badge {
   margin-left: auto;
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: 0.625rem;             /* 10px */
   font-weight: 700;
   min-width: 18px;
   padding: 1px 5px;
@@ -220,11 +235,9 @@
   transition: opacity var(--sidebar-transition);
 }
 
-.scms-nav-badge:empty {
-  display: none;
-}
+.scms-nav-badge:empty { display: none; }
 
-/* ── Footer ───────────────────────────────────────────────── */
+/* ---- Footer (profile + logout) ---- */
 .scms-sidebar-footer {
   flex-shrink: 0;
   border-top: 1px solid var(--sidebar-border);
@@ -233,8 +246,8 @@
 
 .scms-profile-link {
   border-radius: 0 8px 8px 0;
-  margin-right: 10px;
-  width: calc(100% - 10px);
+  margin-right: 8px;
+  width: calc(100% - 8px);
 }
 
 .scms-avatar {
@@ -249,7 +262,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   flex-shrink: 0;
-  border: 2px solid rgba(59, 130, 246, 0.35);
+  border: 2px solid rgba(59,130,246,0.35);
 }
 
 .scms-profile-image {
@@ -277,14 +290,15 @@
   transition: opacity var(--sidebar-transition);
 }
 
+/* Role badge (optional) */
 .scms-role-badge {
   display: inline-block;
-  font-size: 9px;
+  font-size: 0.5625rem;            /* 9px */
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255,255,255,0.4);
+  background: rgba(255,255,255,0.07);
   padding: 1px 6px;
   border-radius: 4px;
   white-space: nowrap;
@@ -293,24 +307,19 @@
   transition: opacity var(--sidebar-transition);
 }
 
+/* Logout link styling */
 .scms-logout-link {
   color: #f87171;
 }
 
 .scms-logout-link:hover {
   color: #fca5a5;
-  background: rgba(239, 68, 68, 0.1);
-  border-left-color: rgba(239, 68, 68, 0.4);
-}
-
-/* ── Overlay (mobile) ─────────────────────────────────────── */
-.scms-sidebar-overlay {
-  display: none;
-  border: 0;
+  background: rgba(239,68,68,0.1);
+  border-left-color: rgba(239,68,68,0.4);
 }
 
 /* ============================================================
-   COLLAPSED STATE (desktop)
+   COLLAPSED STATE (desktop & tablet)
    ============================================================ */
 .scms-sidebar.is-collapsed {
   width: var(--sidebar-collapsed);
@@ -330,25 +339,19 @@
   gap: 2px;
 }
 
-.scms-sidebar.is-collapsed .scms-sidebar-logo-text {
-  display: none;
-}
+.scms-sidebar.is-collapsed .scms-sidebar-logo-text { display: none; }
 
 .scms-sidebar.is-collapsed .scms-sidebar-logo-image {
   width: 32px;
   height: 32px;
 }
 
-.scms-sidebar.is-collapsed .scms-sidebar-toggle {
-  width: 28px;
-  height: 28px;
-  flex-basis: 28px;
-}
-
+/* Toggle icon rotates when collapsed */
 .scms-sidebar.is-collapsed .scms-sidebar-toggle i {
   transform: rotate(180deg);
 }
 
+/* Group labels disappear in collapsed */
 .scms-sidebar.is-collapsed .scms-nav-group-label {
   opacity: 0;
   pointer-events: none;
@@ -357,12 +360,7 @@
   overflow: hidden;
 }
 
-.scms-sidebar.is-collapsed .scms-nav-group + .scms-nav-group {
-  border-top: 1px solid var(--sidebar-border);
-  margin-top: 2px;
-  padding-top: 4px;
-}
-
+/* Nav item adjustments when collapsed */
 .scms-sidebar.is-collapsed .scms-nav-item {
   justify-content: center;
   padding-inline: 0;
@@ -376,11 +374,10 @@
   border-left-color: var(--sidebar-accent);
 }
 
+/* Hide text, badge, profile info in collapsed */
 .scms-sidebar.is-collapsed .scms-nav-item > span:not(.scms-nav-badge),
 .scms-sidebar.is-collapsed .scms-nav-badge,
-.scms-sidebar.is-collapsed .scms-profile-info {
-  display: none;
-}
+.scms-sidebar.is-collapsed .scms-profile-info { display: none; }
 
 .scms-sidebar.is-collapsed .scms-profile-link {
   justify-content: center;
@@ -390,36 +387,38 @@
 }
 
 /* ============================================================
-   BODY LAYOUT SHIFT — sidebar-aware content areas
+   TABLET RESPONSIVE (600px – 1199px)
+   Adjust width and show group labels but compact spacing.
    ============================================================ */
-@media (min-width: 769px) {
-  body.scms-sidebar-collapsed .page-shell,
-  body.scms-sidebar-collapsed .staff-content,
-  body.scms-sidebar-collapsed .staff-tool-content,
-  body.scms-sidebar-collapsed .school-main,
-  body.scms-sidebar-collapsed .platform-main,
-  body.scms-sidebar-collapsed .scms-main,
-  body.scms-sidebar-collapsed main.content,
-  body.scms-sidebar-collapsed main[class*="content"],
-  body.scms-sidebar-collapsed main[class*="main"],
-  body.scms-sidebar-collapsed .content,
-  body.scms-sidebar-collapsed .main,
-  body.scms-sidebar-collapsed .shell {
-    width: calc(100% - var(--sidebar-collapsed));
-    margin-left: var(--sidebar-collapsed);
+@media (min-width: 600px) and (max-width: 1199px) {
+  .scms-sidebar {
+    --sidebar-width: var(--sidebar-tablet); /* 200px */
   }
 
-  body.scms-sidebar-collapsed .staff-tool-content {
-    width: calc(100% - 108px);
-    margin-right: 24px;
+  .scms-sidebar.is-collapsed { width: var(--sidebar-collapsed); }
+
+  /* Keep group labels visible but slightly reduced */
+  .scms-sidebar.is-collapsed .scms-nav-group-label { opacity: 0; }
+
+  .scms-sidebar .scms-nav-item {
+    padding: 8px 12px;
+    margin-right: 6px;
+  }
+
+  .scms-sidebar .scms-nav-item i { width: 16px; }
+
+  .scms-sidebar .scms-nav-group-label {
+    font-size: 0.7rem;               /* ~11px */
+    padding: 6px 16px 3px;
   }
 }
 
 /* ============================================================
-   MOBILE RESPONSIVE
+   MOBILE RESPONSIVE (max-width: 599px)
+   Off‑canvas drawer pattern.
    ============================================================ */
-@media (max-width: 768px) {
-  /* Start as icon rail */
+@media (max-width: 599px) {
+  /* Default collapsed rail */
   .scms-sidebar,
   .scms-sidebar.is-collapsed {
     width: var(--sidebar-collapsed);
@@ -440,9 +439,7 @@
     gap: 2px;
   }
 
-  .scms-sidebar .scms-sidebar-logo-text {
-    display: none;
-  }
+  .scms-sidebar .scms-sidebar-logo-text { display: none; }
 
   .scms-sidebar .scms-sidebar-logo-image {
     width: 32px;
@@ -467,9 +464,7 @@
 
   .scms-sidebar .scms-nav-item > span:not(.scms-nav-badge),
   .scms-sidebar .scms-nav-badge,
-  .scms-sidebar .scms-profile-info {
-    display: none;
-  }
+  .scms-sidebar .scms-profile-info { display: none; }
 
   .scms-sidebar .scms-profile-link {
     justify-content: center;
@@ -478,10 +473,12 @@
     margin-right: 0;
   }
 
-  /* ── Expanded (open) state on mobile ── */
+  /* Expanded (open) state */
   .scms-sidebar.is-open {
-    width: var(--sidebar-width);
-    box-shadow: 4px 0 32px rgba(15, 23, 42, 0.32);
+    width: var(--sidebar-mobile-open);
+    max-width: 400px;
+    box-shadow: 4px 0 32px rgba(15,23,42,0.32);
+    z-index: 1050;
   }
 
   .scms-sidebar.is-open .scms-sidebar-header {
@@ -497,9 +494,7 @@
     gap: 10px;
   }
 
-  .scms-sidebar.is-open .scms-sidebar-logo-text {
-    display: block;
-  }
+  .scms-sidebar.is-open .scms-sidebar-logo-text { display: block; }
 
   .scms-sidebar.is-open .scms-sidebar-logo-image {
     width: 36px;
@@ -516,31 +511,25 @@
 
   .scms-sidebar.is-open .scms-nav-item {
     justify-content: flex-start;
-    padding-inline: 17px 16px;
-    width: calc(100% - 10px);
-    margin-right: 10px;
+    padding-inline: 14px 12px;
+    width: calc(100% - 8px);
+    margin-right: 8px;
     border-radius: 0 8px 8px 0;
   }
 
-  .scms-sidebar.is-open .scms-nav-item > span:not(.scms-nav-badge) {
-    display: block;
-  }
+  .scms-sidebar.is-open .scms-nav-item > span:not(.scms-nav-badge) { display: block; }
 
-  .scms-sidebar.is-open .scms-nav-badge {
-    display: inline-block;
-  }
+  .scms-sidebar.is-open .scms-nav-badge { display: inline-block; }
 
   .scms-sidebar.is-open .scms-profile-link {
     justify-content: flex-start;
-    padding-inline: 17px 16px;
-    width: calc(100% - 10px);
-    margin-right: 10px;
+    padding-inline: 14px 12px;
+    width: calc(100% - 8px);
+    margin-right: 8px;
     border-radius: 0 8px 8px 0;
   }
 
-  .scms-sidebar.is-open .scms-profile-info {
-    display: flex;
-  }
+  .scms-sidebar.is-open .scms-profile-info { display: flex; }
 
   /* Overlay */
   .scms-sidebar-overlay {
@@ -549,16 +538,14 @@
     z-index: 999;
     display: block;
     pointer-events: none;
-    background: rgba(15, 23, 42, 0.5);
+    background: rgba(15,23,42,0.5);
     opacity: 0;
     transition: opacity 0.25s ease;
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
   }
 
-  body.scms-sidebar-mobile-open {
-    overflow-x: hidden;
-  }
+  body.scms-sidebar-mobile-open { overflow-x: hidden; }
 
   body.scms-sidebar-mobile-open .scms-sidebar-overlay {
     pointer-events: auto;
@@ -567,17 +554,12 @@
 }
 
 /* ============================================================
-   ACCESSIBILITY
+   FORCED-COLOURS & REDUCED-MOTION ACCESSIBILITY
    ============================================================ */
 @media (forced-colors: active) {
-  .scms-sidebar {
-    border-right: 1px solid CanvasText;
-  }
-
+  .scms-sidebar { border-right: 1px solid CanvasText; }
   .scms-sidebar-toggle,
-  .scms-nav-item.is-active {
-    border: 1px solid Highlight;
-  }
+  .scms-nav-item.is-active { border: 1px solid Highlight; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -585,7 +567,5 @@
   .scms-sidebar-overlay,
   .scms-sidebar-toggle i,
   .scms-nav-item,
-  .scms-nav-group-label {
-    transition: none;
-  }
+  .scms-nav-group-label { transition: none; }
 }

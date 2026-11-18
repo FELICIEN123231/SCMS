@@ -42,6 +42,8 @@ $topbarSearchHidden = isset($topbarSearchConfig['hidden']) && is_array($topbarSe
 <link rel="stylesheet" href="assets/css/topbar.css">
 <script src="assets/js/account-menu.js" defer></script>
 <header class="app-topbar" data-active-page="<?= scms_escape($topbarPage) ?>">
+
+    <!-- Mobile sidebar toggle -->
     <button
         class="app-topbar__menu-toggle"
         type="button"
@@ -55,6 +57,10 @@ $topbarSearchHidden = isset($topbarSearchConfig['hidden']) && is_array($topbarSe
         </svg>
     </button>
 
+    <!-- Breadcrumb / page-title slot — pages can populate #appBreadcrumb via JS -->
+    <div class="app-topbar__breadcrumb" id="appBreadcrumb" aria-label="Breadcrumb"></div>
+
+    <!-- Search bar -->
     <?php if ($topbarSearchConfig !== null): ?>
         <?php if ($topbarSearchAction !== ''): ?>
             <form
@@ -69,6 +75,7 @@ $topbarSearchHidden = isset($topbarSearchConfig['hidden']) && is_array($topbarSe
                     <path d="m16 16 4.5 4.5"/>
                 </svg>
                 <input id="<?= scms_escape($topbarSearchId) ?>" type="search" name="<?= scms_escape($topbarSearchName) ?>" value="<?= scms_escape($topbarSearchValue) ?>" placeholder="<?= scms_escape($topbarSearchPlaceholder) ?>" aria-label="<?= scms_escape($topbarSearchLabel) ?>">
+                <span class="app-topbar__search-kbd" aria-hidden="true"><kbd>/</kbd></span>
                 <?php foreach ($topbarSearchHidden as $hiddenName => $hiddenValue): ?>
                     <?php if (is_scalar($hiddenValue)): ?>
                         <input type="hidden" name="<?= scms_escape((string) $hiddenName) ?>" value="<?= scms_escape((string) $hiddenValue) ?>">
@@ -83,17 +90,19 @@ $topbarSearchHidden = isset($topbarSearchConfig['hidden']) && is_array($topbarSe
                     <path d="m16 16 4.5 4.5"/>
                 </svg>
                 <input id="<?= scms_escape($topbarSearchId) ?>" type="search" name="<?= scms_escape($topbarSearchName) ?>" value="<?= scms_escape($topbarSearchValue) ?>" placeholder="<?= scms_escape($topbarSearchPlaceholder) ?>" aria-label="<?= scms_escape($topbarSearchLabel) ?>"<?= $topbarSearchFormId !== '' ? ' form="' . scms_escape($topbarSearchFormId) . '"' : '' ?>>
+                <span class="app-topbar__search-kbd" aria-hidden="true"><kbd>/</kbd></span>
             </label>
         <?php endif; ?>
     <?php endif; ?>
 
     <span class="app-topbar__spacer" aria-hidden="true"></span>
 
+    <!-- Notification bell -->
     <button
         class="app-topbar__notification"
         type="button"
-        aria-label="Notifications are not configured"
-        title="Notifications are not configured"
+        aria-label="Notifications — not configured"
+        title="Notifications — not configured"
         disabled
     >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -102,6 +111,10 @@ $topbarSearchHidden = isset($topbarSearchConfig['hidden']) && is_array($topbarSe
         </svg>
     </button>
 
+    <!-- Visual separator -->
+    <div class="app-topbar__divider" aria-hidden="true"></div>
+
+    <!-- Account menu -->
     <div class="account-menu" data-account-menu>
         <button
             class="account-menu__trigger"
@@ -135,22 +148,39 @@ $topbarSearchHidden = isset($topbarSearchConfig['hidden']) && is_array($topbarSe
             aria-labelledby="account-menu-trigger"
             hidden
         >
+            <!-- User identity header inside dropdown -->
+            <div class="account-menu__header">
+                <img
+                    class="account-menu__header-avatar"
+                    src="<?= scms_escape($topbarImageUrl) ?>"
+                    onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';"
+                    alt=""
+                    aria-hidden="true"
+                >
+                <div class="account-menu__header-info">
+                    <span class="account-menu__header-name"><?= scms_escape($topbarDisplayName) ?></span>
+                    <span class="account-menu__header-role"><?= scms_escape($topbarRoleLabel) ?></span>
+                </div>
+            </div>
+
             <a class="account-menu__item<?= $topbarPage === 'profile.php' ? ' is-active' : '' ?>" href="profile.php"<?= $topbarPage === 'profile.php' ? ' aria-current="page"' : '' ?>>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="8" r="4"/>
                     <path d="M5 21a7 7 0 0 1 14 0"/>
                 </svg>
-                Profile
+                <span class="account-menu__item-label">My Profile</span>
             </a>
+
             <?php if ($topbarSettingsAvailable): ?>
                 <a class="account-menu__item<?= $topbarPage === 'settings.php' ? ' is-active' : '' ?>" href="settings.php"<?= $topbarPage === 'settings.php' ? ' aria-current="page"' : '' ?>>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="3"/>
                         <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z"/>
                     </svg>
-                    Settings
+                    <span class="account-menu__item-label">Settings</span>
                 </a>
             <?php endif; ?>
+
             <form class="account-menu__logout" action="logout.php" method="post">
                 <input type="hidden" name="csrf_token" value="<?= scms_escape(scms_csrf_token()) ?>">
                 <button class="account-menu__item account-menu__item--logout" type="submit">
@@ -159,7 +189,7 @@ $topbarSearchHidden = isset($topbarSearchConfig['hidden']) && is_array($topbarSe
                         <path d="M15 12H3"/>
                         <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
                     </svg>
-                    Log out
+                    <span class="account-menu__item-label">Log out</span>
                 </button>
             </form>
         </div>
