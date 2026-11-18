@@ -1,5 +1,6 @@
 /**
  * SCMS Staff Self-Registration Wizard JavaScript Controller
+ * Refined and production-ready with enhanced UI state handling
  */
 document.addEventListener('DOMContentLoaded', () => {
   let currentStep = 1;
@@ -12,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const steps = document.querySelectorAll('.wizard-step');
   const stepperSteps = document.querySelectorAll('.stepper-step');
+  const progressBar = document.getElementById('stepper-progress-bar');
 
   function updateWizardUI() {
     // Show active step panel
@@ -30,6 +32,12 @@ document.addEventListener('DOMContentLoaded', () => {
         indicator.classList.add('completed');
       }
     });
+
+    // Update progress connecting line
+    if (progressBar) {
+      const progressPercent = ((currentStep - 1) / (totalSteps - 1)) * 100;
+      progressBar.style.width = `${progressPercent}%`;
+    }
 
     // Control navigation buttons visibility
     if (btnPrev) {
@@ -148,7 +156,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (stepNumber === 4) {
       const profileImg = document.getElementById('profile_image');
       if (!profileImg || !profileImg.files || profileImg.files.length === 0) {
-        alert('Please select an ID card portrait photo.');
+        alert('Please select an official ID card portrait photo.');
         isValid = false;
       }
     }
@@ -169,6 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const schoolSel = document.getElementById('school_id');
     const schoolName = schoolSel ? schoolSel.options[schoolSel.selectedIndex]?.text : '';
     const firstName = document.getElementById('first_name')?.value || '';
+    const middleName = document.getElementById('middle_name')?.value || '';
     const lastName = document.getElementById('last_name')?.value || '';
     const email = document.getElementById('email')?.value || '';
     const phone = document.getElementById('phone')?.value || '';
@@ -177,8 +186,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const roleName = roleSel ? roleSel.options[roleSel.selectedIndex]?.text : '';
     const hireDate = document.getElementById('hire_date')?.value || '';
 
+    const fullName = [firstName, middleName, lastName].filter(Boolean).join(' ');
+
     setSummaryText('sum-school', schoolName);
-    setSummaryText('sum-name', `${firstName} ${lastName}`);
+    setSummaryText('sum-name', fullName);
     setSummaryText('sum-email', email);
     setSummaryText('sum-phone', phone);
     setSummaryText('sum-dept', department);
@@ -191,9 +202,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (el) el.textContent = text || '-';
   }
 
-  // Profile Image Preview Handler
+  // Profile Image Preview & Filename Status
   const photoInput = document.getElementById('profile_image');
   const photoPreview = document.getElementById('photo-preview-img');
+  const photoFilename = document.getElementById('photo-filename');
+  const uploadBtnLabel = document.getElementById('upload-btn-label');
+
   if (photoInput && photoPreview) {
     photoInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
@@ -201,13 +215,40 @@ document.addEventListener('DOMContentLoaded', () => {
         if (file.size > 5 * 1024 * 1024) {
           alert('Photo size exceeds 5 MB. Please choose a smaller file.');
           photoInput.value = '';
+          if (photoFilename) photoFilename.textContent = 'No file selected';
           return;
         }
+        if (photoFilename) photoFilename.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+        if (uploadBtnLabel) uploadBtnLabel.textContent = 'Change Photo';
         const reader = new FileReader();
         reader.onload = (evt) => {
           photoPreview.src = evt.target.result;
         };
         reader.readAsDataURL(file);
+      } else {
+        if (photoFilename) photoFilename.textContent = 'No file selected';
+      }
+    });
+  }
+
+  // Optional Resume Document Filename Status
+  const resumeInput = document.getElementById('doc_resume');
+  const resumeFilename = document.getElementById('resume-filename');
+  const resumeBtnLabel = document.getElementById('resume-btn-label');
+  if (resumeInput) {
+    resumeInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        if (file.size > 10 * 1024 * 1024) {
+          alert('Document size exceeds 10 MB limit.');
+          resumeInput.value = '';
+          if (resumeFilename) resumeFilename.textContent = 'No document attached';
+          return;
+        }
+        if (resumeFilename) resumeFilename.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+        if (resumeBtnLabel) resumeBtnLabel.textContent = 'Change Document';
+      } else {
+        if (resumeFilename) resumeFilename.textContent = 'No document attached';
       }
     });
   }
@@ -245,6 +286,18 @@ document.addEventListener('DOMContentLoaded', () => {
         updateWizardUI();
       }
     });
+
+    // Keyboard navigation (Enter / Space)
+    indicator.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const targetStep = parseInt(indicator.getAttribute('data-step'), 10);
+        if (targetStep < currentStep) {
+          currentStep = targetStep;
+          updateWizardUI();
+        }
+      }
+    });
   });
 
   // Form Submit Handler
@@ -265,6 +318,31 @@ document.addEventListener('DOMContentLoaded', () => {
         btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
       }
       return true;
+    });
+  }
+
+  // Tracking Code Copy to Clipboard
+  const btnCopyCode = document.getElementById('btn-copy-code');
+  const trackingPill = document.getElementById('tracking-pill-text');
+  if (btnCopyCode && trackingPill) {
+    btnCopyCode.addEventListener('click', async () => {
+      const code = trackingPill.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(code);
+        const originalHtml = btnCopyCode.innerHTML;
+        btnCopyCode.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+        btnCopyCode.style.backgroundColor = 'var(--sr-success)';
+        btnCopyCode.style.color = '#ffffff';
+        btnCopyCode.style.borderColor = 'var(--sr-success)';
+        setTimeout(() => {
+          btnCopyCode.innerHTML = originalHtml;
+          btnCopyCode.style.backgroundColor = '';
+          btnCopyCode.style.color = '';
+          btnCopyCode.style.borderColor = '';
+        }, 2000);
+      } catch (err) {
+        console.error('Failed to copy tracking code:', err);
+      }
     });
   }
 
