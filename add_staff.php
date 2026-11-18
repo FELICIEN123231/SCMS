@@ -45,10 +45,7 @@ $formValues = [
     'role' => 'teacher',
     'employment_type' => 'full_time',
     'gender' => 'prefer_not_to_say',
-    'status' => 'active',
     'hire_date' => '',
-    'salary' => '',
-    'address' => '',
 ];
 
 $errors = $schools === [] ? ['Create a school before adding staff members.'] : [];
@@ -59,7 +56,7 @@ $successMessage = isset($_GET['created']) && $_GET['created'] === '1'
 $allowedRoles = ['teacher', 'head_teacher', 'administrator', 'accountant', 'school_nurse', 'librarian', 'support_staff', 'other'];
 $allowedEmploymentTypes = ['full_time', 'part_time', 'contract', 'temporary'];
 $allowedGenders = ['male', 'female', 'other', 'prefer_not_to_say'];
-$allowedStatuses = ['active', 'on_leave', 'suspended', 'inactive'];
+// $allowedStatuses = ['active', 'on_leave', 'suspended', 'inactive']; // removed unused status handling
 $profileImageMime = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -104,9 +101,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!in_array($formValues['gender'], $allowedGenders, true)) {
             $errors[] = 'Please select a valid gender option.';
-        }
-        if (!in_array($formValues['status'], $allowedStatuses, true)) {
-            $errors[] = 'Please select a valid status.';
         }
         if ($formValues['email'] !== '' && (!filter_var($formValues['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($formValues['email']) > 255)) {
             $errors[] = 'Please enter a valid email address.';
