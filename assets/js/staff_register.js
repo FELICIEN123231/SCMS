@@ -1,6 +1,5 @@
 /**
  * SCMS Staff Self-Registration Wizard JavaScript Controller
- * (Staff Directory & Onboarding - No Login Credentials Required)
  */
 document.addEventListener('DOMContentLoaded', () => {
   let currentStep = 1;
@@ -32,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // Control navigation buttons
+    // Control navigation buttons visibility
     if (btnPrev) {
       btnPrev.style.display = currentStep === 1 ? 'none' : 'inline-flex';
     }
@@ -50,16 +49,33 @@ document.addEventListener('DOMContentLoaded', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function validateCurrentStep() {
+  function markInvalid(element, msg) {
+    if (!element) return;
+    element.classList.add('is-invalid');
+    const parent = element.closest('.form-group');
+    if (parent) {
+      let errDiv = parent.querySelector('.field-error');
+      if (!errDiv) {
+        errDiv = document.createElement('div');
+        errDiv.className = 'field-error';
+        parent.appendChild(errDiv);
+      }
+      errDiv.textContent = msg;
+      errDiv.style.display = 'block';
+    }
+  }
+
+  function validateStep(stepNumber) {
     let isValid = true;
-    const currentStepEl = document.querySelector(`.wizard-step[data-step="${currentStep}"]`);
-    if (!currentStepEl) return true;
+    const stepEl = document.querySelector(`.wizard-step[data-step="${stepNumber}"]`);
+    if (!stepEl) return true;
 
-    // Clear previous visual invalid markers
-    currentStepEl.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+    // Clear previous error styles
+    stepEl.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+    stepEl.querySelectorAll('.field-error').forEach((el) => { el.style.display = 'none'; });
 
-    // Step 1: Institutional & Identity (National ID fields removed)
-    if (currentStep === 1) {
+    // Step 1: School Selection
+    if (stepNumber === 1) {
       const school = document.getElementById('school_id');
       if (!school || !school.value) {
         markInvalid(school, 'Please select a school institution.');
@@ -67,8 +83,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Step 2: Personal Profile & Contact
-    if (currentStep === 2) {
+    // Step 2: Personal Details
+    if (stepNumber === 2) {
       const firstName = document.getElementById('first_name');
       const lastName = document.getElementById('last_name');
       const dob = document.getElementById('date_of_birth');
@@ -91,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const ageDifMs = Date.now() - birthDate.getTime();
         const ageDate = new Date(ageDifMs);
         const age = Math.abs(ageDate.getUTCFullYear() - 1970);
-        if (age < 18) {
+        if (isNaN(age) || age < 18) {
           markInvalid(dob, 'Staff members must be at least 18 years old.');
           isValid = false;
         }
@@ -108,8 +124,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Step 3: Professional & Employment
-    if (currentStep === 3) {
+    // Step 3: Professional & Role
+    if (stepNumber === 3) {
       const dept = document.getElementById('department');
       const role = document.getElementById('role');
       const hireDate = document.getElementById('hire_date');
@@ -128,45 +144,30 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Step 4: Documents & Photo
-    if (currentStep === 4) {
+    // Step 4: Profile photo
+    if (stepNumber === 4) {
       const profileImg = document.getElementById('profile_image');
-      // const academicDoc = document.getElementById('doc_academic_cert');
-
       if (!profileImg || !profileImg.files || profileImg.files.length === 0) {
         alert('Please select an ID card portrait photo.');
         isValid = false;
       }
+    }
 
-      // if (!academicDoc || !academicDoc.files || academicDoc.files.length === 0) {
-//     alert('Please upload your highest academic degree or qualification certificate.');
-//     isValid = false;
-// }
+    // Step 5: Terms declaration
+    if (stepNumber === 5) {
+      const consent = document.getElementById('terms_acknowledged');
+      if (!consent || !consent.checked) {
+        alert('You must certify the accuracy of your details and accept the terms to submit your application.');
+        isValid = false;
+      }
     }
 
     return isValid;
   }
 
-  function markInvalid(element, msg) {
-    if (!element) return;
-    element.classList.add('is-invalid');
-    const parent = element.closest('.form-group');
-    if (parent) {
-      let errDiv = parent.querySelector('.field-error');
-      if (!errDiv) {
-        errDiv = document.createElement('div');
-        errDiv.className = 'field-error';
-        parent.appendChild(errDiv);
-      }
-      errDiv.textContent = msg;
-      errDiv.style.display = 'block';
-    }
-  }
-
   function populateReviewSummary() {
     const schoolSel = document.getElementById('school_id');
     const schoolName = schoolSel ? schoolSel.options[schoolSel.selectedIndex]?.text : '';
-    
     const firstName = document.getElementById('first_name')?.value || '';
     const lastName = document.getElementById('last_name')?.value || '';
     const email = document.getElementById('email')?.value || '';
@@ -177,7 +178,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const hireDate = document.getElementById('hire_date')?.value || '';
 
     setSummaryText('sum-school', schoolName);
-
     setSummaryText('sum-name', `${firstName} ${lastName}`);
     setSummaryText('sum-email', email);
     setSummaryText('sum-phone', phone);
@@ -212,43 +212,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // File Upload Document Pickers Display
-  ['doc_resume'].forEach((fieldId) => {
-    const fileInput = document.getElementById(fieldId);
-    if (fileInput) {
-      fileInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        const pill = document.getElementById(`${fieldId}-pill`);
-        const label = document.getElementById(`${fieldId}-name`);
-        if (file && pill && label) {
-          label.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
-          pill.classList.add('active');
-        }
-      });
-    }
-  });
-
-  // Asynchronous Email Availability Checking
-  const emailInput = document.getElementById('email');
-  if (emailInput) {
-    emailInput.addEventListener('blur', () => {
-      const val = emailInput.value.trim();
-      if (!val) return;
-      fetch(`api/check_registration_field.php?field=email&value=${encodeURIComponent(val)}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (!data.available) {
-            markInvalid(emailInput, data.message);
-          }
-        })
-        .catch(() => {});
-    });
-  }
-
-  // Next / Back Button Event Handlers
+  // Next Button Event Handler
   if (btnNext) {
-    btnNext.addEventListener('click', () => {
-      if (validateCurrentStep()) {
+    btnNext.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (validateStep(currentStep)) {
         if (currentStep < totalSteps) {
           currentStep++;
           updateWizardUI();
@@ -257,8 +225,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Prev Button Event Handler
   if (btnPrev) {
-    btnPrev.addEventListener('click', () => {
+    btnPrev.addEventListener('click', (e) => {
+      e.preventDefault();
       if (currentStep > 1) {
         currentStep--;
         updateWizardUI();
@@ -266,31 +236,38 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Final Form Submit Validation
+  // Stepper Clickable Navigation (allow jumping to earlier completed steps)
+  stepperSteps.forEach((indicator) => {
+    indicator.addEventListener('click', () => {
+      const targetStep = parseInt(indicator.getAttribute('data-step'), 10);
+      if (targetStep < currentStep) {
+        currentStep = targetStep;
+        updateWizardUI();
+      }
+    });
+  });
+
+  // Form Submit Handler
   if (form) {
     form.addEventListener('submit', (e) => {
-      const consent = document.getElementById('terms_acknowledged');
-      if (consent && !consent.checked) {
-        e.preventDefault();
-        alert('You must certify the accuracy of your details and accept the terms to submit your application.');
-        return false;
+      // Validate all steps 1 through 5
+      for (let s = 1; s <= totalSteps; s++) {
+        if (!validateStep(s)) {
+          e.preventDefault();
+          currentStep = s;
+          updateWizardUI();
+          return false;
+        }
       }
-      // Validate all steps before allowing submission
-      const originalStep = currentStep;
-      let allValid = true;
-      for (let step = 1; step <= totalSteps; step++) {
-        currentStep = step;
-        if (!validateCurrentStep()) { allValid = false; break; }
+      // If all valid, submission proceeds naturally
+      if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
       }
-      currentStep = originalStep; // restore UI state
-      if (!allValid) {
-        e.preventDefault();
-        alert('Please correct the highlighted errors before submitting the application.');
-        return false;
-      }
-      // allow normal form submission
+      return true;
     });
   }
 
+  // Initial UI Render
   updateWizardUI();
 });

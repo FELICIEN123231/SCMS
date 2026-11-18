@@ -1,27 +1,21 @@
 <?php
-require_once 'C:/xampp/htdocs/SCMS/config/database.php';
+require_once __DIR__ . '/config/database.php';
 try {
     $pdo = scms_database();
-    echo "DB connected successfully\n";
+    echo "DB Connected successfully!\n";
+    $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+    echo "Tables in DB:\n" . implode(", ", $tables) . "\n";
     
-    $stmt = $pdo->query('DESCRIBE card_templates');
-    echo "card_templates structure:\n";
-    foreach ($stmt->fetchAll() as $row) {
-        echo "  " . $row['Field'] . " " . $row['Type'] . " " . $row['Null'] . " " . $row['Key'] . " " . ($row['Default'] ?? 'NULL') . "\n";
+    // Check columns of staff_registrations if it exists
+    if (in_array('staff_registrations', $tables)) {
+        echo "\nColumns in staff_registrations:\n";
+        $cols = $pdo->query('DESCRIBE staff_registrations')->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($cols as $c) {
+            echo " - {$c['Field']} ({$c['Type']})\n";
+        }
+    } else {
+        echo "\nstaff_registrations TABLE DOES NOT EXIST!\n";
     }
-    
-    $stmt = $pdo->query('DESCRIBE schools');
-    echo "\nschools structure:\n";
-    foreach ($stmt->fetchAll() as $row) {
-        echo "  " . $row['Field'] . " " . $row['Type'] . " " . $row['Null'] . " " . $row['Key'] . " " . ($row['Default'] ?? 'NULL') . "\n";
-    }
-    
-    $stmt = $pdo->query('DESCRIBE staff_members');
-    echo "\nstaff_members structure:\n";
-    foreach ($stmt->fetchAll() as $row) {
-        echo "  " . $row['Field'] . " " . $row['Type'] . " " . $row['Null'] . " " . $row['Key'] . " " . ($row['Default'] ?? 'NULL') . "\n";
-    }
-    
 } catch (Throwable $e) {
-    echo "Error: " . $e->getMessage() . "\n";
+    echo "DB Error: " . $e->getMessage() . "\n";
 }

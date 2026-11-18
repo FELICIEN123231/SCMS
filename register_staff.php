@@ -12,8 +12,8 @@ $allowedRoles = ['teacher','head_teacher','administrator','accountant','school_n
 $allowedEmploymentTypes = ['full_time','part_time','contract','temporary'];
 // expose to globals for the HTML view
 $GLOBALS['allowedRoles'] = $allowedRoles;
+$GLOBALS['allowedEmploymentTypes'] = $allowedEmploymentTypes;
 require_once __DIR__ . '/auth.php';
-
 
 /**
  * Obtain a PDO connection with exceptions enabled.
@@ -22,7 +22,7 @@ require_once __DIR__ . '/auth.php';
  */
 function get_db(): PDO
 {
-    $pdo = scms_database(); // Use existing scms_database() helper
+    $pdo = scms_database();
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
     return $pdo;
@@ -87,11 +87,9 @@ function validate_registration(array $data, array $files, PDO $db): array
     // -----------------------------------------------------------------
     // 4️⃣ Phone numbers
     // -----------------------------------------------------------------
-    foreach (['phone'] as $field) {
-        $value = $data[$field] ?? '';
-        if (!scms_phone_number_is_valid($value)) {
-            $errors[] = ucfirst(str_replace('_', ' ', $field)) . ' must contain exactly 10 digits.';
-        }
+    $phone = trim($data['phone'] ?? '');
+    if (!scms_phone_number_is_valid($phone)) {
+        $errors[] = 'Phone number must contain exactly 10 digits.';
     }
 
     // -----------------------------------------------------------------
@@ -111,18 +109,10 @@ function validate_registration(array $data, array $files, PDO $db): array
     // -----------------------------------------------------------------
     // 6️⃣ Enumerated fields (whitelists)
     // -----------------------------------------------------------------
-    // Define role and employment type options locally
-    $allowedRoles = ['teacher','head_teacher','administrator','accountant','school_nurse','librarian','support_staff','other'];
-    $allowedEmploymentTypes = ['full_time','part_time','contract','temporary'];
-    // expose to globals for rendering
-    $GLOBALS['allowedRoles'] = $allowedRoles;
-    require_once __DIR__ . '/auth.php';
-
     $whitelists = [
         'gender' => ['male', 'female', 'other', 'prefer_not_to_say'],
         'role' => $GLOBALS['allowedRoles'] ?? [],
-        'employment_type' => $GLOBALS['allowedEmploymentTypes'] ?? [],
-        'highest_qualification' => $GLOBALS['allowedQualifications'] ?? []
+        'employment_type' => $GLOBALS['allowedEmploymentTypes'] ?? []
     ];
     foreach ($whitelists as $field => $list) {
         if (!in_array($data[$field] ?? '', $list, true)) {
@@ -130,44 +120,59 @@ function validate_registration(array $data, array $files, PDO $db): array
         }
     }
 
+    // Department validation
+    $dept = trim($data['department'] ?? '');
+    if ($dept === '' || mb_strlen($dept) > 100) {
+        $errors[] = 'Department / Faculty is required (max 100 characters).';
+    }
+
+    // Hire date validation
+    $hireDate = $data['hire_date'] ?? '';
+    if ($hireDate === '' || !scms_is_valid_date($hireDate)) {
+        $errors[] = 'Please enter a valid start date.';
+    }
+
     // -----------------------------------------------------------------
     // 7️⃣ File uploads (profile photo & documents)
     // -----------------------------------------------------------------
-    $validateFile = static function(string $key, bool $required) use ($files, &$errors): void {
-        $file = $files[$key] ?? null;
-        if (!is_array($file) || $file['error'] === UPLOAD_ERR_NO_FILE) {
-            if ($required) {
-                $errors[] = "The {$key} file is required.";
+    $profileFile = $files['profile_image'] ?? null;
+    if (!is_array($profileFile) || $profileFile['error'] === UPLOAD_ERR_NO_FILE) {
+        $errors[] = 'An official passport‑style profile photo is required for ID card issuance.';
+    } elseif ($profileFile['error'] !== UPLOAD_ERR_OK) {
+        $errors[] = 'Error uploading profile photo.';
+    } else {
+        $size = (int) $profileFile['size'];
+        if ($size < 1 || $size > 5 * 1024 * 1024) {
+            $errors[] = 'Profile photo must not exceed 5 MiB.';
+        } else {
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->file($profileFile['tmp_name']);
+            $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+            if (!isset($allowed[$mime])) {
+                $errors[] = 'Profile photo must be a JPG, PNG, or WebP image.';
             }
-            return;
         }
-        if ($file['error'] !== UPLOAD_ERR_OK) {
-            $errors[] = "Error uploading {$key}.";
-            return;
-        }
-        $size = (int) $file['size'];
-        if ($size < 1 || $size > 10 * 1024 * 1024) {
-            $errors[] = "The {$key} file exceeds the 10 MiB limit.";
-            return;
-        }
-        $allowed = [
-            'profile_image' => ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'],
-            // 'doc_academic_cert' => ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'],
-            'doc_resume' => [
+    }
+
+    // Optional document upload check
+    $resumeFile = $files['doc_resume'] ?? null;
+    if (is_array($resumeFile) && $resumeFile['error'] === UPLOAD_ERR_OK) {
+        $size = (int) $resumeFile['size'];
+        if ($size > 10 * 1024 * 1024) {
+            $errors[] = 'The resume file exceeds the 10 MiB limit.';
+        } else {
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->file($resumeFile['tmp_name']);
+            $allowedDocs = [
                 'application/pdf' => 'pdf',
                 'application/msword' => 'doc',
                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx'
-            ]
-        ];
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($file['tmp_name']);
-        if (!isset($allowed[$key][$mime])) {
-            $errors[] = "Unsupported file type for {$key}.";
+            ];
+            if (!isset($allowedDocs[$mime])) {
+                $errors[] = 'The resume must be a PDF or Word document.';
+            }
         }
-    };
-    $validateFile('profile_image', true);
-        // $validateFile('doc_academic_cert', false);
-    $validateFile('doc_resume', false);
+    }
 
     // -----------------------------------------------------------------
     // 8️⃣ Terms acknowledgement
@@ -197,18 +202,13 @@ function store_registration(array $values, array $uploadedDocs, PDO $db): int
         $stmt = $db->prepare(
             'INSERT INTO staff_registrations (
                 registration_token, school_id, first_name, middle_name, last_name,
-                date_of_birth, gender, email, phone, alt_phone, address,
-                city, postal_code, emergency_name, emergency_relation,
-                emergency_phone, department, role, employment_type,
-                sdms_code, hire_date, highest_qualification, specialization,
-                profile_image_path, status, ip_address,
-                user_agent
+                date_of_birth, gender, email, phone, department,
+                role, employment_type, sdms_code, hire_date,
+                profile_image_path, status, ip_address, user_agent
             ) VALUES (
                 :token, :school_id, :first_name, :middle_name, :last_name,
-                :dob, :gender, :email, :phone, :alt_phone, :address,
-                :city, :postal_code, :emerg_name, :emerg_rel,
-                :emerg_phone, :dept, :role, :emp_type,
-                :sdms, :hire_date, :spec,
+                :dob, :gender, :email, :phone, :dept,
+                :role, :emp_type, :sdms, :hire_date,
                 :photo, "pending", :ip, :ua
             )'
         );
@@ -222,21 +222,11 @@ function store_registration(array $values, array $uploadedDocs, PDO $db): int
             'gender'       => $values['gender'],
             'email'        => strtolower($values['email']),
             'phone'        => $values['phone'],
-            'alt_phone'    => $values['alt_phone'] ?: null,
-            'address'      => $values['address'],
-            'city'         => $values['city'],
-            'postal_code'  => $values['postal_code'] ?: null,
-            'emerg_name'   => $values['emergency_name'],
-            'emerg_rel'    => $values['emergency_relation'] ?: 'Other',
-            'emerg_phone'  => $values['emergency_phone'],
             'dept'         => $values['department'],
             'role'         => $values['role'],
             'emp_type'     => $values['employment_type'],
             'sdms'         => $values['sdms_code'] ?: null,
             'hire_date'    => $values['hire_date'],
-            'highest_qual' => $values['highest_qualification'],
-            'spec'         => $values['specialization'] ?: null,
-            'prev_emp'     => $values['previous_employer'] ?: null,
             'photo'        => $values['profile_image_path'],
             'ip'           => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
             'ua'           => substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 255)
@@ -274,7 +264,6 @@ function store_registration(array $values, array $uploadedDocs, PDO $db): int
         return $regId;
     } catch (Throwable $e) {
         $db->rollBack();
-        // Centralised error logging – never expose internal details to the user
         error_log(
             sprintf(
                 '[%s] Registration error (IP %s, UA %s): %s',
@@ -285,8 +274,7 @@ function store_registration(array $values, array $uploadedDocs, PDO $db): int
             )
         );
 
-        // Generic, user‑friendly exception
-        throw new RuntimeException('An unexpected error occurred while processing your registration. Please try again later.');
+        throw new RuntimeException('An error occurred while saving your registration: ' . $e->getMessage());
     }
 }
 
@@ -299,7 +287,6 @@ $schools   = $database->query(
 )->fetchAll(PDO::FETCH_ASSOC);
 $schoolIds = array_map(static fn(array $s): int => (int)$s['id'], $schools);
 
-// Initialise defaults (with the removed fields omitted)
 $requestedSchoolId = filter_var(
     $_POST['school_id'] ?? $_GET['school_id'] ?? null,
     FILTER_VALIDATE_INT
@@ -319,15 +306,13 @@ $formValues = [
     'last_name'            => '',
     'date_of_birth'        => '',
     'gender'               => 'prefer_not_to_say',
-    // national_id_number and nationality removed
     'email'                => '',
     'phone'                => '',
     'department'           => '',
     'role'                 => 'teacher',
     'employment_type'      => 'full_time',
     'sdms_code'            => '',
-    'hire_date'            => '',
-    'specialization'       => ''
+    'hire_date'            => date('Y-m-d')
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -345,105 +330,66 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!scms_csrf_is_valid($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Your session expired. Please refresh the page and submit again.';
     } else {
-        // Populate $formValues from POST (trim strings)
         foreach (array_keys($formValues) as $key) {
-            $formValues[$key] = trim($_POST[$key] ?? $formValues[$key]);
+            $formValues[$key] = trim((string)($_POST[$key] ?? $formValues[$key]));
         }
 
-        // Validation (includes file‑upload checks)
+        // Validation (includes file checks)
         $errors = array_merge($errors, validate_registration($_POST, $_FILES, $database));
 
         if (empty($errors)) {
-            // -------------------------------------------------------------
-            // Process file uploads
-            // -------------------------------------------------------------
             $fileInfo = new finfo(FILEINFO_MIME_TYPE);
             $uploadedDocs = [];
             $profileImagePath = 'assets/images/staff-placeholder.svg';
 
-            // Profile image (required)
+            // Profile image
             $profileFile = $_FILES['profile_image'] ?? null;
             if (is_array($profileFile) && $profileFile['error'] === UPLOAD_ERR_OK) {
-                $size = (int)($profileFile['size'] ?? 0);
                 $tmp  = (string)($profileFile['tmp_name'] ?? '');
-                if ($size >= 1 && $size <= 5 * 1024 * 1024) {
-                    $mime = $fileInfo->file($tmp);
-                    $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-                    if (isset($allowed[$mime])) {
-                        $ext  = $allowed[$mime];
-                        $name = bin2hex(random_bytes(16)) . '.' . $ext;
-                        $dest = __DIR__ . '/uploads/staff-registrations/profiles/' . $name;
-                        if (move_uploaded_file($tmp, $dest)) {
-                            $profileImagePath = 'uploads/staff-registrations/profiles/' . $name;
-                        } else {
-                            $errors[] = 'Failed to save the uploaded profile photo.';
-                        }
-                    } else {
-                        $errors[] = 'Profile photo must be a JPG, PNG, or WebP image.';
-                    }
-                } else {
-                    $errors[] = 'Profile photo must not exceed 5 MiB.';
+                $mime = $fileInfo->file($tmp);
+                $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+                $ext  = $allowed[$mime] ?? 'jpg';
+                $name = bin2hex(random_bytes(16)) . '.' . $ext;
+                $destDir = __DIR__ . '/uploads/staff-registrations/profiles';
+                if (!is_dir($destDir)) {
+                    mkdir($destDir, 0755, true);
                 }
-            } else {
-                $errors[] = 'An official passport‑style profile photo is required for ID card issuance.';
+                $dest = $destDir . '/' . $name;
+                if (move_uploaded_file($tmp, $dest)) {
+                    $profileImagePath = 'uploads/staff-registrations/profiles/' . $name;
+                } else {
+                    $errors[] = 'Failed to save the uploaded profile photo.';
+                }
             }
 
-            // Helper to process a document upload
-            $processDoc = static function(string $inputName, string $docType, bool $required) use (
-                &$errors, $fileInfo, &$uploadedDocs
-            ): void {
-                $doc = $_FILES[$inputName] ?? null;
-                if (!is_array($doc) || $doc['error'] === UPLOAD_ERR_NO_FILE) {
-                    if ($required) {
-                        $errors[] = "The mandatory verification document ({$docType}) was not provided.";
-                    }
-                    return;
-                }
-                if ($doc['error'] !== UPLOAD_ERR_OK) {
-                    $errors[] = "Error uploading document ({$docType}).";
-                    return;
-                }
-                $size = (int)($doc['size'] ?? 0);
-                $tmp  = (string)($doc['tmp_name'] ?? '');
-                if ($size < 1 || $size > 10 * 1024 * 1024) {
-                    $errors[] = "Document ({$docType}) exceeds the 10 MiB limit.";
-                    return;
-                }
+            // Optional Resume document
+            $resumeFile = $_FILES['doc_resume'] ?? null;
+            if (empty($errors) && is_array($resumeFile) && $resumeFile['error'] === UPLOAD_ERR_OK) {
+                $tmp = (string)($resumeFile['tmp_name'] ?? '');
                 $mime = $fileInfo->file($tmp);
-                $allowed = [
+                $allowedDocs = [
                     'application/pdf' => 'pdf',
-                    'image/jpeg' => 'jpg',
-                    'image/png' => 'png',
                     'application/msword' => 'doc',
                     'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx'
                 ];
-                if (!isset($allowed[$mime])) {
-                    $errors[] = "Document ({$docType}) has an unsupported file format ({$mime}).";
-                    return;
-                }
-                $ext  = $allowed[$mime];
+                $ext = $allowedDocs[$mime] ?? 'pdf';
                 $name = bin2hex(random_bytes(16)) . '.' . $ext;
-                $dest = __DIR__ . '/uploads/staff-registrations/documents/' . $name;
+                $destDir = __DIR__ . '/uploads/staff-registrations/documents';
+                if (!is_dir($destDir)) {
+                    mkdir($destDir, 0755, true);
+                }
+                $dest = $destDir . '/' . $name;
                 if (move_uploaded_file($tmp, $dest)) {
                     $uploadedDocs[] = [
-                        'document_type'      => $docType,
-                        'original_filename'  => basename($doc['name'] ?? "document.{$ext}"),
+                        'document_type'      => 'resume',
+                        'original_filename'  => basename($resumeFile['name'] ?? "resume.{$ext}"),
                         'stored_file_path'   => 'uploads/staff-registrations/documents/' . $name,
-                        'file_size_bytes'    => $size,
+                        'file_size_bytes'    => (int)$resumeFile['size'],
                         'mime_type'          => $mime,
                     ];
-                } else {
-                    $errors[] = "Failed to store document ({$docType}).";
                 }
-            };
+            }
 
-            // Required academic certificate, optional resume
-            // $processDoc('doc_academic_cert', 'academic_cert', false); // made optional for smoother UX
-            $processDoc('doc_resume', 'resume', false);
-
-            // -------------------------------------------------------------
-            // If all uploads succeeded, persist the record
-            // -------------------------------------------------------------
             if (empty($errors)) {
                 $formValues['profile_image_path'] = $profileImagePath;
                 try {
@@ -451,7 +397,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $registrationSuccess = true;
                     $submittedTrackingCode = 'REG-' . date('Y') . '-' . str_pad((string)$regId, 5, '0', STR_PAD_LEFT);
                 } catch (RuntimeException $e) {
-                    $errors[] = $e->getMessage(); // safe message from store_registration
+                    $errors[] = $e->getMessage();
                 }
             }
         }
@@ -488,8 +434,7 @@ $csrfToken = scms_csrf_token();
         <p class="register-subheading">Submit your employee and professional details for institutional registration and staff ID card issuance.</p>
     </header>
 
-    <!-- DEBUG allowedRoles: <?= implode(',', $GLOBALS['allowedRoles'] ?? []) ?> -->
-<?php if ($registrationSuccess): ?>
+    <?php if ($registrationSuccess): ?>
         <div class="wizard-card success-card">
             <div class="success-icon-badge"><i class="fa-solid fa-check"></i></div>
             <h2>Application Submitted Successfully!</h2>
@@ -514,22 +459,34 @@ $csrfToken = scms_csrf_token();
                 </ul>
             </div>
         <?php endif; ?>
-        <form id="staff-register-form" action="register_staff.php" method="post" enctype="multipart/form-data">
+
+        <!-- Multi-step Stepper Indicator -->
+        <div class="stepper-nav" style="display:flex; justify-content:space-between; margin-bottom:1.5rem; gap:0.5rem;">
+            <div class="stepper-step active" data-step="1">1. School</div>
+            <div class="stepper-step" data-step="2">2. Personal</div>
+            <div class="stepper-step" data-step="3">3. Role</div>
+            <div class="stepper-step" data-step="4">4. Photo</div>
+            <div class="stepper-step" data-step="5">5. Review</div>
+        </div>
+
+        <form id="staff-register-form" action="register_staff.php" method="post" enctype="multipart/form-data" novalidate>
             <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
             <input type="text" name="website_url_hp" style="display:none !important;visibility:hidden;" tabindex="-1" autocomplete="off">
 
             <div class="wizard-card">
-                <!-- STEP 1 – School affiliation (national ID fields removed) -->
+                <!-- STEP 1 – School affiliation -->
                 <div class="wizard-step active" data-step="1">
-                    <div class="wizard-card-header"><h2>Step 1: School Affiliation</h2>
-                        <p>Select your assigned school institution.</p></div>
+                    <div class="wizard-card-header">
+                        <h2>Step 1: School Affiliation</h2>
+                        <p>Select your assigned school institution.</p>
+                    </div>
                     <div class="wizard-card-body">
                         <div class="form-grid">
                             <div class="form-group col-full">
                                 <label for="school_id">School Institution <span class="required-mark">*</span></label>
                                 <select class="form-select" id="school_id" name="school_id" required>
                                     <?php foreach ($schools as $school): ?>
-                                        <option value="<?= (int)$school['id'] ?>" <?= (int)$school['id'] === $formValues['school_id'] ? 'selected' : '' ?>>
+                                        <option value="<?= (int)$school['id'] ?>" <?= (int)$school['id'] === (int)$formValues['school_id'] ? 'selected' : '' ?>>
                                             <?= scms_escape($school['name']) ?>
                                         </option>
                                     <?php endforeach; ?>
@@ -540,10 +497,12 @@ $csrfToken = scms_csrf_token();
                     </div>
                 </div>
 
-                <!-- STEP 2 – Personal Info (unchanged) -->
+                <!-- STEP 2 – Personal Info -->
                 <div class="wizard-step" data-step="2">
-                    <div class="wizard-card-header"><h2>Step 2: Personal Identification &amp; Contact Details</h2>
-                        <p>Provide your legal name, residential address, and emergency contact details.</p></div>
+                    <div class="wizard-card-header">
+                        <h2>Step 2: Personal Identification &amp; Contact Details</h2>
+                        <p>Provide your legal name, contact details, and date of birth.</p>
+                    </div>
                     <div class="wizard-card-body">
                         <div class="form-grid grid-3">
                             <div class="form-group">
@@ -579,18 +538,16 @@ $csrfToken = scms_csrf_token();
                                 <label for="phone">Primary Phone (10 digits) <span class="required-mark">*</span></label>
                                 <input class="form-control" type="tel" id="phone" name="phone" value="<?= scms_escape($formValues['phone']) ?>" maxlength="10" placeholder="0781234567" required>
                             </div>
-                           
-                            
-                           
-                           
                         </div>
                     </div>
                 </div>
 
-                <!-- STEP 3 – Professional & Employment (unchanged) -->
+                <!-- STEP 3 – Professional & Employment -->
                 <div class="wizard-step" data-step="3">
-                    <div class="wizard-card-header"><h2>Step 3: Professional &amp; Academic Qualifications</h2>
-                        <p>Indicate your assigned department, designation, qualifications, and start date.</p></div>
+                    <div class="wizard-card-header">
+                        <h2>Step 3: Professional &amp; Employment Details</h2>
+                        <p>Indicate your assigned department, designation, and start date.</p>
+                    </div>
                     <div class="wizard-card-body">
                         <div class="form-grid">
                             <div class="form-group">
@@ -619,24 +576,23 @@ $csrfToken = scms_csrf_token();
                             </div>
                             <div class="form-group">
                                 <label for="hire_date">Anticipated Hire / Start Date <span class="required-mark">*</span></label>
-                                <input class="form-control" type="date" id="hire_date" name="hire_date" value="<?= scms_escape($formValues['hire_date'] ?: date('Y-m-d')) ?>" required>
+                                <input class="form-control" type="date" id="hire_date" name="hire_date" value="<?= scms_escape($formValues['hire_date']) ?>" required>
                             </div>
-                                                      
                             <div class="form-group">
-                                <label for="sdms_code">SDMS Code</label>
-                                <input class="form-control" type="text" id="sdms_code" name="sdms_code" value="<?= scms_escape($formValues['sdms_code']) ?>" placeholder="e.g. 251434566445" required pattern="\d{10,12}" title="Enter a numeric SDMS code (10‑12 digits)">
+                                <label for="sdms_code">SDMS Code (Optional)</label>
+                                <input class="form-control" type="text" id="sdms_code" name="sdms_code" value="<?= scms_escape($formValues['sdms_code']) ?>" placeholder="e.g. 251434566445">
                             </div>
-                           
                         </div>
                     </div>
                 </div>
 
                 <!-- STEP 4 – Documents & Photo -->
                 <div class="wizard-step" data-step="4">
-                    <div class="wizard-card-header"><h2>Step 4: ID Card Photo &amp; Verification Documents</h2>
-                        <p>Upload your official passport‑style photo and required documentation.</p></div>
+                    <div class="wizard-card-header">
+                        <h2>Step 4: ID Card Photo &amp; Verification Documents</h2>
+                        <p>Upload your official passport‑style photo for staff ID badge creation.</p>
+                    </div>
                     <div class="wizard-card-body">
-                        <!-- Profile photo -->
                         <div class="form-group" style="margin-bottom:2rem;">
                             <label>Official Staff ID Card Photo <span class="required-mark">*</span></label>
                             <div class="photo-upload-container">
@@ -646,20 +602,21 @@ $csrfToken = scms_csrf_token();
                                 <div class="photo-upload-meta">
                                     <p style="margin:0 0 .5rem; font-weight:600; font-size:.95rem;">Passport‑style Portrait</p>
                                     <p style="margin:0 0 1rem; color:var(--text-muted); font-size:.85rem;">
-                                        Please upload a clear, forward‑facing photo with a plain white or light neutral background. Recommended aspect ratio is 3:4. Formats: JPG, PNG, WebP (max 5 MiB).
+                                        Please upload a clear, forward‑facing photo with a plain white or light neutral background. Formats: JPG, PNG, WebP (max 5 MiB).
                                     </p>
-                                    <input type="file" id="profile_image" name="profile_image" accept="image/jpeg,image/png,image/webp" capture="user" required>
+                                    <input type="file" id="profile_image" name="profile_image" accept="image/jpeg,image/png,image/webp" required>
                                 </div>
                             </div>
                         </div>
-                      
                     </div>
                 </div>
 
                 <!-- STEP 5 – Review & Consent -->
                 <div class="wizard-step" data-step="5">
-                    <div class="wizard-card-header"><h2>Step 5: Review Summary &amp; Legal Declaration</h2>
-                        <p>Confirm the accuracy of your information before submitting to administration.</p></div>
+                    <div class="wizard-card-header">
+                        <h2>Step 5: Review Summary &amp; Legal Declaration</h2>
+                        <p>Confirm the accuracy of your information before submitting to administration.</p>
+                    </div>
                     <div class="wizard-card-body">
                         <table class="review-summary-table">
                             <tr><th>Assigned School</th><td id="sum-school">-</td></tr>

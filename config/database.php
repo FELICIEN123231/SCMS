@@ -44,7 +44,7 @@ function scms_database(): PDO
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
-            PDO::ATTR_TIMEOUT => 5,
+            PDO::ATTR_TIMEOUT => 30,
         ]
     );
 
@@ -69,10 +69,13 @@ function scms_run_migrations(): void
     $migrationPassword = getenv('SCMS_MIGRATION_DB_PASSWORD');
     $host = ($hostSetting !== false && $hostSetting !== '') ? $hostSetting : '127.0.0.1';
 
-    if ($migrationUser === false || $migrationPassword === false || $migrationUser === '') {
-        // Fallback to the same credentials used for the main connection.
-        $migrationUser = $username;
-        $migrationPassword = $password;
+    if ($migrationUser === false || $migrationUser === '') {
+        $usernameSetting = getenv('SCMS_DB_USER');
+        $migrationUser = ($usernameSetting !== false && $usernameSetting !== '') ? $usernameSetting : 'root';
+    }
+    if ($migrationPassword === false) {
+        $passwordSetting = getenv('SCMS_DB_PASSWORD');
+        $migrationPassword = ($passwordSetting !== false) ? $passwordSetting : '';
     }
 
     $dsn = sprintf('mysql:host=%s;dbname=scms;charset=utf8mb4', $host);
