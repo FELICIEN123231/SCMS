@@ -41,9 +41,9 @@
           <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2.5 18a6.5 6.5 0 0 1 13 0h-13Z"/></svg>
           Login
         </a>
-        <a class="nav-register" href="login.php">
+        <a class="nav-register" href="register_staff.php">
           <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M7 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0H1Zm15-9V6h-2V4h2V2h2v2h2v2h-2v3h-2Z"/></svg>
-          Register
+          Staff Onboarding
         </a>
       </nav>
     </div>

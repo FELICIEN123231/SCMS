@@ -229,7 +229,8 @@ $csrfToken = scms_csrf_token();
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9.5 12.2 1.7 1.8 3.5-4"/></svg>
           Verify ID Card
         </a>
-        <p class="register-prompt">Don’t have an account? <a href="home.php#contact">Register here</a></p>
+        <p class="register-prompt">New school staff member? <a href="register_staff.php">Self-register for staff onboarding</a></p>
+        <p class="register-prompt" style="margin-top: 0.25rem; font-size: 0.8rem;">Don’t have an account? <a href="home.php#contact">Contact administration</a></p>
       </div>
     </section>
   </main>

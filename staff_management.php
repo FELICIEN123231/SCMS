@@ -194,6 +194,152 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                     }
                 }
+            } elseif ($action === 'approve_registration') {
+                if (!$canCreateStaff) {
+                    $error = 'You do not have permission to approve staff registrations.';
+                } else {
+                    $regId = filter_var($_POST['registration_id'] ?? null, FILTER_VALIDATE_INT);
+                    if ($regId === false || $regId < 1) {
+                        $error = 'Invalid registration ID.';
+                    } else {
+                        $regStmt = $database->prepare('SELECT * FROM staff_registrations WHERE id = :id AND school_id = :school_id AND status = "pending" LIMIT 1');
+                        $regStmt->execute(['id' => $regId, 'school_id' => $selectedSchoolId]);
+                        $reg = $regStmt->fetch();
+
+                        if ($reg === false) {
+                            $error = 'The registration record was not found or has already been processed.';
+                        } else {
+                            $database->beginTransaction();
+                            try {
+                                $roleStmt = $database->prepare('SELECT id FROM roles WHERE school_id = :school_id AND name = "staff" LIMIT 1');
+                                $roleStmt->execute(['school_id' => $reg['school_id']]);
+                                $roleId = $roleStmt->fetchColumn();
+
+                                if (!$roleId) {
+                                    $fallbackRoleStmt = $database->prepare('SELECT id FROM roles WHERE school_id = :school_id ORDER BY id ASC LIMIT 1');
+                                    $fallbackRoleStmt->execute(['school_id' => $reg['school_id']]);
+                                    $roleId = $fallbackRoleStmt->fetchColumn();
+                                }
+
+                                $photoPath = $reg['profile_image_path'];
+                                if (str_starts_with($photoPath, 'uploads/staff-registrations/profiles/')) {
+                                    $newPhotoPath = 'uploads/staff-profiles/' . basename($photoPath);
+                                    if (file_exists(__DIR__ . '/' . $photoPath)) {
+                                        copy(__DIR__ . '/' . $photoPath, __DIR__ . '/' . $newPhotoPath);
+                                        $photoPath = $newPhotoPath;
+                                    }
+                                }
+
+                                $userInsert = $database->prepare(
+                                    'INSERT INTO users (username, email, first_name, last_name, telephone_number, image_path, password_hash, role_id, school_id, status)
+                                     VALUES (:u, :e, :fn, :ln, :tel, :img, :hash, :role_id, :school_id, "active")'
+                                );
+                                $userInsert->execute([
+                                    'u' => $reg['username'],
+                                    'e' => $reg['email'],
+                                    'fn' => $reg['first_name'],
+                                    'ln' => $reg['last_name'],
+                                    'tel' => $reg['phone'],
+                                    'img' => $photoPath,
+                                    'hash' => $reg['password_hash'],
+                                    'role_id' => $roleId,
+                                    'school_id' => $reg['school_id'],
+                                ]);
+                                $newUserId = (int) $database->lastInsertId();
+
+                                $hireDateVal = $reg['hire_date'];
+                                $todayStr = (new DateTimeImmutable('today'))->format('Y-m-d');
+                                if ($hireDateVal > $todayStr) {
+                                    $hireDateVal = $todayStr;
+                                }
+
+                                $staffInsert = $database->prepare(
+                                    'INSERT INTO staff_members (
+                                        school_id, user_id, first_name, last_name, profile_image_path,
+                                        sdms_code, email, phone, department, role, employment_type,
+                                        gender, status, hire_date, address
+                                    ) VALUES (
+                                        :school_id, :user_id, :first_name, :last_name, :profile_image_path,
+                                        :sdms_code, :email, :phone, :department, :role, :employment_type,
+                                        :gender, "active", :hire_date, :address
+                                    )'
+                                );
+                                $staffInsert->execute([
+                                    'school_id' => $reg['school_id'],
+                                    'user_id' => $newUserId,
+                                    'first_name' => $reg['first_name'],
+                                    'last_name' => $reg['last_name'],
+                                    'profile_image_path' => $photoPath,
+                                    'sdms_code' => $reg['sdms_code'],
+                                    'email' => $reg['email'],
+                                    'phone' => $reg['phone'],
+                                    'department' => $reg['department'],
+                                    'role' => $reg['role'],
+                                    'employment_type' => $reg['employment_type'],
+                                    'gender' => $reg['gender'],
+                                    'hire_date' => $hireDateVal,
+                                    'address' => $reg['address'] . ($reg['city'] ? ', ' . $reg['city'] : ''),
+                                ]);
+                                $newStaffId = (int) $database->lastInsertId();
+
+                                $updateReg = $database->prepare(
+                                    'UPDATE staff_registrations SET status = "approved", reviewed_by = :reviewer, reviewed_at = NOW() WHERE id = :id'
+                                );
+                                $updateReg->execute(['reviewer' => $user['id'], 'id' => $regId]);
+
+                                $logStmt = $database->prepare(
+                                    'INSERT INTO staff_registration_logs (registration_id, action, performed_by, comment) VALUES (:reg_id, "approved", :user_id, "Approved by administrator")'
+                                );
+                                $logStmt->execute(['reg_id' => $regId, 'user_id' => $user['id']]);
+
+                                $database->commit();
+
+                                scms_audit_log('staff_registration_approved', 'staff_registration', $regId, [
+                                    'school_id' => $selectedSchoolId,
+                                    'new_user_id' => $newUserId,
+                                    'new_staff_id' => $newStaffId,
+                                ]);
+
+                                $notice = 'The registration for ' . scms_escape($reg['first_name'] . ' ' . $reg['last_name']) . ' was approved successfully! Their user account and staff profile are now active.';
+                            } catch (Throwable $e) {
+                                $database->rollBack();
+                                error_log('Approve registration error: ' . $e->getMessage());
+                                $error = 'Failed to approve registration: ' . $e->getMessage();
+                            }
+                        }
+                    }
+                }
+            } elseif ($action === 'reject_registration') {
+                if (!$canCreateStaff && !$canEditStaff) {
+                    $error = 'You do not have permission to reject staff registrations.';
+                } else {
+                    $regId = filter_var($_POST['registration_id'] ?? null, FILTER_VALIDATE_INT);
+                    $reason = trim((string) ($_POST['rejection_reason'] ?? ''));
+                    if ($regId === false || $regId < 1) {
+                        $error = 'Invalid registration ID.';
+                    } else {
+                        $stmt = $database->prepare(
+                            'UPDATE staff_registrations SET status = "rejected", admin_notes = :notes, reviewed_by = :reviewer, reviewed_at = NOW() WHERE id = :id AND school_id = :school_id'
+                        );
+                        $stmt->execute([
+                            'notes' => $reason !== '' ? $reason : 'Rejected by administrator',
+                            'reviewer' => $user['id'],
+                            'id' => $regId,
+                            'school_id' => $selectedSchoolId,
+                        ]);
+
+                        $logStmt = $database->prepare(
+                            'INSERT INTO staff_registration_logs (registration_id, action, performed_by, comment) VALUES (:reg_id, "rejected", :user_id, :comment)'
+                        );
+                        $logStmt->execute([
+                            'reg_id' => $regId,
+                            'user_id' => $user['id'],
+                            'comment' => $reason !== '' ? $reason : 'Application rejected',
+                        ]);
+
+                        $notice = 'The registration application was rejected.';
+                    }
+                }
             } else {
                 if ($formData['first_name'] === '' || mb_strlen($formData['first_name']) > 80) {
                     $error = 'Please enter a valid first name.';
@@ -385,6 +531,36 @@ foreach ($schools as $school) {
         $schoolName = $school['name'];
         break;
     }
+}
+
+$activeTab = (string) ($_GET['tab'] ?? 'staff');
+$pendingRegistrations = [];
+$pendingDocMap = [];
+$pendingCount = 0;
+
+try {
+    $pendingRegStmt = $database->prepare(
+        'SELECT r.*, schools.name AS school_name
+         FROM staff_registrations r
+         INNER JOIN schools ON schools.id = r.school_id
+         WHERE r.school_id = :school_id AND r.status = "pending"
+         ORDER BY r.created_at DESC'
+    );
+    $pendingRegStmt->execute(['school_id' => $selectedSchoolId]);
+    $pendingRegistrations = $pendingRegStmt->fetchAll();
+    $pendingCount = count($pendingRegistrations);
+
+    if ($pendingCount > 0) {
+        $regIds = array_column($pendingRegistrations, 'id');
+        $placeholders = implode(',', array_fill(0, count($regIds), '?'));
+        $docStmt = $database->prepare("SELECT * FROM staff_registration_documents WHERE registration_id IN ({$placeholders})");
+        $docStmt->execute($regIds);
+        foreach ($docStmt->fetchAll() as $doc) {
+            $pendingDocMap[(int) $doc['registration_id']][] = $doc;
+        }
+    }
+} catch (PDOException $e) {
+    $pendingCount = 0;
 }
 ?>
 <!DOCTYPE html>
