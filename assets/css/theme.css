@@ -1,0 +1,234 @@
+/* ============================================================
+   SCMS Global Theme System — Design Tokens & Dynamic Accents
+   ============================================================ */
+
+:root {
+  /* Default Primary / Brand Color Palette (Blue) */
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-light: rgba(37, 99, 235, 0.12);
+  --primary-focus: rgba(37, 99, 235, 0.25);
+  --primary-contrast: #ffffff;
+
+  /* Surfaces & Neutrals (Light Mode default) */
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f1f5f9;
+  --bg-card: #ffffff;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --text-subtle: #94a3b8;
+
+  /* Transition for smooth theming changes */
+  --theme-transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* ── Brand Accent Color Variations ── */
+[data-accent="blue"] {
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-light: rgba(37, 99, 235, 0.12);
+  --primary-focus: rgba(37, 99, 235, 0.25);
+  --sidebar-accent: #3b82f6;
+  --sidebar-active-bg: rgba(59, 130, 246, 0.12);
+}
+
+[data-accent="indigo"] {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-light: rgba(79, 70, 229, 0.12);
+  --primary-focus: rgba(79, 70, 229, 0.25);
+  --sidebar-accent: #6366f1;
+  --sidebar-active-bg: rgba(99, 102, 241, 0.12);
+}
+
+[data-accent="emerald"] {
+  --primary: #059669;
+  --primary-hover: #047857;
+  --primary-light: rgba(5, 150, 105, 0.12);
+  --primary-focus: rgba(5, 150, 105, 0.25);
+  --sidebar-accent: #10b981;
+  --sidebar-active-bg: rgba(16, 185, 129, 0.12);
+}
+
+[data-accent="purple"] {
+  --primary: #7c3aed;
+  --primary-hover: #6d28d9;
+  --primary-light: rgba(124, 58, 237, 0.12);
+  --primary-focus: rgba(124, 58, 237, 0.25);
+  --sidebar-accent: #8b5cf6;
+  --sidebar-active-bg: rgba(139, 92, 246, 0.12);
+}
+
+[data-accent="amber"] {
+  --primary: #d97706;
+  --primary-hover: #b45309;
+  --primary-light: rgba(217, 119, 6, 0.12);
+  --primary-focus: rgba(217, 119, 6, 0.25);
+  --sidebar-accent: #f59e0b;
+  --sidebar-active-bg: rgba(245, 158, 11, 0.12);
+}
+
+[data-accent="rose"] {
+  --primary: #e11d48;
+  --primary-hover: #be123c;
+  --primary-light: rgba(225, 29, 72, 0.12);
+  --primary-focus: rgba(225, 29, 72, 0.25);
+  --sidebar-accent: #f43f5e;
+  --sidebar-active-bg: rgba(244, 63, 94, 0.12);
+}
+
+/* ── Dark Mode ── */
+[data-theme="dark"] {
+  --bg-app: #090d16;
+  --bg-surface: #0f172a;
+  --bg-surface-hover: #1e293b;
+  --bg-card: #1e293b;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-subtle: #64748b;
+
+  /* Topbar specific dark tokens */
+  --topbar-bg: rgba(15, 23, 42, 0.94);
+  --topbar-border: rgba(255, 255, 255, 0.08);
+  --topbar-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --topbar-text: #f8fafc;
+  --topbar-muted: #94a3b8;
+  --topbar-hover-bg: rgba(255, 255, 255, 0.06);
+
+  /* Overwrite legacy variables for page containers in dark mode */
+  --white: #0f172a;
+  --ink: #f8fafc;
+  --line: rgba(255, 255, 255, 0.08);
+  --navy: #f8fafc;
+}
+
+[data-theme="dark"] body {
+  background-color: var(--bg-app) !important;
+  color: var(--text-main) !important;
+}
+
+/* Dark mode styling for main containers and cards across the dashboard */
+[data-theme="dark"] .platform-dashboard,
+[data-theme="dark"] .scms-dashboard,
+[data-theme="dark"] .dashboard-body,
+[data-theme="dark"] .platform-main,
+[data-theme="dark"] .scms-main {
+  background-color: var(--bg-app);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .platform-panel,
+[data-theme="dark"] .scms-panel,
+[data-theme="dark"] .card,
+[data-theme="dark"] .platform-kpi,
+[data-theme="dark"] .scms-metric-card,
+[data-theme="dark"] .table-container,
+[data-theme="dark"] .data-table {
+  background-color: var(--bg-card);
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .platform-panel-header,
+[data-theme="dark"] .scms-panel-heading {
+  border-bottom-color: var(--border-subtle);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] h4,
+[data-theme="dark"] h5,
+[data-theme="dark"] h6 {
+  color: var(--text-main);
+}
+
+[data-theme="dark"] table,
+[data-theme="dark"] th,
+[data-theme="dark"] td {
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] tr:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+/* Form inputs in Dark Mode */
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--text-subtle);
+}
+
+/* Common application components using variables */
+body {
+  transition: var(--theme-transition);
+}
+
+.app-topbar,
+.account-menu__panel {
+  transition: var(--theme-transition);
+}
+
+[data-theme="dark"] .account-menu__panel {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .account-menu__header {
+  border-bottom-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .account-menu__header-name {
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .account-menu__item {
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .account-menu__item:hover,
+[data-theme="dark"] .account-menu__item.is-active {
+  background: var(--bg-surface-hover);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .account-menu__trigger:hover,
+[data-theme="dark"] .account-menu__trigger[aria-expanded="true"] {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .account-menu__identity strong {
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .app-topbar__search {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .app-topbar__search:focus-within {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--primary);
+}
+
+[data-theme="dark"] .app-topbar__search input {
+  color: var(--text-main);
+}

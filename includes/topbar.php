@@ -39,7 +39,9 @@ $topbarSearchHidden = isset($topbarSearchConfig['hidden']) && is_array($topbarSe
     ? $topbarSearchConfig['hidden']
     : [];
 ?>
+<link rel="stylesheet" href="assets/css/theme.css">
 <link rel="stylesheet" href="assets/css/topbar.css">
+<script src="assets/js/theme-manager.js" defer></script>
 <script src="assets/js/account-menu.js" defer></script>
 <header class="app-topbar" data-active-page="<?= scms_escape($topbarPage) ?>">
 
@@ -96,6 +98,25 @@ $topbarSearchHidden = isset($topbarSearchConfig['hidden']) && is_array($topbarSe
     <?php endif; ?>
 
     <span class="app-topbar__spacer" aria-hidden="true"></span>
+
+    <!-- Dark / Light Theme Mode Toggle Button -->
+    <button
+        class="app-topbar__action app-topbar__theme-toggle"
+        type="button"
+        data-theme-toggle
+        aria-label="Toggle dark mode"
+        title="Toggle dark mode"
+    >
+        <!-- Sun icon (shown in dark mode) -->
+        <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"/>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+        <!-- Moon icon (shown in light mode) -->
+        <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+    </button>
 
     <!-- Notification bell -->
     <button
@@ -180,6 +201,19 @@ $topbarSearchHidden = isset($topbarSearchConfig['hidden']) && is_array($topbarSe
                     <span class="account-menu__item-label">Settings</span>
                 </a>
             <?php endif; ?>
+
+            <!-- Brand Accent Swatches Selector -->
+            <div class="account-menu__theme-section">
+                <span class="account-menu__theme-title">Theme Accent</span>
+                <div class="theme-accent-swatches" role="radiogroup" aria-label="Brand accent color">
+                    <button type="button" class="accent-swatch accent-blue" data-accent-swatch="blue" title="Ocean Blue" aria-label="Ocean Blue"></button>
+                    <button type="button" class="accent-swatch accent-indigo" data-accent-swatch="indigo" title="Indigo" aria-label="Indigo"></button>
+                    <button type="button" class="accent-swatch accent-emerald" data-accent-swatch="emerald" title="Emerald Green" aria-label="Emerald Green"></button>
+                    <button type="button" class="accent-swatch accent-purple" data-accent-swatch="purple" title="Royal Purple" aria-label="Royal Purple"></button>
+                    <button type="button" class="accent-swatch accent-amber" data-accent-swatch="amber" title="Amber Gold" aria-label="Amber Gold"></button>
+                    <button type="button" class="accent-swatch accent-rose" data-accent-swatch="rose" title="Rose Red" aria-label="Rose Red"></button>
+                </div>
+            </div>
 
             <form class="account-menu__logout" action="logout.php" method="post">
                 <input type="hidden" name="csrf_token" value="<?= scms_escape(scms_csrf_token()) ?>">

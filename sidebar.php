@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+echo '<link rel="stylesheet" href="assets/css/theme.css">';
 echo '<link rel="stylesheet" href="assets/css/sidebar.css">';
 
 require_once __DIR__ . '/auth.php';

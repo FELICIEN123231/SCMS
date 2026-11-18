@@ -207,6 +207,74 @@
   line-height: 1.4;
 }
 
+/* ── Theme Mode Toggle Button (Sun / Moon) ── */
+.app-topbar__theme-toggle .theme-icon-sun {
+  display: none;
+}
+
+.app-topbar__theme-toggle .theme-icon-moon {
+  display: block;
+}
+
+[data-theme="dark"] .app-topbar__theme-toggle .theme-icon-sun {
+  display: block;
+}
+
+[data-theme="dark"] .app-topbar__theme-toggle .theme-icon-moon {
+  display: none;
+}
+
+/* ── Theme Accent Swatches in Account Dropdown ── */
+.account-menu__theme-section {
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--border-subtle, #f1f5f9);
+  margin-top: 4px;
+}
+
+.account-menu__theme-title {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-subtle, #94a3b8);
+  margin-bottom: 8px;
+}
+
+.theme-accent-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.accent-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  outline: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.accent-swatch:hover {
+  transform: scale(1.15);
+}
+
+.accent-swatch.is-active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--primary);
+  transform: scale(1.15);
+}
+
+.accent-swatch.accent-blue { background-color: #2563eb; }
+.accent-swatch.accent-indigo { background-color: #4f46e5; }
+.accent-swatch.accent-emerald { background-color: #059669; }
+.accent-swatch.accent-purple { background-color: #7c3aed; }
+.accent-swatch.accent-amber { background-color: #d97706; }
+.accent-swatch.accent-rose { background-color: #e11d48; }
+
 /* ── Spacer ───────────────────────────────────────────────── */
 .app-topbar__spacer {
   flex: 1 1 auto;

@@ -38,13 +38,12 @@
   position: fixed;
   top: 0; left: 0;
   z-index: 1000;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
   border-right: 1px solid var(--sidebar-border);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 0.875rem;              /* 14px base */
   line-height: 1.5;
-  transition: width var(--sidebar-transition), margin-left var(--sidebar-transition);
+  transition: width var(--sidebar-transition), transform var(--sidebar-transition), margin-left var(--sidebar-transition);
 }
 
 /* Header (brand + toggle) */
@@ -120,17 +119,42 @@
   transition: transform var(--sidebar-transition);
 }
 
-/* ---- Nav scrollable area ---- */
+/* ---- Nav scrollable area with custom visible scrollbar ---- */
 .scms-sidebar-nav {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 8px 0;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  /* Modern browser scrollbar styling */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 
-.scms-sidebar-nav::-webkit-scrollbar { display: none; }
+/* WebKit (Chrome, Edge, Safari, Opera) scrollbar customization */
+.scms-sidebar-nav::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scms-sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scms-sidebar-nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+
+.scms-sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background: var(--sidebar-accent, #3b82f6);
+}
+
+.scms-sidebar.is-collapsed .scms-sidebar-nav::-webkit-scrollbar {
+  width: 4px;
+}
 
 /* ---- Nav groups (section headers) ---- */
 .scms-nav-group {
@@ -476,8 +500,9 @@
   /* Expanded (open) state */
   .scms-sidebar.is-open {
     width: var(--sidebar-mobile-open);
-    max-width: 400px;
-    box-shadow: 4px 0 32px rgba(15,23,42,0.32);
+    max-width: 320px;
+    transform: translateX(0);
+    box-shadow: 4px 0 32px rgba(15,23,42,0.45);
     z-index: 1050;
   }
 
@@ -550,6 +575,98 @@
   body.scms-sidebar-mobile-open .scms-sidebar-overlay {
     pointer-events: auto;
     opacity: 1;
+  }
+}
+
+/* ============================================================
+   GLOBAL RESPONSIVE MAIN CONTENT WRAPPER ADJUSTMENTS
+   Ensures seamless alignment between sidebar and page contents,
+   eliminating unwanted double margins and empty gaps.
+   ============================================================ */
+
+/* Reset inner .content / main elements inside a .page-shell so they do not add duplicate margins */
+.page-shell > .content,
+.page-shell > main,
+.platform-dashboard > .platform-main,
+.scms-dashboard > .scms-main {
+  margin-left: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+/* ── Desktop & Large Screens (> 768px) ── */
+@media (min-width: 769px) {
+  /* Default expanded sidebar offset for top-level page containers only */
+  body > .page-shell,
+  body > .platform-dashboard,
+  body > .scms-dashboard,
+  body > .school-main,
+  body > .template-main,
+  body > .staff-content,
+  body > .staff-tool-content,
+  body > .staff-main,
+  body > .dashboard-main-area,
+  body > main,
+  /* Fallbacks when page-shell is directly inside body or without wrapper */
+  .page-shell,
+  body:not(:has(.platform-dashboard)):not(:has(.scms-dashboard)) .platform-main,
+  body:not(:has(.platform-dashboard)):not(:has(.scms-dashboard)) .scms-main {
+    margin-left: var(--sidebar-width, 260px) !important;
+    width: calc(100% - var(--sidebar-width, 260px)) !important;
+    min-height: 100vh;
+    box-sizing: border-box;
+    transition: margin-left var(--sidebar-transition), width var(--sidebar-transition);
+  }
+
+  /* When sidebar is collapsed on desktop, seamlessly reduce content margin to 64px */
+  body.scms-sidebar-collapsed > .page-shell,
+  body.scms-sidebar-collapsed > .platform-dashboard,
+  body.scms-sidebar-collapsed > .scms-dashboard,
+  body.scms-sidebar-collapsed > .school-main,
+  body.scms-sidebar-collapsed > .template-main,
+  body.scms-sidebar-collapsed > .staff-content,
+  body.scms-sidebar-collapsed > .staff-tool-content,
+  body.scms-sidebar-collapsed > .staff-main,
+  body.scms-sidebar-collapsed > .dashboard-main-area,
+  body.scms-sidebar-collapsed > main,
+  body.scms-sidebar-collapsed .page-shell,
+  body.scms-sidebar-collapsed:not(:has(.platform-dashboard)):not(:has(.scms-dashboard)) .platform-main,
+  body.scms-sidebar-collapsed:not(:has(.platform-dashboard)):not(:has(.scms-dashboard)) .scms-main {
+    margin-left: var(--sidebar-collapsed, 64px) !important;
+    width: calc(100% - var(--sidebar-collapsed, 64px)) !important;
+  }
+}
+
+/* ── Mobile Devices (<= 768px) ── */
+@media (max-width: 768px) {
+  /* On mobile, align content directly to the compact 64px rail */
+  body > .page-shell,
+  body > .platform-dashboard,
+  body > .scms-dashboard,
+  body > .school-main,
+  body > .template-main,
+  body > .staff-content,
+  body > .staff-tool-content,
+  body > .staff-main,
+  body > .dashboard-main-area,
+  body > main,
+  .page-shell {
+    margin-left: var(--sidebar-collapsed, 64px) !important;
+    width: calc(100% - var(--sidebar-collapsed, 64px)) !important;
+    max-width: 100vw;
+    box-sizing: border-box;
+    transition: margin-left var(--sidebar-transition), width var(--sidebar-transition);
+  }
+}
+
+/* ── Extra Small Phones (<= 480px) ── */
+@media (max-width: 480px) {
+  body > .page-shell,
+  body > .platform-dashboard,
+  body > .scms-dashboard,
+  .page-shell {
+    padding-left: 6px;
+    padding-right: 6px;
   }
 }
 
