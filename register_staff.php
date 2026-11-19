@@ -37,7 +37,7 @@ function get_db(): PDO
  *
  * @return string[] List of validation error messages (empty if OK).
  */
-function validate_registration(array $data, array $files, PDO $db): array
+function validate_registration(array $data, array $files, PDO $db, ?int $excludeRegId = null): array
 {
     $errors = [];
 
@@ -77,8 +77,15 @@ function validate_registration(array $data, array $files, PDO $db): array
         if ($stmt->fetch()) {
             $errors[] = 'A staff record with this email address already exists.';
         }
-        $stmt = $db->prepare('SELECT id FROM staff_registrations WHERE LOWER(email) = :e AND status = "pending" LIMIT 1');
-        $stmt->execute(['e' => $email]);
+        $regCheckSql = 'SELECT id FROM staff_registrations WHERE LOWER(email) = :e AND status = "pending"';
+        $regParams = ['e' => $email];
+        if ($excludeRegId !== null) {
+            $regCheckSql .= ' AND id != :exclude_id';
+            $regParams['exclude_id'] = $excludeRegId;
+        }
+        $regCheckSql .= ' LIMIT 1';
+        $stmt = $db->prepare($regCheckSql);
+        $stmt->execute($regParams);
         if ($stmt->fetch()) {
             $errors[] = 'An onboarding application with this email address is currently pending review.';
         }
@@ -136,8 +143,11 @@ function validate_registration(array $data, array $files, PDO $db): array
     // 7️⃣ File uploads (profile photo & documents)
     // -----------------------------------------------------------------
     $profileFile = $files['profile_image'] ?? null;
+    $hasExistingPhoto = ($excludeRegId !== null);
     if (!is_array($profileFile) || $profileFile['error'] === UPLOAD_ERR_NO_FILE) {
-        $errors[] = 'An official passport‑style profile photo is required for ID card issuance.';
+        if (!$hasExistingPhoto) {
+            $errors[] = 'An official passport‑style profile photo is required for ID card issuance.';
+        }
     } elseif ($profileFile['error'] !== UPLOAD_ERR_OK) {
         $errors[] = 'Error uploading profile photo.';
     } else {
@@ -278,6 +288,90 @@ function store_registration(array $values, array $uploadedDocs, PDO $db): int
     }
 }
 
+/**
+ * Update an existing registration when action was required.
+ */
+function update_registration(int $regId, array $values, array $uploadedDocs, PDO $db): void
+{
+    $db->beginTransaction();
+    try {
+        $updateSql = 'UPDATE staff_registrations SET
+            first_name = :first_name,
+            middle_name = :middle_name,
+            last_name = :last_name,
+            date_of_birth = :dob,
+            gender = :gender,
+            email = :email,
+            phone = :phone,
+            department = :dept,
+            role = :role,
+            employment_type = :emp_type,
+            sdms_code = :sdms,
+            hire_date = :hire_date,
+            status = "pending",
+            updated_at = NOW()';
+
+        $params = [
+            'first_name'   => $values['first_name'],
+            'middle_name'  => $values['middle_name'] ?: null,
+            'last_name'    => $values['last_name'],
+            'dob'          => $values['date_of_birth'],
+            'gender'       => $values['gender'],
+            'email'        => strtolower($values['email']),
+            'phone'        => $values['phone'],
+            'dept'         => $values['department'],
+            'role'         => $values['role'],
+            'emp_type'     => $values['employment_type'],
+            'sdms'         => $values['sdms_code'] ?: null,
+            'hire_date'    => $values['hire_date'],
+            'id'           => $regId,
+        ];
+
+        if ($values['profile_image_path'] !== 'assets/images/staff-placeholder.svg') {
+            $updateSql .= ', profile_image_path = :photo';
+            $params['photo'] = $values['profile_image_path'];
+        }
+
+        $updateSql .= ' WHERE id = :id';
+        $stmt = $db->prepare($updateSql);
+        $stmt->execute($params);
+
+        if ($uploadedDocs !== []) {
+            $docStmt = $db->prepare(
+                'INSERT INTO staff_registration_documents (
+                    registration_id, document_type, original_filename,
+                    stored_file_path, file_size_bytes, mime_type
+                ) VALUES (
+                    :reg_id, :doc_type, :orig_name, :path, :size, :mime
+                )'
+            );
+            foreach ($uploadedDocs as $doc) {
+                $docStmt->execute([
+                    'reg_id'    => $regId,
+                    'doc_type'  => $doc['document_type'],
+                    'orig_name' => $doc['original_filename'],
+                    'path'      => $doc['stored_file_path'],
+                    'size'      => $doc['file_size_bytes'],
+                    'mime'      => $doc['mime_type'],
+                ]);
+            }
+        }
+
+        $logStmt = $db->prepare(
+            'INSERT INTO staff_registration_logs (registration_id, action, comment)
+             VALUES (:reg_id, "reviewed", "Applicant updated submission following action required notice.")'
+        );
+        $logStmt->execute(['reg_id' => $regId]);
+
+        $db->commit();
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw new RuntimeException('Failed to update registration: ' . $e->getMessage());
+    }
+}
+
 // ---------------------------------------------------------------------
 // Main request handling
 // ---------------------------------------------------------------------
@@ -315,6 +409,33 @@ $formValues = [
     'hire_date'            => date('Y-m-d')
 ];
 
+// Tracking token lookup (for amendment or status check)
+$trackingToken = trim((string)($_GET['token'] ?? $_POST['tracking_token'] ?? ''));
+$trackedRecord = null;
+if ($trackingToken !== '') {
+    $trkStmt = $database->prepare('SELECT * FROM staff_registrations WHERE registration_token = :tok LIMIT 1');
+    $trkStmt->execute(['tok' => $trackingToken]);
+    $trackedRecord = $trkStmt->fetch();
+    if ($trackedRecord) {
+        $selectedSchoolId = (int)$trackedRecord['school_id'];
+        $formValues = [
+            'school_id'            => $selectedSchoolId,
+            'first_name'           => $trackedRecord['first_name'],
+            'middle_name'          => $trackedRecord['middle_name'] ?? '',
+            'last_name'            => $trackedRecord['last_name'],
+            'date_of_birth'        => $trackedRecord['date_of_birth'],
+            'gender'               => $trackedRecord['gender'],
+            'email'                => $trackedRecord['email'],
+            'phone'                => $trackedRecord['phone'],
+            'department'           => $trackedRecord['department'],
+            'role'                 => $trackedRecord['role'],
+            'employment_type'      => $trackedRecord['employment_type'],
+            'sdms_code'            => $trackedRecord['sdms_code'] ?? '',
+            'hire_date'            => $trackedRecord['hire_date']
+        ];
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // -----------------------------------------------------------------
     // Bot honeypot check
@@ -334,13 +455,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $formValues[$key] = trim((string)($_POST[$key] ?? $formValues[$key]));
         }
 
-        // Validation (includes file checks)
-        $errors = array_merge($errors, validate_registration($_POST, $_FILES, $database));
+        // Validation (includes file checks and exclude own ID when amending)
+        $excludeRegId = ($trackedRecord && $trackedRecord['status'] === 'action_required') ? (int)$trackedRecord['id'] : null;
+        $errors = array_merge($errors, validate_registration($_POST, $_FILES, $database, $excludeRegId));
 
         if (empty($errors)) {
             $fileInfo = new finfo(FILEINFO_MIME_TYPE);
             $uploadedDocs = [];
-            $profileImagePath = 'assets/images/staff-placeholder.svg';
+            $profileImagePath = ($trackedRecord && !empty($trackedRecord['profile_image_path']))
+                ? $trackedRecord['profile_image_path']
+                : 'assets/images/staff-placeholder.svg';
 
             // Profile image
             $profileFile = $_FILES['profile_image'] ?? null;
@@ -393,9 +517,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (empty($errors)) {
                 $formValues['profile_image_path'] = $profileImagePath;
                 try {
-                    $regId = store_registration($formValues, $uploadedDocs, $database);
-                    $registrationSuccess = true;
-                    $submittedTrackingCode = 'REG-' . date('Y') . '-' . str_pad((string)$regId, 5, '0', STR_PAD_LEFT);
+                    if ($trackedRecord && $trackedRecord['status'] === 'action_required') {
+                        update_registration((int)$trackedRecord['id'], $formValues, $uploadedDocs, $database);
+                        $registrationSuccess = true;
+                        $submittedTrackingCode = 'REG-' . date('Y') . '-' . str_pad((string)$trackedRecord['id'], 5, '0', STR_PAD_LEFT);
+                    } else {
+                        $regId = store_registration($formValues, $uploadedDocs, $database);
+                        $registrationSuccess = true;
+                        $submittedTrackingCode = 'REG-' . date('Y') . '-' . str_pad((string)$regId, 5, '0', STR_PAD_LEFT);
+                    }
                 } catch (RuntimeException $e) {
                     $errors[] = $e->getMessage();
                 }
@@ -506,7 +636,70 @@ $csrfToken = scms_csrf_token();
                 <a class="btn-primary" href="home.php"><i class="fa-solid fa-house"></i> Return to Homepage</a>
             </div>
         </div>
+    <?php elseif ($trackedRecord && in_array($trackedRecord['status'], ['pending', 'approved', 'rejected'], true)): ?>
+        <div class="wizard-card" style="text-align:center;padding:48px 24px;border-radius:16px;">
+            <?php if ($trackedRecord['status'] === 'pending'): ?>
+                <div style="width:68px;height:68px;background:#fef3c7;color:#d97706;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:26px;">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+                <h2 style="font-size:1.6rem;font-weight:700;color:var(--text-main,#0f172a);margin-bottom:8px;">Application Under Review</h2>
+                <p style="color:var(--text-muted,#64748b);max-width:540px;margin:0 auto 24px;">
+                    Your staff registration application submitted on <strong><?= scms_escape(date('M j, Y H:i', strtotime((string)$trackedRecord['created_at']))) ?></strong> is currently undergoing administrative review by school administration.
+                </p>
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px 24px;border-radius:8px;display:inline-block;margin-bottom:28px;">
+                    <span style="font-size:0.75rem;color:#64748b;text-transform:uppercase;font-weight:700;letter-spacing:0.05em;display:block;">Current Status</span>
+                    <strong style="color:#d97706;font-size:1.15rem;">PENDING APPROVAL</strong>
+                </div>
+            <?php elseif ($trackedRecord['status'] === 'approved'): ?>
+                <div style="width:68px;height:68px;background:#d1fae5;color:#059669;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:26px;">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h2 style="font-size:1.6rem;font-weight:700;color:var(--text-main,#0f172a);margin-bottom:8px;">Registration Approved!</h2>
+                <p style="color:var(--text-muted,#64748b);max-width:540px;margin:0 auto 24px;">
+                    Congratulations! Your staff onboarding credentials have been approved and activated. You can now contact your school office or check your registered email for login instructions and ID badge collection.
+                </p>
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:12px 24px;border-radius:8px;display:inline-block;margin-bottom:28px;">
+                    <span style="font-size:0.75rem;color:#64748b;text-transform:uppercase;font-weight:700;letter-spacing:0.05em;display:block;">Current Status</span>
+                    <strong style="color:#059669;font-size:1.15rem;">ACTIVE &bull; ONBOARDED</strong>
+                </div>
+            <?php else: ?>
+                <div style="width:68px;height:68px;background:#fee2e2;color:#dc2626;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:26px;">
+                    <i class="fa-solid fa-xmark"></i>
+                </div>
+                <h2 style="font-size:1.6rem;font-weight:700;color:var(--text-main,#0f172a);margin-bottom:8px;">Application Not Approved</h2>
+                <p style="color:var(--text-muted,#64748b);max-width:540px;margin:0 auto 16px;">
+                    Your staff registration application could not be approved at this time.
+                </p>
+                <?php if (!empty($trackedRecord['admin_notes'])): ?>
+                    <div style="background:#fef2f2;border:1px solid #fecaca;padding:14px 20px;border-radius:8px;max-width:540px;margin:0 auto 24px;text-align:left;color:#991b1b;font-size:0.9rem;">
+                        <strong>Administrative Remarks:</strong>
+                        <p style="margin:4px 0 0 0;"><?= scms_escape($trackedRecord['admin_notes']) ?></p>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+
+            <div>
+                <a class="btn-primary" href="home.php" style="display:inline-block;text-decoration:none;"><i class="fa-solid fa-house me-1"></i> Return to Homepage</a>
+            </div>
+        </div>
     <?php else: ?>
+        <?php if ($trackedRecord && $trackedRecord['status'] === 'action_required'): ?>
+            <div style="background:#e0f2fe;border:1px solid #bae6fd;border-radius:12px;padding:18px 24px;margin-bottom:24px;color:#0369a1;">
+                <h3 style="margin:0 0 6px 0;font-size:1.15rem;font-weight:700;display:flex;align-items:center;gap:8px;color:#0369a1;">
+                    <i class="fa-solid fa-pen-to-square"></i> Action Required by School Administration
+                </h3>
+                <p style="margin:0 0 8px 0;font-size:0.925rem;">
+                    The school administration has reviewed your application and requested the following corrections or document updates:
+                </p>
+                <div style="background:#ffffff;border:1px solid #bae6fd;border-radius:8px;padding:12px 16px;font-size:0.9rem;white-space:pre-wrap;color:#0c4a6e;font-weight:500;">
+                    <?= scms_escape($trackedRecord['admin_notes'] ?: 'Please review and resubmit your registration.') ?>
+                </div>
+                <small style="display:block;margin-top:8px;font-size:0.8rem;color:#0284c7;">
+                    Please update the necessary fields or upload new documents below, then submit to return your application to the review queue.
+                </small>
+            </div>
+        <?php endif; ?>
+
         <?php if (!empty($errors)): ?>
             <div class="alert-banner alert-banner-danger" role="alert">
                 <div class="alert-icon">
@@ -580,8 +773,11 @@ $csrfToken = scms_csrf_token();
             </div>
         </nav>
 
-        <form id="staff-register-form" action="register_staff.php" method="post" enctype="multipart/form-data" novalidate>
+        <form id="staff-register-form" action="register_staff.php<?= !empty($trackingToken) ? '?token=' . urlencode($trackingToken) : '' ?>" method="post" enctype="multipart/form-data" novalidate>
             <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
+            <?php if (!empty($trackingToken)): ?>
+                <input type="hidden" name="tracking_token" value="<?= scms_escape($trackingToken) ?>">
+            <?php endif; ?>
             <input type="text" name="website_url_hp" style="display:none !important;visibility:hidden;" tabindex="-1" autocomplete="off">
 
             <div class="wizard-card">

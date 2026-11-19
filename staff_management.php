@@ -230,18 +230,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     }
                                 }
 
+                                $generatedUsername = strtolower(explode('@', $reg['email'])[0]);
+                                $uCheckStmt = $database->prepare('SELECT id FROM users WHERE username = :u LIMIT 1');
+                                $uCheckStmt->execute(['u' => $generatedUsername]);
+                                if ($uCheckStmt->fetchColumn() !== false) {
+                                    $generatedUsername .= '_' . mt_rand(100, 999);
+                                }
+
                                 $userInsert = $database->prepare(
                                     'INSERT INTO users (username, email, first_name, last_name, telephone_number, image_path, password_hash, role_id, school_id, status)
                                      VALUES (:u, :e, :fn, :ln, :tel, :img, :hash, :role_id, :school_id, "active")'
                                 );
                                 $userInsert->execute([
-                                    'u' => $reg['username'],
+                                    'u' => $generatedUsername,
                                     'e' => $reg['email'],
                                     'fn' => $reg['first_name'],
                                     'ln' => $reg['last_name'],
                                     'tel' => $reg['phone'],
                                     'img' => $photoPath,
-                                    'hash' => $reg['password_hash'],
+                                    'hash' => password_hash('Welcome@' . date('Y'), PASSWORD_DEFAULT),
                                     'role_id' => $roleId,
                                     'school_id' => $reg['school_id'],
                                 ]);
@@ -252,6 +259,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 if ($hireDateVal > $todayStr) {
                                     $hireDateVal = $todayStr;
                                 }
+
+                                $empCode = !empty($reg['sdms_code']) ? $reg['sdms_code'] : 'EMP-' . $reg['school_id'] . '-' . str_pad((string)$reg['id'], 4, '0', STR_PAD_LEFT);
 
                                 $staffInsert = $database->prepare(
                                     'INSERT INTO staff_members (
@@ -270,7 +279,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     'first_name' => $reg['first_name'],
                                     'last_name' => $reg['last_name'],
                                     'profile_image_path' => $photoPath,
-                                    'sdms_code' => $reg['sdms_code'],
+                                    'sdms_code' => $empCode,
                                     'email' => $reg['email'],
                                     'phone' => $reg['phone'],
                                     'department' => $reg['department'],
@@ -278,7 +287,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     'employment_type' => $reg['employment_type'],
                                     'gender' => $reg['gender'],
                                     'hire_date' => $hireDateVal,
-                                    'address' => $reg['address'] . ($reg['city'] ? ', ' . $reg['city'] : ''),
+                                    'address' => null,
                                 ]);
                                 $newStaffId = (int) $database->lastInsertId();
 
@@ -606,9 +615,17 @@ try {
                     <h1>Staff Management</h1>
                     <p>Manage all school staff members, add new staff, edit information, and assign roles.</p>
                 </div>
-                <a class="cta" href="add_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add New Staff
-                </a>
+                <div class="d-flex gap-2">
+                    <a class="cta" href="staff_registrations.php<?= $selectedSchoolId ? '?school_id=' . (int)$selectedSchoolId : '' ?>" style="background:var(--sm-warning,#f59e0b);">
+                        <i class="fa-solid fa-user-clock" aria-hidden="true"></i> Registration Queue
+                        <?php if ($pendingCount > 0): ?>
+                            <span class="badge bg-white text-dark ms-1"><?= (int) $pendingCount ?></span>
+                        <?php endif; ?>
+                    </a>
+                    <a class="cta" href="add_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add New Staff
+                    </a>
+                </div>
             </div>
 
             <div class="summary-grid">

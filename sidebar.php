@@ -30,7 +30,21 @@ $lastName = $sidebarUser['last_name'] ?? '';
 $profileImageUrl = scms_user_profile_image_url($sidebarUser['image_path'] ?? null);
 $initials = strtoupper(substr($firstName, 0, 1) . substr($lastName, 0, 1));
 $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
-$isStaffSection = in_array($currentPage, ['staff_management.php', 'add_staff.php', 'edit_staff.php', 'import_staff.php', 'bulk_update_staff.php'], true);
+$isStaffSection = in_array($currentPage, ['staff_management.php', 'add_staff.php', 'edit_staff.php', 'import_staff.php', 'bulk_update_staff.php', 'staff_registrations.php', 'review_staff_registration.php'], true);
+$isStaffRegistrationsPage = in_array($currentPage, ['staff_registrations.php', 'review_staff_registration.php'], true);
+
+$pendingStaffBadgeCount = 0;
+if (scms_has_permission('staff.view')) {
+    try {
+        $badgeSql = "SELECT COUNT(*) FROM staff_registrations WHERE status IN ('pending', 'action_required')";
+        if ($schoolId !== null) {
+            $badgeSql .= " AND school_id = " . (int)$schoolId;
+        }
+        $pendingStaffBadgeCount = (int) scms_database()->query($badgeSql)->fetchColumn();
+    } catch (Throwable) {
+        $pendingStaffBadgeCount = 0;
+    }
+}
 $isStudentsSection = in_array($currentPage, ['students.php', 'add_students.php', 'edit_students.php', 'import_students.php', 'bulk_update_students.php'], true);
 $isClassesSection = $currentPage === 'classes.php';
 $isCardsSection = in_array($currentPage, ['cards.php', 'card_generator.php', 'templates.php'], true);
@@ -62,8 +76,16 @@ $isUsersSection = in_array($currentPage, ['users.php', 'add_user.php', 'edit_use
                 <i class="fas fa-home" aria-hidden="true"></i><span>Dashboard</span><span class="scms-nav-badge"></span>
             </a>
             <?php if (scms_has_permission('staff.view')): ?>
-            <a href="staff_management.php" title="Staff" class="scms-nav-item<?= $isStaffSection ? ' is-active' : '' ?>"<?= $isStaffSection ? ($currentPage === 'staff_management.php' ? ' aria-current="page"' : ' aria-current="location"') : '' ?>>
-                <i class="fas fa-users" aria-hidden="true"></i><span>Staff</span><span class="scms-nav-badge"></span>
+            <a href="staff_management.php" title="Staff Directory" class="scms-nav-item<?= ($isStaffSection && !$isStaffRegistrationsPage) ? ' is-active' : '' ?>"<?= ($currentPage === 'staff_management.php') ? ' aria-current="page"' : '' ?>>
+                <i class="fas fa-users" aria-hidden="true"></i><span>Staff Directory</span><span class="scms-nav-badge"></span>
+            </a>
+            <a href="staff_registrations.php" title="Staff Registrations" class="scms-nav-item<?= $isStaffRegistrationsPage ? ' is-active' : '' ?>"<?= $isStaffRegistrationsPage ? ' aria-current="page"' : '' ?>>
+                <i class="fas fa-user-clock" aria-hidden="true"></i><span>Registration Queue</span>
+                <?php if ($pendingStaffBadgeCount > 0): ?>
+                    <span class="scms-nav-badge" style="background:#f59e0b;color:#fff;border-radius:10px;padding:1px 7px;font-size:0.75rem;font-weight:700;display:inline-block;"><?= (int) $pendingStaffBadgeCount ?></span>
+                <?php else: ?>
+                    <span class="scms-nav-badge"></span>
+                <?php endif; ?>
             </a>
             <?php endif; ?>
             <?php if (scms_has_permission('students.view')): ?>
