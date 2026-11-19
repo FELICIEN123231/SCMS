@@ -80,7 +80,7 @@ $isUsersSection = in_array($currentPage, ['users.php', 'add_user.php', 'edit_use
                 <i class="fas fa-users" aria-hidden="true"></i><span>Staff Directory</span><span class="scms-nav-badge"></span>
             </a>
             <a href="staff_registrations.php" title="Staff Registrations" class="scms-nav-item<?= $isStaffRegistrationsPage ? ' is-active' : '' ?>"<?= $isStaffRegistrationsPage ? ' aria-current="page"' : '' ?>>
-                <i class="fas fa-user-clock" aria-hidden="true"></i><span>Registration Queue</span>
+                <i class="fas fa-user-clock" aria-hidden="true"></i><span>Pending registrations</span>
                 <?php if ($pendingStaffBadgeCount > 0): ?>
                     <span class="scms-nav-badge" style="background:#f59e0b;color:#fff;border-radius:10px;padding:1px 7px;font-size:0.75rem;font-weight:700;display:inline-block;"><?= (int) $pendingStaffBadgeCount ?></span>
                 <?php else: ?>
