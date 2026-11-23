@@ -258,6 +258,56 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
     .scms-pipeline-kpi span{font-size:0.75rem;color:var(--text-muted,#64748b)}
     .scms-pipeline-kpi-orange strong{color:#d97706}
     .scms-pipeline-kpi-muted strong{color:var(--text-body,#334155)}
+
+    /* Real-time Visualization transitions & Live indicator */
+    .scms-chart path.chart-blue,
+    .scms-chart path.chart-purple,
+    .scms-chart path.chart-fill {
+      transition: d 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .platform-donut, .scms-donut {
+      transition: background 0.6s ease;
+    }
+    .platform-bar-item {
+      transition: height 0.5s ease-out;
+    }
+    .dashboard-live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted, #64748b);
+      padding: 3px 8px;
+      background: var(--bg-subtle, rgba(0, 0, 0, 0.04));
+      border-radius: 999px;
+    }
+    .dashboard-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse-live 2s infinite;
+    }
+    .dashboard-live-dot.is-offline {
+      background: #f59e0b;
+      animation: none;
+      box-shadow: none;
+    }
+    @keyframes pulse-live {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .dashboard-row-fresh {
+      animation: highlight-fresh 1.8s ease-out;
+    }
+    @keyframes highlight-fresh {
+      from { background-color: rgba(37, 99, 235, 0.15); }
+      to { background-color: transparent; }
+    }
   </style>
 </head>
 <body class="dashboard-body">
@@ -275,10 +325,11 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
       include __DIR__ . '/includes/topbar.php';
       ?>
 
-      <main class="platform-content" data-dashboard-live data-endpoint="api/dashboard_data.php">
+      <main class="platform-content" data-dashboard-live data-endpoint="api/dashboard_data.php" data-sse-endpoint="api/dashboard_stream.php">
         <section class="platform-page-heading">
           <div><h1>Super Admin Dashboard</h1><p>Manage all schools, users, and system settings from one place.</p></div>
           <div class="platform-heading-tools">
+            <span class="dashboard-live-indicator" data-dashboard-live-badge title="Real-time sync status"><i class="dashboard-live-dot"></i><span>Connecting...</span></span>
             <span class="platform-year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3"/></svg>Academic Year: <?= scms_escape($academicYear) ?></span>
             <span class="platform-today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><?= scms_escape($currentDate->format('M j, Y')) ?></span>
           </div>
@@ -478,13 +529,14 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
       include __DIR__ . '/includes/topbar.php';
       ?>
 
-      <main class="scms-content" data-dashboard-live data-endpoint="api/dashboard_data.php">
+      <main class="scms-content" data-dashboard-live data-endpoint="api/dashboard_data.php" data-sse-endpoint="api/dashboard_stream.php">
         <section class="scms-page-heading">
           <div>
             <h1>Dashboard</h1>
             <p>Welcome back, <?= scms_escape($user['first_name']) ?>! Here's what's happening at your school today.</p>
           </div>
           <div class="scms-heading-controls">
+            <span class="dashboard-live-indicator" data-dashboard-live-badge title="Real-time sync status"><i class="dashboard-live-dot"></i><span>Connecting...</span></span>
             <span class="scms-academic-year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3"/></svg>Academic Year: <?= scms_escape($academicYear) ?></span>
             <span class="scms-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><?= scms_escape($currentDate->format('M j, Y')) ?></span>
           </div>
@@ -639,21 +691,22 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
 
             <div class="scms-pipeline-kpis">
               <div class="scms-pipeline-kpi">
-                <strong><?= number_format($registrationPipelineStats['pending']) ?></strong>
+                <strong data-pipeline-metric="pending"><?= number_format($registrationPipelineStats['pending']) ?></strong>
                 <span>Pending</span>
               </div>
               <div class="scms-pipeline-kpi scms-pipeline-kpi-orange">
-                <strong><?= number_format($registrationPipelineStats['action_required']) ?></strong>
+                <strong data-pipeline-metric="action_required"><?= number_format($registrationPipelineStats['action_required']) ?></strong>
                 <span>Action Required</span>
               </div>
               <div class="scms-pipeline-kpi scms-pipeline-kpi-muted">
-                <strong><?= number_format($registrationPipelineStats['total']) ?></strong>
+                <strong data-pipeline-metric="total"><?= number_format($registrationPipelineStats['total']) ?></strong>
                 <span>Active Total</span>
               </div>
             </div>
 
+            <div id="registrationQueueContainer">
             <?php if ($registrationQueueItems !== []): ?>
-            <div class="scms-activity-list" style="margin-top:0.75rem">
+            <div class="scms-activity-list" id="registrationQueueList" style="margin-top:0.75rem">
               <?php foreach ($registrationQueueItems as $queueItem): ?>
               <?php
                 $qHours = (int) $queueItem['hours_in_queue'];
@@ -675,12 +728,13 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
               <?php endforeach; ?>
             </div>
             <?php else: ?>
-            <div class="scms-activity-empty" style="padding:1.5rem;text-align:center;color:var(--text-muted,#64748b)">
+            <div class="scms-activity-empty" id="registrationQueueEmpty" style="padding:1.5rem;text-align:center;color:var(--text-muted,#64748b)">
               <div style="font-size:1.5rem;margin-bottom:0.35rem">✨</div>
               <strong style="display:block;color:var(--text-title,#0f172a);font-size:0.9rem">No pending registrations</strong>
               <small>All incoming applications have been actioned.</small>
             </div>
             <?php endif; ?>
+            </div>
           </article>
           <?php endif; ?>
         </section>

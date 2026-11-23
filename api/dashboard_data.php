@@ -246,6 +246,7 @@ try {
     }
 
     $schoolCounts = null;
+    $platformStats = null;
     if ($isSuperAdmin) {
         $schoolCountsQuery = $database->query(
             'SELECT s.id, s.name,
@@ -261,13 +262,106 @@ try {
         $schoolCounts = array_map(
             static fn (array $school): array => [
                 'id' => (int) $school['id'],
+                'name' => (string) $school['name'],
                 'students' => (int) $school['students'],
                 'staff' => (int) $school['staff'],
                 'cards' => (int) $school['cards'],
             ],
             $schoolCounts
         );
+
+        $platformStudentMetrics = $database->query(
+            "SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active
+             FROM students"
+        )->fetch();
+        $platformStaffMetrics = $database->query(
+            "SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active
+             FROM staff_members"
+        )->fetch();
+
+        $platformStats = [
+            'schools' => (int) $database->query("SELECT COUNT(*) FROM schools WHERE status != 'archived'")->fetchColumn(),
+            'students' => (int) ($platformStudentMetrics['total'] ?? 0),
+            'active_students' => (int) ($platformStudentMetrics['active'] ?? 0),
+            'staff' => (int) ($platformStaffMetrics['total'] ?? 0),
+            'active_staff' => (int) ($platformStaffMetrics['active'] ?? 0),
+            'users' => (int) $database->query("SELECT COUNT(*) FROM users WHERE status = 'active'")->fetchColumn(),
+            'cards' => (int) ($cardMetrics['total'] ?? 0),
+            'active_cards' => (int) ($cardMetrics['active'] ?? 0),
+        ];
     }
+
+    $pipeline = null;
+    if ($canViewStaff && !$isSuperAdmin && $schoolId !== null) {
+        $pipelineStmt = $database->prepare(
+            "SELECT
+               COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
+               COALESCE(SUM(CASE WHEN status = 'action_required' THEN 1 ELSE 0 END), 0) AS action_required,
+               COUNT(*) AS total
+             FROM staff_registrations
+             WHERE school_id = :school_id AND status IN ('pending', 'action_required')"
+        );
+        $pipelineStmt->execute(['school_id' => $schoolId]);
+        $pipelineRow = $pipelineStmt->fetch();
+        $pipelineStats = [
+            'pending' => (int) ($pipelineRow['pending'] ?? 0),
+            'action_required' => (int) ($pipelineRow['action_required'] ?? 0),
+            'total' => (int) ($pipelineRow['total'] ?? 0),
+        ];
+
+        $queueStmt = $database->prepare(
+            "SELECT id, first_name, last_name, department, role, status, created_at,
+                    TIMESTAMPDIFF(HOUR, created_at, NOW()) AS hours_in_queue
+             FROM staff_registrations
+             WHERE school_id = :school_id AND status IN ('pending', 'action_required')
+             ORDER BY created_at ASC
+             LIMIT 3"
+        );
+        $queueStmt->execute(['school_id' => $schoolId]);
+        $queueRows = $queueStmt->fetchAll();
+        $queueItems = array_map(
+            static fn (array $row): array => [
+                'id' => (int) $row['id'],
+                'first_name' => (string) $row['first_name'],
+                'last_name' => (string) $row['last_name'],
+                'department' => (string) ($row['department'] ?? ''),
+                'role' => (string) ($row['role'] ?? ''),
+                'status' => (string) $row['status'],
+                'hours_in_queue' => (int) $row['hours_in_queue'],
+                'created_at' => (string) $row['created_at'],
+            ],
+            $queueRows
+        );
+
+        $pipeline = [
+            'stats' => $pipelineStats,
+            'queue' => $queueItems,
+        ];
+    }
+
+    $recentActivities = null;
+    $recentStmt = $database->prepare(
+        'SELECT u.first_name, u.last_name, r.name AS role_name, u.created_at
+         FROM users u
+         JOIN roles r ON r.id = u.role_id
+         ' . ($isSuperAdmin
+             ? "WHERE u.status = 'active'"
+             : "WHERE u.school_id = :school_id AND u.status = 'active'") . '
+         ORDER BY u.created_at DESC, u.id DESC
+         LIMIT 5'
+    );
+    $recentStmt->execute($isSuperAdmin ? [] : ['school_id' => $schoolId]);
+    $recentActivities = array_map(
+        static fn (array $u): array => [
+            'first_name' => (string) $u['first_name'],
+            'last_name' => (string) $u['last_name'],
+            'role_name' => (string) $u['role_name'],
+            'created_at' => (string) $u['created_at'],
+        ],
+        $recentStmt->fetchAll()
+    );
 
     echo json_encode([
         'metrics' => [
@@ -279,6 +373,9 @@ try {
         'cards' => $cards,
         'trends' => $trends,
         'schools' => $schoolCounts,
+        'platform_stats' => $platformStats,
+        'pipeline' => $pipeline,
+        'recent_activities' => $recentActivities,
         'generated_at' => gmdate(DateTimeInterface::ATOM),
     ], JSON_INVALID_UTF8_SUBSTITUTE);
 } catch (PDOException $exception) {
