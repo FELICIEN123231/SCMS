@@ -410,7 +410,7 @@ $age = $today->diff($dob)->y;
                     <span>/</span>
                     <a href="staff_management.php" style="color:inherit;text-decoration:none;">Staff</a>
                     <span>/</span>
-                    <a href="staff_registrations.php" style="color:inherit;text-decoration:none;">Registration Queue</a>
+                    <a href="staff_registrations.php" style="color:inherit;text-decoration:none;">Pending registrations</a>
                     <span>/</span>
                     <span style="color:var(--text-main);font-weight:600;">Dossier #<?= (int) $registration['id'] ?></span>
                 </div>

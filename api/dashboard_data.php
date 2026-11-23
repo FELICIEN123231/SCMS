@@ -39,16 +39,29 @@ try {
         exit;
     }
 
+    $targetSchoolId = null;
+    if ($isSuperAdmin) {
+        if (isset($_GET['school_id']) && $_GET['school_id'] !== 'all' && is_numeric($_GET['school_id'])) {
+            $targetSchoolId = (int) $_GET['school_id'];
+        }
+    } else {
+        $targetSchoolId = $schoolId;
+    }
+
+    $yearParam = isset($_GET['year']) ? (string) $_GET['year'] : null;
+    $academicYear = scms_resolve_academic_year_range($yearParam);
+    $yearStart = $academicYear['start_date'];
+    $nextYearStart = sprintf('%04d-01-01 00:00:00', $academicYear['start_year'] + 1);
+
     $database = scms_database();
-    $scope = $isSuperAdmin ? '' : ' WHERE school_id = :school_id';
-    $params = $isSuperAdmin ? [] : ['school_id' => $schoolId];
+    $isScopedToSchool = $targetSchoolId !== null;
+    $scope = $isScopedToSchool ? ' WHERE school_id = :school_id' : '';
+    $params = $isScopedToSchool ? ['school_id' => $targetSchoolId] : [];
     $metrics = [];
     $students = null;
     $staff = null;
     $cards = null;
     $trends = ['students' => null, 'staff' => null];
-    $yearStart = date('Y') . '-01-01 00:00:00';
-    $nextYearStart = ((int) date('Y') + 1) . '-01-01 00:00:00';
 
     if ($canViewStudents) {
         $countQuery = $database->prepare(
@@ -65,7 +78,7 @@ try {
                     s.status, s.updated_at, schools.name AS school_name
              FROM students s
              INNER JOIN schools ON schools.id = s.school_id
-             ' . ($isSuperAdmin ? '' : 'WHERE s.school_id = :school_id') . '
+             ' . ($isScopedToSchool ? 'WHERE s.school_id = :school_id' : '') . '
              ORDER BY s.updated_at DESC, s.id DESC
              LIMIT 8'
         );
@@ -91,7 +104,7 @@ try {
         $trendQuery = $database->prepare(
             'SELECT MONTH(created_at) AS month, COUNT(*) AS total
              FROM students
-             ' . ($isSuperAdmin ? 'WHERE' : 'WHERE school_id = :school_id AND') . '
+             ' . ($isScopedToSchool ? 'WHERE school_id = :school_id AND' : 'WHERE') . '
                  created_at >= :year_start AND created_at < :next_year_start
              GROUP BY MONTH(created_at)'
         );
@@ -123,7 +136,7 @@ try {
                     s.updated_at, schools.name AS school_name
              FROM staff_members s
              INNER JOIN schools ON schools.id = s.school_id
-             ' . ($isSuperAdmin ? '' : 'WHERE s.school_id = :school_id') . '
+             ' . ($isScopedToSchool ? 'WHERE s.school_id = :school_id' : '') . '
              ORDER BY s.updated_at DESC, s.id DESC
              LIMIT 8'
         );
@@ -152,7 +165,7 @@ try {
         $trendQuery = $database->prepare(
             'SELECT MONTH(created_at) AS month, COUNT(*) AS total
              FROM staff_members
-             ' . ($isSuperAdmin ? 'WHERE' : 'WHERE school_id = :school_id AND') . '
+             ' . ($isScopedToSchool ? 'WHERE school_id = :school_id AND' : 'WHERE') . '
                  created_at >= :year_start AND created_at < :next_year_start
              GROUP BY MONTH(created_at)'
         );
@@ -194,7 +207,7 @@ try {
                     c.expiry_date, c.created_at, s.name AS school_name
              FROM id_cards c
              INNER JOIN schools s ON s.id = c.school_id
-             " . ($isSuperAdmin ? '' : 'WHERE c.school_id = :school_id') . "
+             " . ($isScopedToSchool ? 'WHERE c.school_id = :school_id' : '') . "
              ORDER BY c.created_at DESC, c.id DESC
              LIMIT 8"
         );
@@ -218,7 +231,7 @@ try {
         $cardTrendQuery = $database->prepare(
             "SELECT DATE_FORMAT(created_at, '%Y-%m') AS month, card_type, COUNT(*) AS total
              FROM id_cards
-             " . ($isSuperAdmin ? 'WHERE' : 'WHERE school_id = :school_id AND') . "
+             " . ($isScopedToSchool ? 'WHERE school_id = :school_id AND' : 'WHERE') . "
                  created_at >= DATE_FORMAT(DATE_SUB(CURRENT_DATE(), INTERVAL 5 MONTH), '%Y-%m-01')
              GROUP BY DATE_FORMAT(created_at, '%Y-%m'), card_type
              ORDER BY month, card_type"
@@ -335,13 +348,13 @@ try {
         'SELECT u.first_name, u.last_name, r.name AS role_name, u.created_at
          FROM users u
          JOIN roles r ON r.id = u.role_id
-         ' . ($isSuperAdmin
-             ? "WHERE u.status = 'active'"
-             : "WHERE u.school_id = :school_id AND u.status = 'active'") . '
+         ' . ($isScopedToSchool
+             ? "WHERE u.school_id = :school_id AND u.status = 'active'"
+             : "WHERE u.status = 'active'") . '
          ORDER BY u.created_at DESC, u.id DESC
          LIMIT 5'
     );
-    $recentStmt->execute($isSuperAdmin ? [] : ['school_id' => $schoolId]);
+    $recentStmt->execute($params);
     $recentActivities = array_map(
         static fn (array $u): array => [
             'first_name' => (string) $u['first_name'],
@@ -365,6 +378,8 @@ try {
         'platform_stats' => $platformStats,
         'pipeline' => $pipeline,
         'recent_activities' => $recentActivities,
+        'academic_year' => $academicYear['label'],
+        'school_id' => $targetSchoolId !== null ? (int) $targetSchoolId : 'all',
         'generated_at' => gmdate(DateTimeInterface::ATOM),
     ], JSON_INVALID_UTF8_SUBSTITUTE);
 } catch (PDOException $exception) {

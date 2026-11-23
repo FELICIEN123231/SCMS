@@ -598,7 +598,7 @@ try {
                 </div>
                 <div class="d-flex gap-2">
                     <a class="cta" href="staff_registrations.php<?= $selectedSchoolId ? '?school_id=' . (int)$selectedSchoolId : '' ?>" style="background:var(--sm-warning,#f59e0b);">
-                        <i class="fa-solid fa-user-clock" aria-hidden="true"></i> Registration Queue
+                        <i class="fa-solid fa-user-clock" aria-hidden="true"></i> Pending registrations
                         <?php if ($pendingCount > 0): ?>
                             <span class="badge bg-white text-dark ms-1"><?= (int) $pendingCount ?></span>
                         <?php endif; ?>

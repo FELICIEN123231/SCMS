@@ -572,7 +572,7 @@ $registrations = $listStmt->fetchAll();
                         </div>
                         <h1>
                             <i class="fa-solid fa-user-clock" style="color:var(--primary,#2563eb);"></i>
-                            Staff Registration Queue
+                            Staff Pending registrations
                         </h1>
                         <p>Review, verify applicant credentials, request changes, and onboard prospective school staff.</p>
                     </div>

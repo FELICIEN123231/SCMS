@@ -25,7 +25,13 @@ if ($user === null) {
 $isSuperAdmin = ($user['role'] ?? '') === 'super_admin';
 $schoolId = scms_current_tenant();
 
-if (!$isSuperAdmin && $schoolId === null) {
+if ($isSuperAdmin) {
+    if (isset($_GET['school_id']) && $_GET['school_id'] !== 'all' && is_numeric($_GET['school_id'])) {
+        $schoolId = (int) $_GET['school_id'];
+    } else {
+        $schoolId = null;
+    }
+} elseif ($schoolId === null) {
     http_response_code(403);
     echo "event: error\ndata: " . json_encode(['error' => 'Forbidden: No tenant assigned']) . "\n\n";
     exit;
@@ -50,7 +56,7 @@ $database = scms_database();
 
 function scms_fetch_fingerprint(PDO $db, bool $isSuperAdmin, ?int $schoolId): array
 {
-    if ($isSuperAdmin) {
+    if ($schoolId === null) {
         $sql = "SELECT
             (SELECT COALESCE(MAX(updated_at), '1970-01-01') FROM students) AS student_ts,
             (SELECT COALESCE(MAX(updated_at), '1970-01-01') FROM staff_members) AS staff_ts,

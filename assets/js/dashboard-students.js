@@ -20,7 +20,11 @@
     staff: null,
     generatedAt: null,
     isLive: false,
-    isSyncing: false
+    isSyncing: false,
+    filters: {
+      academicYear: null,
+      schoolId: 'all'
+    }
   };
 
   var debounceTimer = null;
@@ -536,6 +540,8 @@
     });
 
     document.querySelectorAll('[data-school-id]').forEach(function (node) {
+      var isFilterMatch = state.filters.schoolId === 'all' || node.dataset.schoolId === String(state.filters.schoolId);
+      node.style.opacity = isFilterMatch ? '1' : '0.35';
       var counts = countsById.get(node.dataset.schoolId);
       if (!counts) return;
       node.querySelectorAll('[data-platform-school-metric]').forEach(function (metric) {
@@ -673,7 +679,15 @@
     updateLiveBadge(state.isLive ? 'live' : 'offline', 'Syncing…');
 
     try {
-      var response = await fetch(endpoint, {
+      var fetchUrl = new URL(endpoint, window.location.origin + window.location.pathname);
+      if (state.filters.academicYear) {
+        fetchUrl.searchParams.set('year', state.filters.academicYear);
+      }
+      if (state.filters.schoolId && state.filters.schoolId !== 'all') {
+        fetchUrl.searchParams.set('school_id', state.filters.schoolId);
+      }
+
+      var response = await fetch(fetchUrl.toString(), {
         method: 'GET',
         credentials: 'same-origin',
         cache: 'no-store',
@@ -751,7 +765,12 @@
     }
 
     try {
-      eventSource = new EventSource(sseEndpoint, { withCredentials: true });
+      var sseUrl = new URL(sseEndpoint, window.location.origin + window.location.pathname);
+      if (state.filters.schoolId && state.filters.schoolId !== 'all') {
+        sseUrl.searchParams.set('school_id', state.filters.schoolId);
+      }
+
+      eventSource = new EventSource(sseUrl.toString(), { withCredentials: true });
 
       eventSource.addEventListener('connected', function () {
         state.isLive = true;
@@ -831,6 +850,79 @@
     updateLiveBadge('live', 'Follower');
   }
 
+  function updateHistoryUrl() {
+    try {
+      var url = new URL(window.location);
+      if (state.filters.academicYear) {
+        url.searchParams.set('year', state.filters.academicYear);
+      } else {
+        url.searchParams.delete('year');
+      }
+      if (state.filters.schoolId && state.filters.schoolId !== 'all') {
+        url.searchParams.set('school_id', state.filters.schoolId);
+      } else {
+        url.searchParams.delete('school_id');
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) {}
+  }
+
+  function initFilterControls() {
+    var yearSelect = document.getElementById('academicYearSelect') || document.getElementById('tenantAcademicYearSelect');
+    var globalSchoolSelect = document.getElementById('globalSchoolFilter');
+    var panelSchoolFilter = document.getElementById('schoolFilter');
+
+    var urlParams = new URLSearchParams(window.location.search);
+    var urlYear = urlParams.get('year');
+    var savedYear = urlYear || (typeof localStorage !== 'undefined' ? localStorage.getItem('scms_academic_year') : null);
+    var urlSchool = urlParams.get('school_id') || 'all';
+
+    if (yearSelect) {
+      if (savedYear && Array.from(yearSelect.options).some(function (opt) { return opt.value === savedYear; })) {
+        yearSelect.value = savedYear;
+      }
+      state.filters.academicYear = yearSelect.value;
+
+      yearSelect.addEventListener('change', function () {
+        state.filters.academicYear = this.value;
+        try { localStorage.setItem('scms_academic_year', this.value); } catch (e) {}
+        updateHistoryUrl();
+        scheduleFetch(50);
+      });
+    }
+
+    function onSchoolChange(val) {
+      state.filters.schoolId = val;
+      if (globalSchoolSelect && globalSchoolSelect.value !== val) {
+        globalSchoolSelect.value = val;
+      }
+      if (panelSchoolFilter && panelSchoolFilter.value !== val) {
+        panelSchoolFilter.value = val;
+      }
+      updateHistoryUrl();
+      if (eventSource) {
+        connectSSE();
+      }
+      scheduleFetch(50);
+    }
+
+    if (globalSchoolSelect) {
+      if (urlSchool && Array.from(globalSchoolSelect.options).some(function (opt) { return opt.value === urlSchool; })) {
+        globalSchoolSelect.value = urlSchool;
+      }
+      state.filters.schoolId = globalSchoolSelect.value;
+      globalSchoolSelect.addEventListener('change', function () {
+        onSchoolChange(this.value);
+      });
+    }
+
+    if (panelSchoolFilter) {
+      panelSchoolFilter.addEventListener('change', function () {
+        onSchoolChange(this.value);
+      });
+    }
+  }
+
   // Multi-tab coordination lifecycle
   if (broadcastChannel) {
     attemptLeadership();
@@ -843,7 +935,8 @@
     connectSSE();
   }
 
-  // Initial Snapshot Fetch
+  // Initial Filter Controls Binding & Snapshot Fetch
+  initFilterControls();
   refreshDashboard();
 
   // Search input binding

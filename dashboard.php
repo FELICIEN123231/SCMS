@@ -88,6 +88,11 @@ try {
         );
         $platformSchools = $platformSchoolsStatement->fetchAll();
 
+        $allSchoolsStatement = $database->query(
+            "SELECT id, name, status FROM schools WHERE status != 'archived' ORDER BY name"
+        );
+        $allSchools = $allSchoolsStatement->fetchAll();
+
         $activityStatement = $database->query(
             'SELECT a.action, a.entity_type, a.created_at, a.school_id, s.name AS school_name,
                     u.first_name, u.last_name
@@ -236,7 +241,14 @@ try {
 
 $canManageUsers = $user['role'] === 'school_admin' || $isSuperAdmin;
 $currentDate = new DateTimeImmutable('now');
-$academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 year')->format('Y');
+$yearParam = isset($_GET['year']) ? trim((string) $_GET['year']) : null;
+$academicYearRange = scms_resolve_academic_year_range($yearParam);
+$academicYear = $academicYearRange['label'];
+$availableAcademicYears = scms_available_academic_years();
+$selectedSchoolId = null;
+if ($isSuperAdmin && isset($_GET['school_id']) && $_GET['school_id'] !== 'all' && is_numeric($_GET['school_id'])) {
+    $selectedSchoolId = (int) $_GET['school_id'];
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -308,6 +320,31 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
       from { background-color: rgba(37, 99, 235, 0.15); }
       to { background-color: transparent; }
     }
+    .scms-filter-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .platform-select-filter, .scms-select-filter {
+      height: 30px;
+      padding: 0 8px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-title, #0f172a);
+      background: var(--bg-card, #ffffff);
+      border: 1px solid var(--border-subtle, #cbd5e1);
+      border-radius: 6px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .platform-select-filter:hover, .scms-select-filter:hover {
+      border-color: var(--primary, #2563eb);
+    }
+    .platform-select-filter:focus, .scms-select-filter:focus {
+      border-color: var(--primary, #2563eb);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    }
   </style>
 </head>
 <body class="dashboard-body">
@@ -330,7 +367,25 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
           <div><h1>Super Admin Dashboard</h1><p>Manage all schools, users, and system settings from one place.</p></div>
           <div class="platform-heading-tools">
             <span class="dashboard-live-indicator" data-dashboard-live-badge title="Real-time sync status"><i class="dashboard-live-dot"></i><span>Connecting...</span></span>
-            <span class="platform-year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3"/></svg>Academic Year: <?= scms_escape($academicYear) ?></span>
+            <div class="scms-filter-control">
+              <label for="globalSchoolFilter" class="visually-hidden">Filter School</label>
+              <select id="globalSchoolFilter" class="platform-select-filter" aria-label="Filter School">
+                <option value="all" <?= ($selectedSchoolId === null) ? 'selected' : '' ?>>All Schools</option>
+                <?php if (isset($allSchools)): ?>
+                <?php foreach ($allSchools as $schoolItem): ?>
+                <option value="<?= (int) $schoolItem['id'] ?>" <?= ($selectedSchoolId === (int) $schoolItem['id']) ? 'selected' : '' ?>><?= scms_escape($schoolItem['name']) ?></option>
+                <?php endforeach; ?>
+                <?php endif; ?>
+              </select>
+            </div>
+            <div class="scms-filter-control">
+              <label for="academicYearSelect" class="visually-hidden">Select Academic Year</label>
+              <select id="academicYearSelect" class="platform-select-filter" aria-label="Academic Year">
+                <?php foreach ($availableAcademicYears as $ay): ?>
+                <option value="<?= scms_escape($ay) ?>" <?= ($academicYear === $ay) ? 'selected' : '' ?>><?= scms_escape($ay) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
             <span class="platform-today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><?= scms_escape($currentDate->format('M j, Y')) ?></span>
           </div>
         </section>
@@ -555,7 +610,14 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
           </div>
           <div class="scms-heading-controls">
             <span class="dashboard-live-indicator" data-dashboard-live-badge title="Real-time sync status"><i class="dashboard-live-dot"></i><span>Connecting...</span></span>
-            <span class="scms-academic-year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3"/></svg>Academic Year: <?= scms_escape($academicYear) ?></span>
+            <div class="scms-filter-control">
+              <label for="tenantAcademicYearSelect" class="visually-hidden">Select Academic Year</label>
+              <select id="tenantAcademicYearSelect" class="scms-select-filter" aria-label="Academic Year">
+                <?php foreach ($availableAcademicYears as $ay): ?>
+                <option value="<?= scms_escape($ay) ?>" <?= ($academicYear === $ay) ? 'selected' : '' ?>><?= scms_escape($ay) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
             <span class="scms-date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><?= scms_escape($currentDate->format('M j, Y')) ?></span>
           </div>
         </section>
@@ -772,7 +834,7 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
       const recentAccounts = document.getElementById('recentAccounts');
       const platformSearch = document.getElementById('platformSearch');
       const schoolFilter = document.getElementById('schoolFilter');
-
+      const globalSchoolFilter = document.getElementById('globalSchoolFilter');
 
       if (search && recentAccounts) {
         search.addEventListener('input', function () {
@@ -783,10 +845,12 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
         });
       }
 
-      if (platformSearch || schoolFilter) {
+      if (platformSearch || schoolFilter || globalSchoolFilter) {
         const applyPlatformFilters = function () {
           const query = platformSearch ? platformSearch.value.trim().toLocaleLowerCase() : '';
-          const schoolId = schoolFilter ? schoolFilter.value : 'all';
+          const schoolId = (globalSchoolFilter && globalSchoolFilter.value) 
+            ? globalSchoolFilter.value 
+            : (schoolFilter ? schoolFilter.value : 'all');
 
           document.querySelectorAll('[data-platform-search]').forEach(function (item) {
             const matchesSearch = item.dataset.platformSearch.toLocaleLowerCase().includes(query);
@@ -800,6 +864,9 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
         }
         if (schoolFilter) {
           schoolFilter.addEventListener('change', applyPlatformFilters);
+        }
+        if (globalSchoolFilter) {
+          globalSchoolFilter.addEventListener('change', applyPlatformFilters);
         }
       }
     })();

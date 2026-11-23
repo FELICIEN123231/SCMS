@@ -15,11 +15,11 @@ function scms_start_session(): void
 
     $isSecure = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     // Ensure a writable session directory inside the project
-    $sessionDir = __DIR__ . '/../session';
+    $sessionDir = __DIR__ . '/session';
     if (!is_dir($sessionDir)) {
-        @mkdir($sessionDir, 0755, true);
+        @mkdir($sessionDir, 0777, true);
     }
-    session_save_path($sessionDir);
+    @session_save_path($sessionDir);
 
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
@@ -85,6 +85,53 @@ function scms_is_valid_student_birth_date(string $date): bool
 function scms_latest_student_birth_date(): string
 {
     return (new DateTimeImmutable('today'))->modify('-3 years')->format('Y-m-d');
+}
+
+/**
+ * Resolves an academic year parameter into concrete date range boundaries.
+ * Format e.g. "2025 - 2026", "2026"
+ */
+function scms_resolve_academic_year_range(?string $yearParam): array
+{
+    $currentYear = (int) date('Y');
+    $currentMonth = (int) date('n');
+    $defaultStart = $currentMonth >= 8 ? $currentYear : $currentYear - 1;
+
+    $cleanParam = $yearParam !== null ? trim($yearParam) : '';
+    if (preg_match('/^(\d{4})\s*(?:-\s*(\d{4}))?$/', $cleanParam, $matches)) {
+        $startYear = (int) $matches[1];
+        $endYear = isset($matches[2]) && $matches[2] !== '' ? (int) $matches[2] : $startYear + 1;
+    } else {
+        $startYear = $defaultStart;
+        $endYear = $startYear + 1;
+    }
+
+    $label = "{$startYear} - {$endYear}";
+    return [
+        'label'         => $label,
+        'start_year'    => $startYear,
+        'end_year'      => $endYear,
+        'start_date'    => sprintf('%04d-01-01 00:00:00', $startYear),
+        'end_date'      => sprintf('%04d-12-31 23:59:59', $startYear),
+        'session_start' => sprintf('%04d-08-01 00:00:00', $startYear),
+        'session_end'   => sprintf('%04d-07-31 23:59:59', $endYear),
+    ];
+}
+
+/**
+ * Returns a list of academic year strings around the current period.
+ */
+function scms_available_academic_years(int $pastYears = 4, int $futureYears = 1): array
+{
+    $currentYear = (int) date('Y');
+    $baseStart = (int) date('n') >= 8 ? $currentYear : $currentYear - 1;
+    $years = [];
+    for ($i = $futureYears; $i >= -$pastYears; $i--) {
+        $s = $baseStart + $i;
+        $e = $s + 1;
+        $years[] = "{$s} - {$e}";
+    }
+    return $years;
 }
 
 function scms_current_user(): ?array

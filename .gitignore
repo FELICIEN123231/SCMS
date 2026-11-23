@@ -2,3 +2,5 @@
 *.log
 uploads/avatars/*
 !uploads/avatars/.gitkeep
+session/*
+!session/.gitkeep
