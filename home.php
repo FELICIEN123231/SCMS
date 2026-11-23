@@ -115,8 +115,8 @@ $currentUser = scms_current_user();
             <span>SCMS 2.4 Enterprise • Cryptographic Identity Platform</span>
           </div>
 
-          <h1 class="hero-headline" style="font-size: clamp(30px, 4.16vw, 50px);">
-            Institutional Identity &amp; Smart ID Cards, <span class="text-gradient">Engineered for Trust.</span>
+          <h1 class="hero-headline" style="font-size: clamp(15px, 2.16vw, 25px) !important;">
+            School Staff & Students Cards management system, <br><span class="text-gradient">Built by IT FELICIEN MBONIMPA.</span>
           </h1>
 
           <p class="hero-subheading">
