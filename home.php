@@ -706,7 +706,7 @@ $currentUser = scms_current_user();
 
   <!-- WhatsApp Floating Contact Concierge -->
   <?php
-  $waAgentName = 'SCMS Support Concierge';
+  $waAgentName = 'SCMS Support  Felicien';
   $waPromptText = "Hello! 👋 Welcome to SCMS. Have questions about student ID cards, batch printing, or institutional onboarding? Let's chat!";
   $waPrefillMessage = "Hello SCMS team! I'm interested in the School ID Card Management System and would like more details.";
   $waAutoDelay = 6000;

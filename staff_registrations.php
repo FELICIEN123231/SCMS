@@ -23,7 +23,9 @@ $notice = (string) ($_SESSION['flash_notice'] ?? '');
 $error  = (string) ($_SESSION['flash_error'] ?? '');
 unset($_SESSION['flash_notice'], $_SESSION['flash_error']);
 
-// Resolve Schools
+// -------------------------------------------------------------
+// Resolve Schools (Multi-tenancy)
+// -------------------------------------------------------------
 $schoolsStmt = $database->query('SELECT id, name FROM schools WHERE status = "active" ORDER BY name ASC');
 $schools = $schoolsStmt->fetchAll();
 
@@ -37,6 +39,16 @@ if ($isSuperAdmin) {
     }
 } else {
     $selectedSchoolId = $tenantSchoolId;
+}
+
+$selectedSchoolName = 'All Schools (Platform-wide)';
+if ($selectedSchoolId !== null) {
+    foreach ($schools as $sch) {
+        if ((int)$sch['id'] === $selectedSchoolId) {
+            $selectedSchoolName = (string)$sch['name'];
+            break;
+        }
+    }
 }
 
 // -------------------------------------------------------------
@@ -91,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                             $database->beginTransaction();
 
-                            // Prepare photo path
+                            // Prepare permanent profile photo path
                             $photoPath = $reg['profile_image_path'];
                             if (str_starts_with($photoPath, 'uploads/staff-registrations/profiles/')) {
                                 $targetDir = __DIR__ . '/uploads/staff-profiles';
@@ -106,9 +118,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             }
 
                             // Determine Employee Code
-                            $empCode = !empty($reg['sdms_code']) ? strtoupper(trim((string)$reg['sdms_code'])) : 'EMP-' . $reg['school_id'] . '-' . str_pad((string)$reg['id'], 4, '0', STR_PAD_LEFT);
+                            $empCode = !empty($reg['sdms_code'])
+                                ? strtoupper(trim((string)$reg['sdms_code']))
+                                : 'EMP-' . $reg['school_id'] . '-' . str_pad((string)$reg['id'], 4, '0', STR_PAD_LEFT);
 
-                            // Insert into staff_members
+                            // Insert into staff_members directory
                             $hireDateVal = ($reg['hire_date'] > $todayStr) ? $todayStr : $reg['hire_date'];
                             $staffStmt = $database->prepare(
                                 'INSERT INTO staff_members (
@@ -136,7 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'hire_date' => $hireDateVal,
                             ]);
 
-                            // Policy enforcement: Automatically remove any login credentials so staff cannot access system dashboard
+                            // Institutional policy enforcement: Automatically remove login credentials
                             $delUserStmt = $database->prepare('DELETE FROM users WHERE email = :email AND school_id = :school_id');
                             $delUserStmt->execute(['email' => $reg['email'], 'school_id' => $reg['school_id']]);
 
@@ -149,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'id' => $regId,
                             ]);
 
-                            // Log in staff_registration_logs
+                            // Log action
                             $logStmt = $database->prepare(
                                 'INSERT INTO staff_registration_logs (registration_id, action, performed_by, comment)
                                  VALUES (:reg_id, "approved", :user_id, "Batch approved by administrator")'
@@ -196,7 +210,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 if ($validIds === []) {
-                    $error = 'Please select at least one pending registration to reject.';
+                    $error = 'Please select at least one registration to reject.';
                 } else {
                     $rejectedCount = 0;
                     foreach ($validIds as $regId) {
@@ -312,7 +326,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'hire_date' => $hireDateVal,
                             ]);
 
-                            // Policy enforcement: Automatically remove any login credentials so staff cannot access system dashboard
+                            // Remove dashboard user credentials per institutional staff policy
                             $delUserStmt = $database->prepare('DELETE FROM users WHERE email = :email AND school_id = :school_id');
                             $delUserStmt->execute(['email' => $reg['email'], 'school_id' => $reg['school_id']]);
 
@@ -382,6 +396,15 @@ if (!in_array($statusFilter, ['all', 'pending', 'action_required', 'approved', '
 $roleFilter = trim((string) ($_GET['role'] ?? ''));
 $employmentTypeFilter = trim((string) ($_GET['employment_type'] ?? ''));
 $searchTerm = trim((string) ($_GET['search'] ?? ''));
+$sortFilter = strtolower(trim((string) ($_GET['sort'] ?? 'newest')));
+
+$allowedSorts = [
+    'newest'    => 'r.created_at DESC',
+    'oldest'    => 'r.created_at ASC',
+    'name_asc'  => 'r.first_name ASC, r.last_name ASC',
+    'name_desc' => 'r.first_name DESC, r.last_name DESC',
+];
+$orderBySql = $allowedSorts[$sortFilter] ?? 'r.created_at DESC';
 
 // -------------------------------------------------------------
 // Query Statistics / KPI Counts
@@ -399,7 +422,8 @@ $kpiStmt = $database->prepare(
         COUNT(CASE WHEN status = 'action_required' THEN 1 END) AS action_count,
         COUNT(CASE WHEN status = 'approved' THEN 1 END) AS approved_count,
         COUNT(CASE WHEN status = 'rejected' THEN 1 END) AS rejected_count,
-        COUNT(*) AS total_count
+        COUNT(*) AS total_count,
+        COALESCE(TIMESTAMPDIFF(HOUR, MIN(CASE WHEN status = 'pending' THEN created_at END), NOW()), 0) AS oldest_pending_hours
      FROM staff_registrations" . $kpiWhere
 );
 $kpiStmt->execute($kpiParams);
@@ -409,7 +433,14 @@ $kpis = $kpiStmt->fetch() ?: [
     'approved_count' => 0,
     'rejected_count' => 0,
     'total_count' => 0,
+    'oldest_pending_hours' => 0,
 ];
+
+$totalSubmissions = (int) $kpis['total_count'];
+$pendingPct = $totalSubmissions > 0 ? (int) round(((int)$kpis['pending_count'] / $totalSubmissions) * 100) : 0;
+$actionPct  = $totalSubmissions > 0 ? (int) round(((int)$kpis['action_count'] / $totalSubmissions) * 100) : 0;
+$approvedPct = $totalSubmissions > 0 ? (int) round(((int)$kpis['approved_count'] / $totalSubmissions) * 100) : 0;
+$rejectedPct = $totalSubmissions > 0 ? (int) round(((int)$kpis['rejected_count'] / $totalSubmissions) * 100) : 0;
 
 // -------------------------------------------------------------
 // Build Main Query
@@ -446,6 +477,7 @@ if ($searchTerm !== '') {
         OR r.email LIKE :term_em
         OR r.phone LIKE :term_ph
         OR r.sdms_code LIKE :term_sdms
+        OR r.registration_token LIKE :term_tok
         OR r.department LIKE :term_dept
     )';
     $likeTerm = '%' . $searchTerm . '%';
@@ -456,6 +488,7 @@ if ($searchTerm !== '') {
     $queryParams['term_em']   = $likeTerm;
     $queryParams['term_ph']   = $likeTerm;
     $queryParams['term_sdms'] = $likeTerm;
+    $queryParams['term_tok']  = $likeTerm;
     $queryParams['term_dept'] = $likeTerm;
 }
 
@@ -470,7 +503,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                   FROM staff_registrations r
                   INNER JOIN schools s ON s.id = r.school_id
                   WHERE {$whereSql}
-                  ORDER BY r.created_at DESC";
+                  ORDER BY {$orderBySql}";
     $expStmt = $database->prepare($exportSql);
     $expStmt->execute($queryParams);
     $exportRows = $expStmt->fetchAll();
@@ -484,19 +517,23 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     if ($out !== false) {
         fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM
         fputcsv($out, [
-            'ID', 'School', 'Full Name', 'Email', 'Phone', 'Role',
-            'Department', 'Employment Type', 'SDMS Code', 'Hire Date',
-            'Status', 'Document Count', 'Submission Date', 'Reviewed At', 'Admin Notes'
+            'ID', 'Tracking Token', 'School', 'Full Name', 'Email', 'Phone',
+            'Date of Birth', 'Gender', 'Role', 'Department', 'Employment Type',
+            'SDMS / Employee Code', 'Hire Date', 'Status', 'Attached Documents',
+            'Submitted At', 'Reviewed At', 'Admin Notes'
         ]);
 
         foreach ($exportRows as $row) {
             $fullName = trim($row['first_name'] . ' ' . ($row['middle_name'] ? $row['middle_name'] . ' ' : '') . $row['last_name']);
             fputcsv($out, [
                 $row['id'],
+                $row['registration_token'],
                 $row['school_name'],
                 $fullName,
                 $row['email'],
                 $row['phone'],
+                $row['date_of_birth'] ?? '-',
+                ucfirst((string)($row['gender'] ?? '-')),
                 ucwords(str_replace('_', ' ', (string)$row['role'])),
                 $row['department'],
                 ucwords(str_replace('_', ' ', (string)$row['employment_type'])),
@@ -522,20 +559,110 @@ $listSql = "SELECT r.*, s.name AS school_name,
             FROM staff_registrations r
             INNER JOIN schools s ON s.id = r.school_id
             WHERE {$whereSql}
-            ORDER BY r.created_at DESC";
+            ORDER BY {$orderBySql}";
 $listStmt = $database->prepare($listSql);
 $listStmt->execute($queryParams);
 $registrations = $listStmt->fetchAll();
+
+// Preload documents for current page records for instantaneous Quick Preview
+$documentsByRegistration = [];
+if (!empty($registrations)) {
+    $regIds = array_column($registrations, 'id');
+    $placeholders = implode(',', array_fill(0, count($regIds), '?'));
+    $docFetchStmt = $database->prepare(
+        "SELECT id, registration_id, document_type, original_filename, stored_file_path, file_size_bytes, mime_type, uploaded_at
+         FROM staff_registration_documents
+         WHERE registration_id IN ({$placeholders})
+         ORDER BY uploaded_at ASC"
+    );
+    $docFetchStmt->execute($regIds);
+    while ($doc = $docFetchStmt->fetch()) {
+        $documentsByRegistration[(int)$doc['registration_id']][] = $doc;
+    }
+}
+
+// Helper: relative time formatter
+function scms_time_ago(string $datetime): string {
+    $time = strtotime($datetime);
+    if (!$time) {
+        return $datetime;
+    }
+    $diff = time() - $time;
+    if ($diff < 60) {
+        return 'Just now';
+    }
+    if ($diff < 3600) {
+        $m = (int) floor($diff / 60);
+        return $m . ' min' . ($m > 1 ? 's' : '') . ' ago';
+    }
+    if ($diff < 86400) {
+        $h = (int) floor($diff / 3600);
+        return $h . ' hr' . ($h > 1 ? 's' : '') . ' ago';
+    }
+    if ($diff < 604800) {
+        $d = (int) floor($diff / 86400);
+        return $d . ' day' . ($d > 1 ? 's' : '') . ' ago';
+    }
+    return date('M j, Y', $time);
+}
+
+// Helper: role icons
+function scms_get_role_icon(string $role): string {
+    return match ($role) {
+        'teacher' => 'fa-chalkboard-user',
+        'head_teacher' => 'fa-user-tie',
+        'administrator' => 'fa-user-gear',
+        'accountant' => 'fa-calculator',
+        'school_nurse' => 'fa-user-nurse',
+        'librarian' => 'fa-book-bookmark',
+        'support_staff' => 'fa-handshake-angle',
+        default => 'fa-user',
+    };
+}
+
+// Helper: avatar palette generator
+function scms_avatar_palette(string $name): array {
+    $palettes = [
+        ['bg' => '#eff6ff', 'text' => '#1d4ed8', 'border' => '#bfdbfe'],
+        ['bg' => '#ecfdf5', 'text' => '#047857', 'border' => '#a7f3d0'],
+        ['bg' => '#f5f3ff', 'text' => '#6d28d9', 'border' => '#ddd6fe'],
+        ['bg' => '#fffbeb', 'text' => '#b45309', 'border' => '#fde68a'],
+        ['bg' => '#fdf2f8', 'text' => '#be185d', 'border' => '#fbcfe8'],
+        ['bg' => '#f0fdfa', 'text' => '#0f766e', 'border' => '#99f6e4'],
+    ];
+    $idx = abs(crc32($name)) % count($palettes);
+    return $palettes[$idx];
+}
+
+// Helper: human readable file size
+function scms_format_file_size(int $bytes): string {
+    if ($bytes <= 0) return '0 B';
+    $units = ['B', 'KB', 'MB', 'GB'];
+    $i = (int) floor(log($bytes, 1024));
+    return round($bytes / (1024 ** $i), 1) . ' ' . ($units[$i] ?? 'MB');
+}
+
+// Public Portal Link for Copying
+$publicPortalUrl = 'register_staff.php';
+if ($selectedSchoolId !== null && $selectedSchoolId > 0) {
+    $publicPortalUrl .= '?school_id=' . $selectedSchoolId;
+}
+$isFiltered = ($searchTerm !== '' || $roleFilter !== '' || $employmentTypeFilter !== '' || $sortFilter !== 'newest' || $statusFilter !== 'pending');
+
+// Export CSV URL preserving current active filter query string
+$exportQuery = $_GET;
+$exportQuery['export'] = 'csv';
+$exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff Registration Approvals &amp; Review | SCMS</title>
+    <title>Staff Registration &amp; Onboarding Approvals | SCMS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -563,131 +690,232 @@ $registrations = $listStmt->fetchAll();
                 <!-- Page Header -->
                 <div class="reg-page-header">
                     <div class="reg-page-title-wrap">
-                        <div class="breadcrumb" style="font-size:0.85rem;color:var(--text-muted);display:flex;align-items:center;gap:0.4rem;margin-bottom:0.25rem;">
-                            <a href="dashboard.php" style="color:inherit;text-decoration:none;"><i class="fa-solid fa-house"></i></a>
-                            <span>/</span>
-                            <a href="staff_management.php" style="color:inherit;text-decoration:none;">Staff</a>
-                            <span>/</span>
-                            <span style="color:var(--text-main);font-weight:600;">Pending Approvals</span>
+                        <div class="reg-breadcrumb">
+                            <a href="dashboard.php"><i class="fa-solid fa-house"></i> Dashboard</a>
+                            <span class="reg-breadcrumb-sep">/</span>
+                            <a href="staff_management.php"><i class="fa-solid fa-id-badge"></i> Staff Directory</a>
+                            <span class="reg-breadcrumb-sep">/</span>
+                            <span style="color:var(--reg-text-main); font-weight:700;">Registration Approvals</span>
                         </div>
                         <h1>
-                            <i class="fa-solid fa-user-clock" style="color:var(--primary,#2563eb);"></i>
-                            Staff Pending registrations
+                            <span class="reg-title-icon">
+                                <i class="fa-solid fa-user-clock"></i>
+                            </span>
+                            Staff Registrations
                         </h1>
-                        <p>Review, verify applicant credentials, request changes, and onboard prospective school staff.</p>
+                        <p>Verify submitted credentials, request amendments, and onboard prospective school personnel into the directory.</p>
                     </div>
 
                     <div class="reg-header-actions">
-                        <?php if ($isSuperAdmin): ?>
-                            <form method="get" action="staff_registrations.php" class="d-inline-flex align-items-center">
-                                <input type="hidden" name="status" value="<?= scms_escape($statusFilter) ?>">
-                                <select name="school_id" class="form-select form-select-sm" onchange="this.form.submit()" style="min-width:210px;">
-                                    <option value="">All Schools (Platform-wide)</option>
-                                    <?php foreach ($schools as $sch): ?>
-                                        <option value="<?= (int) $sch['id'] ?>" <?= $selectedSchoolId === (int) $sch['id'] ? 'selected' : '' ?>>
-                                            <?= scms_escape($sch['name']) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </form>
-                        <?php endif; ?>
+                        <!-- Utility Actions -->
+                        <button type="button" class="reg-btn reg-btn-secondary" id="btnCopyPortalLink"
+                                data-url="<?= scms_escape($publicPortalUrl) ?>"
+                                title="Copy the public staff registration page link to clipboard">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Copy Link</span>
+                        </button>
 
-                        <?php
-                        $exportQuery = $_GET;
-                        $exportQuery['export'] = 'csv';
-                        $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
-                        ?>
-                        <a href="<?= scms_escape($exportUrl) ?>" class="btn btn-outline-secondary btn-sm" title="Download filtered registrations as CSV">
-                            <i class="fa-solid fa-file-csv me-1"></i> Export CSV
+                        <a href="<?= scms_escape($exportUrl) ?>" class="reg-btn reg-btn-secondary" title="Download filtered registrations as CSV">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span>Export CSV</span>
                         </a>
-                        <a href="register_staff.php" target="_blank" class="btn btn-primary btn-sm" title="Open Public Staff Registration Page">
-                            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Public Portal
+
+                        <!-- Primary Standout Call to Action -->
+                        <a href="<?= scms_escape($publicPortalUrl) ?>" target="_blank" class="reg-btn reg-btn-primary" title="Open Public Staff Registration Page">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>Public Portal</span>
                         </a>
                     </div>
                 </div>
 
+                <!-- Super Admin Institutional Scope Control Bar -->
+                <?php if ($isSuperAdmin): ?>
+                    <div class="reg-scope-card">
+                        <div class="reg-scope-left">
+                            <div class="reg-scope-icon">
+                                <i class="fa-solid fa-building-columns"></i>
+                            </div>
+                            <div class="reg-scope-text">
+                                <span class="reg-scope-label">Super Admin Institutional Scope</span>
+                                <span class="reg-scope-active">
+                                    Active Filter: <strong><?= scms_escape($selectedSchoolName) ?></strong>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="reg-scope-right">
+                            <form method="get" action="staff_registrations.php" class="reg-scope-form">
+                                <input type="hidden" name="status" value="<?= scms_escape($statusFilter) ?>">
+                                <?php if ($roleFilter !== ''): ?>
+                                    <input type="hidden" name="role" value="<?= scms_escape($roleFilter) ?>">
+                                <?php endif; ?>
+                                <?php if ($employmentTypeFilter !== ''): ?>
+                                    <input type="hidden" name="employment_type" value="<?= scms_escape($employmentTypeFilter) ?>">
+                                <?php endif; ?>
+                                <?php if ($searchTerm !== ''): ?>
+                                    <input type="hidden" name="search" value="<?= scms_escape($searchTerm) ?>">
+                                <?php endif; ?>
+                                <?php if ($sortFilter !== 'newest'): ?>
+                                    <input type="hidden" name="sort" value="<?= scms_escape($sortFilter) ?>">
+                                <?php endif; ?>
+
+                                <div class="reg-scope-select-wrap">
+                                    <i class="fa-solid fa-school"></i>
+                                    <select name="school_id" class="reg-scope-select" onchange="this.form.submit()" title="Select school scope">
+                                        <option value="">All Schools (Platform-wide)</option>
+                                        <?php foreach ($schools as $sch): ?>
+                                            <option value="<?= (int) $sch['id'] ?>" <?= $selectedSchoolId === (int) $sch['id'] ? 'selected' : '' ?>>
+                                                <?= scms_escape($sch['name']) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <?php if ($selectedSchoolId !== null): ?>
+                                    <?php
+                                    $clearSchoolQuery = $_GET;
+                                    unset($clearSchoolQuery['school_id']);
+                                    ?>
+                                    <a href="staff_registrations.php?<?= http_build_query($clearSchoolQuery) ?>" class="reg-btn reg-btn-secondary reg-btn-sm" title="Show registrations across all schools">
+                                        <i class="fa-solid fa-globe me-1"></i> All Schools
+                                    </a>
+                                <?php endif; ?>
+                            </form>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
                 <!-- Alert Messages -->
                 <?php if ($notice !== ''): ?>
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        <i class="fa-solid fa-circle-check me-2"></i> <?= scms_escape($notice) ?>
+                    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert" style="border-radius:12px;">
+                        <i class="fa-solid fa-circle-check fs-5 me-2"></i>
+                        <div class="flex-grow-1"><?= scms_escape($notice) ?></div>
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 <?php endif; ?>
                 <?php if ($error !== ''): ?>
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        <i class="fa-solid fa-triangle-exclamation me-2"></i> <?= scms_escape($error) ?>
+                    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert" style="border-radius:12px;">
+                        <i class="fa-solid fa-triangle-exclamation fs-5 me-2"></i>
+                        <div class="flex-grow-1"><?= scms_escape($error) ?></div>
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 <?php endif; ?>
 
-                <!-- KPI Overview Grid -->
+                <!-- Interactive KPI Metrics Grid -->
                 <div class="reg-kpi-grid">
-                    <a href="staff_registrations.php?status=pending<?= $selectedSchoolId ? '&school_id=' . $selectedSchoolId : '' ?>" class="reg-kpi-card kpi-pending">
+                    <?php
+                    $pendingUrlQuery = $_GET;
+                    $pendingUrlQuery['status'] = 'pending';
+                    $pendingUrl = 'staff_registrations.php?' . http_build_query($pendingUrlQuery);
+                    ?>
+                    <a href="<?= scms_escape($pendingUrl) ?>" class="reg-kpi-card kpi-pending <?= $statusFilter === 'pending' ? 'is-active' : '' ?>" title="Filter by Pending Review">
                         <div class="reg-kpi-icon">
                             <i class="fa-solid fa-hourglass-half"></i>
                         </div>
                         <div class="reg-kpi-info">
-                            <span class="reg-kpi-label">Pending Review</span>
+                            <div class="reg-kpi-top">
+                                <span class="reg-kpi-label">Pending Review</span>
+                                <span class="reg-kpi-tag"><?= $pendingPct ?>%</span>
+                            </div>
                             <span class="reg-kpi-val"><?= (int) $kpis['pending_count'] ?></span>
-                            <span class="reg-kpi-subtext">Awaiting admin action</span>
+                            <span class="reg-kpi-subtext">
+                                <i class="fa-regular fa-clock"></i>
+                                <?php if ((int)$kpis['oldest_pending_hours'] > 0): ?>
+                                    Oldest: <?= (int)$kpis['oldest_pending_hours'] ?>h in queue
+                                <?php else: ?>
+                                    Awaiting action
+                                <?php endif; ?>
+                            </span>
                         </div>
                     </a>
 
-                    <a href="staff_registrations.php?status=action_required<?= $selectedSchoolId ? '&school_id=' . $selectedSchoolId : '' ?>" class="reg-kpi-card kpi-action">
+                    <?php
+                    $actionUrlQuery = $_GET;
+                    $actionUrlQuery['status'] = 'action_required';
+                    $actionUrl = 'staff_registrations.php?' . http_build_query($actionUrlQuery);
+                    ?>
+                    <a href="<?= scms_escape($actionUrl) ?>" class="reg-kpi-card kpi-action <?= $statusFilter === 'action_required' ? 'is-active' : '' ?>" title="Filter by Action Required">
                         <div class="reg-kpi-icon">
                             <i class="fa-solid fa-pen-to-square"></i>
                         </div>
                         <div class="reg-kpi-info">
-                            <span class="reg-kpi-label">Action Required</span>
+                            <div class="reg-kpi-top">
+                                <span class="reg-kpi-label">Action Required</span>
+                                <span class="reg-kpi-tag"><?= $actionPct ?>%</span>
+                            </div>
                             <span class="reg-kpi-val"><?= (int) $kpis['action_count'] ?></span>
-                            <span class="reg-kpi-subtext">Changes requested</span>
+                            <span class="reg-kpi-subtext">
+                                <i class="fa-solid fa-arrow-rotate-left"></i> Revisions requested
+                            </span>
                         </div>
                     </a>
 
-                    <a href="staff_registrations.php?status=approved<?= $selectedSchoolId ? '&school_id=' . $selectedSchoolId : '' ?>" class="reg-kpi-card kpi-approved">
+                    <?php
+                    $approvedUrlQuery = $_GET;
+                    $approvedUrlQuery['status'] = 'approved';
+                    $approvedUrl = 'staff_registrations.php?' . http_build_query($approvedUrlQuery);
+                    ?>
+                    <a href="<?= scms_escape($approvedUrl) ?>" class="reg-kpi-card kpi-approved <?= $statusFilter === 'approved' ? 'is-active' : '' ?>" title="Filter by Approved">
                         <div class="reg-kpi-icon">
                             <i class="fa-solid fa-user-check"></i>
                         </div>
                         <div class="reg-kpi-info">
-                            <span class="reg-kpi-label">Approved Staff</span>
+                            <div class="reg-kpi-top">
+                                <span class="reg-kpi-label">Approved Staff</span>
+                                <span class="reg-kpi-tag"><?= $approvedPct ?>%</span>
+                            </div>
                             <span class="reg-kpi-val"><?= (int) $kpis['approved_count'] ?></span>
-                            <span class="reg-kpi-subtext">Onboarded to system</span>
+                            <span class="reg-kpi-subtext">
+                                <i class="fa-solid fa-check-double"></i> Onboarded personnel
+                            </span>
                         </div>
                     </a>
 
-                    <a href="staff_registrations.php?status=rejected<?= $selectedSchoolId ? '&school_id=' . $selectedSchoolId : '' ?>" class="reg-kpi-card kpi-rejected">
+                    <?php
+                    $rejectedUrlQuery = $_GET;
+                    $rejectedUrlQuery['status'] = 'rejected';
+                    $rejectedUrl = 'staff_registrations.php?' . http_build_query($rejectedUrlQuery);
+                    ?>
+                    <a href="<?= scms_escape($rejectedUrl) ?>" class="reg-kpi-card kpi-rejected <?= $statusFilter === 'rejected' ? 'is-active' : '' ?>" title="Filter by Rejected">
                         <div class="reg-kpi-icon">
                             <i class="fa-solid fa-user-xmark"></i>
                         </div>
                         <div class="reg-kpi-info">
-                            <span class="reg-kpi-label">Rejected</span>
+                            <div class="reg-kpi-top">
+                                <span class="reg-kpi-label">Rejected</span>
+                                <span class="reg-kpi-tag"><?= $rejectedPct ?>%</span>
+                            </div>
                             <span class="reg-kpi-val"><?= (int) $kpis['rejected_count'] ?></span>
-                            <span class="reg-kpi-subtext">Disqualified applications</span>
+                            <span class="reg-kpi-subtext">
+                                <i class="fa-solid fa-ban"></i> Disqualified submissions
+                            </span>
                         </div>
                     </a>
                 </div>
 
-                <!-- Filter Card -->
+                <!-- Unified Filter & Search Card -->
                 <div class="reg-filter-card">
                     <form method="get" action="staff_registrations.php" id="filterForm">
                         <?php if ($selectedSchoolId && $isSuperAdmin): ?>
                             <input type="hidden" name="school_id" value="<?= (int) $selectedSchoolId ?>">
                         <?php endif; ?>
-                        <input type="hidden" name="status" value="<?= scms_escape($statusFilter) ?>">
+                        <input type="hidden" name="status" id="formStatusInput" value="<?= scms_escape($statusFilter) ?>">
 
                         <div class="reg-filter-row">
                             <div class="reg-filter-item">
-                                <label for="searchInput">Search Applicant</label>
+                                <label for="searchInput">Search Applicants</label>
                                 <div class="reg-input-with-icon">
-                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
                                     <input type="search" id="searchInput" name="search" class="form-control form-control-sm"
-                                           value="<?= scms_escape($searchTerm) ?>" placeholder="Search by name, email, phone, SDMS...">
+                                           value="<?= scms_escape($searchTerm) ?>" placeholder="Search by name, email, phone, token, department...">
+                                    <button type="button" id="clearSearchBtn" class="clear-search-btn" title="Clear search">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
                                 </div>
                             </div>
 
                             <div class="reg-filter-item">
                                 <label for="roleFilter">Designated Role</label>
-                                <select id="roleFilter" name="role" class="form-select form-select-sm" onchange="this.form.submit()">
+                                <select id="roleFilter" name="role" class="form-select form-select-sm reg-filter-select" onchange="this.form.submit()">
                                     <option value="">All Roles</option>
                                     <?php
                                     $rolesList = ['teacher', 'head_teacher', 'administrator', 'accountant', 'school_nurse', 'librarian', 'support_staff', 'other'];
@@ -701,7 +929,7 @@ $registrations = $listStmt->fetchAll();
 
                             <div class="reg-filter-item">
                                 <label for="empFilter">Employment Type</label>
-                                <select id="empFilter" name="employment_type" class="form-select form-select-sm" onchange="this.form.submit()">
+                                <select id="empFilter" name="employment_type" class="form-select form-select-sm reg-filter-select" onchange="this.form.submit()">
                                     <option value="">All Types</option>
                                     <?php foreach (['full_time', 'part_time', 'contract', 'temporary'] as $et): ?>
                                         <option value="<?= $et ?>" <?= $employmentTypeFilter === $et ? 'selected' : '' ?>>
@@ -712,19 +940,78 @@ $registrations = $listStmt->fetchAll();
                             </div>
 
                             <div class="reg-filter-item">
+                                <label for="sortFilter">Sort Order</label>
+                                <select id="sortFilter" name="sort" class="form-select form-select-sm reg-filter-select" onchange="this.form.submit()">
+                                    <option value="newest" <?= $sortFilter === 'newest' ? 'selected' : '' ?>>Newest First</option>
+                                    <option value="oldest" <?= $sortFilter === 'oldest' ? 'selected' : '' ?>>Oldest First</option>
+                                    <option value="name_asc" <?= $sortFilter === 'name_asc' ? 'selected' : '' ?>>Name (A-Z)</option>
+                                    <option value="name_desc" <?= $sortFilter === 'name_desc' ? 'selected' : '' ?>>Name (Z-A)</option>
+                                </select>
+                            </div>
+
+                            <div class="reg-filter-item">
                                 <label>&nbsp;</label>
-                                <div class="d-flex gap-2">
-                                    <button type="submit" class="btn btn-primary btn-sm w-100">
-                                        <i class="fa-solid fa-filter me-1"></i> Filter
+                                <div class="reg-filter-btn-cluster">
+                                    <button type="submit" class="reg-btn reg-btn-primary" title="Apply active filters">
+                                        <i class="fa-solid fa-filter"></i>
+                                        <span>Filter</span>
                                     </button>
-                                    <?php if ($searchTerm !== '' || $roleFilter !== '' || $employmentTypeFilter !== '' || $statusFilter !== 'pending'): ?>
-                                        <a href="staff_registrations.php<?= $selectedSchoolId && $isSuperAdmin ? '?school_id=' . $selectedSchoolId : '' ?>" class="btn btn-outline-secondary btn-sm" title="Clear Filters">
+                                    <?php if ($isFiltered): ?>
+                                        <a href="staff_registrations.php<?= ($selectedSchoolId && $isSuperAdmin) ? '?school_id=' . $selectedSchoolId : '' ?>" class="reg-btn reg-btn-secondary" title="Clear all active filters">
                                             <i class="fa-solid fa-rotate-left"></i>
+                                            <span>Reset</span>
                                         </a>
                                     <?php endif; ?>
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Active filter indicator pills -->
+                        <?php if ($isFiltered): ?>
+                            <div class="reg-active-filters">
+                                <span class="reg-active-filter-label"><i class="fa-solid fa-sliders me-1"></i> Active Filters:</span>
+                                <?php if ($statusFilter !== 'pending'): ?>
+                                    <span class="reg-filter-chip">
+                                        Status: <?= ucwords(str_replace('_', ' ', $statusFilter)) ?>
+                                        <?php
+                                        $rmQuery = $_GET;
+                                        $rmQuery['status'] = 'pending';
+                                        ?>
+                                        <a href="staff_registrations.php?<?= http_build_query($rmQuery) ?>" title="Remove status filter">&times;</a>
+                                    </span>
+                                <?php endif; ?>
+                                <?php if ($roleFilter !== ''): ?>
+                                    <span class="reg-filter-chip">
+                                        Role: <?= ucwords(str_replace('_', ' ', $roleFilter)) ?>
+                                        <?php
+                                        $rmQuery = $_GET;
+                                        unset($rmQuery['role']);
+                                        ?>
+                                        <a href="staff_registrations.php?<?= http_build_query($rmQuery) ?>" title="Remove role filter">&times;</a>
+                                    </span>
+                                <?php endif; ?>
+                                <?php if ($employmentTypeFilter !== ''): ?>
+                                    <span class="reg-filter-chip">
+                                        Type: <?= ucwords(str_replace('_', ' ', $employmentTypeFilter)) ?>
+                                        <?php
+                                        $rmQuery = $_GET;
+                                        unset($rmQuery['employment_type']);
+                                        ?>
+                                        <a href="staff_registrations.php?<?= http_build_query($rmQuery) ?>" title="Remove employment type filter">&times;</a>
+                                    </span>
+                                <?php endif; ?>
+                                <?php if ($searchTerm !== ''): ?>
+                                    <span class="reg-filter-chip">
+                                        Search: "<?= scms_escape($searchTerm) ?>"
+                                        <?php
+                                        $rmQuery = $_GET;
+                                        unset($rmQuery['search']);
+                                        ?>
+                                        <a href="staff_registrations.php?<?= http_build_query($rmQuery) ?>" title="Remove search keyword">&times;</a>
+                                    </span>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
                     </form>
                 </div>
 
@@ -732,11 +1019,11 @@ $registrations = $listStmt->fetchAll();
                 <div class="reg-status-tabs">
                     <?php
                     $tabStatuses = [
-                        'pending' => ['label' => 'Pending Review', 'count' => $kpis['pending_count']],
-                        'action_required' => ['label' => 'Action Required', 'count' => $kpis['action_count']],
-                        'approved' => ['label' => 'Approved', 'count' => $kpis['approved_count']],
-                        'rejected' => ['label' => 'Rejected', 'count' => $kpis['rejected_count']],
-                        'all' => ['label' => 'All Submissions', 'count' => $kpis['total_count']],
+                        'pending' => ['label' => 'Pending Review', 'count' => $kpis['pending_count'], 'dot' => 'tab-dot-pending'],
+                        'action_required' => ['label' => 'Action Required', 'count' => $kpis['action_count'], 'dot' => 'tab-dot-action'],
+                        'approved' => ['label' => 'Approved', 'count' => $kpis['approved_count'], 'dot' => 'tab-dot-approved'],
+                        'rejected' => ['label' => 'Rejected', 'count' => $kpis['rejected_count'], 'dot' => 'tab-dot-rejected'],
+                        'all' => ['label' => 'All Submissions', 'count' => $kpis['total_count'], 'dot' => 'tab-dot-all'],
                     ];
                     foreach ($tabStatuses as $sKey => $sData):
                         $tabUrlQuery = $_GET;
@@ -744,30 +1031,44 @@ $registrations = $listStmt->fetchAll();
                         $tabUrl = 'staff_registrations.php?' . http_build_query($tabUrlQuery);
                     ?>
                         <a href="<?= scms_escape($tabUrl) ?>" class="reg-tab-btn <?= $statusFilter === $sKey ? 'active' : '' ?>">
+                            <span class="reg-tab-dot <?= $sData['dot'] ?>"></span>
                             <?= scms_escape($sData['label']) ?>
                             <span class="reg-tab-badge"><?= (int) $sData['count'] ?></span>
                         </a>
                     <?php endforeach; ?>
                 </div>
 
+                <!-- Floating Batch Action Toolbar -->
+                <div id="bulkToolbar" class="reg-bulk-toolbar">
+                    <div class="reg-bulk-info">
+                        <span class="reg-bulk-badge" id="selectedCount">0</span>
+                        <span>Applicant(s) selected for bulk review</span>
+                    </div>
+                    <div class="reg-bulk-actions">
+                        <?php if ($canCreateStaff): ?>
+                            <button type="button" class="reg-btn reg-btn-success reg-btn-sm px-3" data-bs-toggle="modal" data-bs-target="#batchApproveModal">
+                                <i class="fa-solid fa-check-double me-1"></i> Approve Selected
+                            </button>
+                        <?php endif; ?>
+                        <?php if ($canCreateStaff || $canEditStaff): ?>
+                            <button type="button" class="reg-btn reg-btn-soft-danger reg-btn-sm px-3" data-bs-toggle="modal" data-bs-target="#batchRejectModal">
+                                <i class="fa-solid fa-ban me-1"></i> Reject Selected
+                            </button>
+                        <?php endif; ?>
+                        <button type="button" class="reg-btn reg-btn-ghost reg-btn-sm" id="clearSelectionBtn">
+                            Deselect All
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Registrations Table Card -->
                 <div class="reg-table-card">
-                    <!-- Bulk Action Toolbar -->
-                    <div id="bulkToolbar" class="reg-bulk-toolbar">
-                        <div class="reg-bulk-info">
-                            <span id="selectedCount">0</span> registration(s) selected
+                    <div class="reg-table-meta-bar">
+                        <div>
+                            <span>Displaying <strong><?= count($registrations) ?></strong> registration record(s)</span>
                         </div>
-                        <div class="reg-bulk-actions">
-                            <?php if ($canCreateStaff): ?>
-                                <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#batchApproveModal">
-                                    <i class="fa-solid fa-check me-1"></i> Approve Selected
-                                </button>
-                            <?php endif; ?>
-                            <?php if ($canCreateStaff || $canEditStaff): ?>
-                                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#batchRejectModal">
-                                    <i class="fa-solid fa-xmark me-1"></i> Reject Selected
-                                </button>
-                            <?php endif; ?>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-light text-secondary border">Status: <?= strtoupper($statusFilter) ?></span>
                         </div>
                     </div>
 
@@ -775,35 +1076,59 @@ $registrations = $listStmt->fetchAll();
                         <table class="table reg-table align-middle" id="regDataTable">
                             <thead>
                                 <tr>
-                                    <th style="width:40px;">
+                                    <th style="width: 44px; text-align: center;">
                                         <input type="checkbox" id="selectAllCheckbox" class="form-check-input" aria-label="Select all rows">
                                     </th>
-                                    <th>Applicant</th>
+                                    <th>Applicant Name &amp; Token</th>
                                     <?php if ($isSuperAdmin && $selectedSchoolId === null): ?>
                                         <th>School</th>
                                     <?php endif; ?>
                                     <th>Role &amp; Department</th>
                                     <th>Contact</th>
-                                    <th>Documents</th>
+                                    <th>Verification Docs</th>
                                     <th>Status</th>
                                     <th>Submitted</th>
-                                    <th style="text-align:right;">Actions</th>
+                                    <th style="text-align: right; min-width: 140px;">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php if ($registrations === []): ?>
                                     <tr>
-                                        <td colspan="<?= ($isSuperAdmin && $selectedSchoolId === null) ? 9 : 8 ?>" class="text-center py-5 text-muted">
-                                            <i class="fa-solid fa-inbox fa-3x mb-3 text-secondary" style="opacity:0.4;"></i>
-                                            <p class="mb-1 fw-semibold">No staff registration records found.</p>
-                                            <small>Try selecting a different status filter or clearing your search criteria.</small>
+                                        <td colspan="<?= ($isSuperAdmin && $selectedSchoolId === null) ? 9 : 8 ?>">
+                                            <div class="reg-empty-state">
+                                                <div class="reg-empty-icon">
+                                                    <i class="fa-solid fa-folder-open"></i>
+                                                </div>
+                                                <h3 class="reg-empty-title">No Registration Records Found</h3>
+                                                <p class="reg-empty-text">
+                                                    <?php if ($isFiltered): ?>
+                                                        There are no staff registrations matching your active filter criteria. Try clearing search keywords or choosing a different status.
+                                                    <?php else: ?>
+                                                        The registration queue for this view is currently empty. Prospective staff members who submit applications via the public portal will appear here.
+                                                    <?php endif; ?>
+                                                </p>
+                                                <?php if ($isFiltered): ?>
+                                                    <a href="staff_registrations.php<?= ($selectedSchoolId && $isSuperAdmin) ? '?school_id=' . $selectedSchoolId : '' ?>" class="btn btn-outline-primary btn-sm">
+                                                        <i class="fa-solid fa-rotate-left me-1"></i> Reset Filters
+                                                    </a>
+                                                <?php else: ?>
+                                                    <a href="<?= scms_escape($publicPortalUrl) ?>" target="_blank" class="btn btn-primary btn-sm">
+                                                        <i class="fa-solid fa-user-plus me-1"></i> Open Public Registration Form
+                                                    </a>
+                                                <?php endif; ?>
+                                            </div>
                                         </td>
                                     </tr>
                                 <?php endif; ?>
 
                                 <?php foreach ($registrations as $row):
                                     $fullName = trim($row['first_name'] . ' ' . ($row['middle_name'] ? $row['middle_name'] . ' ' : '') . $row['last_name']);
-                                    $photoSrc = !empty($row['profile_image_path']) ? $row['profile_image_path'] : 'assets/images/staff-placeholder.svg';
+                                    $hasCustomPhoto = !empty($row['profile_image_path']) && $row['profile_image_path'] !== 'assets/images/staff-placeholder.svg';
+                                    $photoSrc = $hasCustomPhoto ? $row['profile_image_path'] : '';
+                                    $initials = strtoupper(substr($row['first_name'], 0, 1) . substr($row['last_name'], 0, 1));
+                                    $palette = scms_avatar_palette($fullName);
+                                    $roleIcon = scms_get_role_icon($row['role']);
+
                                     $statusClass = match ($row['status']) {
                                         'approved' => 'reg-badge-approved',
                                         'rejected' => 'reg-badge-rejected',
@@ -811,88 +1136,161 @@ $registrations = $listStmt->fetchAll();
                                         default => 'reg-badge-pending',
                                     };
                                     $statusIcon = match ($row['status']) {
-                                        'approved' => 'fa-check-circle',
+                                        'approved' => 'fa-circle-check',
                                         'rejected' => 'fa-circle-xmark',
                                         'action_required' => 'fa-triangle-exclamation',
                                         default => 'fa-clock',
                                     };
+
+                                    $docsList = $documentsByRegistration[(int)$row['id']] ?? [];
+                                    $docsJson = json_encode($docsList, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+                                    $applicantJson = json_encode([
+                                        'id' => (int)$row['id'],
+                                        'token' => (string)$row['registration_token'],
+                                        'name' => $fullName,
+                                        'email' => (string)$row['email'],
+                                        'phone' => (string)$row['phone'],
+                                        'role' => ucwords(str_replace('_', ' ', (string)$row['role'])),
+                                        'department' => (string)$row['department'],
+                                        'emp_type' => ucwords(str_replace('_', ' ', (string)$row['employment_type'])),
+                                        'sdms_code' => (string)($row['sdms_code'] ?? ''),
+                                        'dob' => (string)($row['date_of_birth'] ?? ''),
+                                        'gender' => ucfirst((string)($row['gender'] ?? '')),
+                                        'status' => (string)$row['status'],
+                                        'school_name' => (string)$row['school_name'],
+                                        'created_at' => (string)$row['created_at'],
+                                        'photo' => $hasCustomPhoto ? $row['profile_image_path'] : '',
+                                        'initials' => $initials,
+                                        'palette_bg' => $palette['bg'],
+                                        'palette_color' => $palette['text'],
+                                        'palette_border' => $palette['border'],
+                                        'admin_notes' => (string)($row['admin_notes'] ?? '')
+                                    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
                                 ?>
-                                    <tr data-id="<?= (int) $row['id'] ?>">
-                                        <td>
-                                            <input type="checkbox" class="form-check-input row-select-cb" value="<?= (int) $row['id'] ?>">
+                                    <tr data-id="<?= (int) $row['id'] ?>" data-applicant='<?= $applicantJson ?>' data-docs='<?= $docsJson ?>'>
+                                        <td style="text-align: center;">
+                                            <input type="checkbox" class="form-check-input row-select-cb" value="<?= (int) $row['id'] ?>" aria-label="Select row for <?= scms_escape($fullName) ?>">
                                         </td>
                                         <td>
                                             <div class="reg-applicant-cell">
-                                                <img src="<?= scms_escape($photoSrc) ?>" alt="" class="reg-applicant-avatar" onerror="this.onerror=null;this.src='assets/images/staff-placeholder.svg';">
+                                                <div class="reg-avatar-wrap">
+                                                    <?php if ($hasCustomPhoto): ?>
+                                                        <img src="<?= scms_escape($photoSrc) ?>" alt="" class="reg-applicant-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                                        <div class="reg-avatar-initials" style="display:none; background:<?= $palette['bg'] ?>; color:<?= $palette['text'] ?>; border-color:<?= $palette['border'] ?>;">
+                                                            <?= scms_escape($initials) ?>
+                                                        </div>
+                                                    <?php else: ?>
+                                                        <div class="reg-avatar-initials" style="background:<?= $palette['bg'] ?>; color:<?= $palette['text'] ?>; border-color:<?= $palette['border'] ?>;">
+                                                            <?= scms_escape($initials) ?>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                </div>
                                                 <div>
-                                                    <a href="review_staff_registration.php?id=<?= (int) $row['id'] ?>" class="reg-applicant-name">
+                                                    <a href="review_staff_registration.php?id=<?= (int) $row['id'] ?>" class="reg-applicant-name" title="Open Applicant Dossier">
                                                         <?= scms_escape($fullName) ?>
                                                     </a>
-                                                    <span class="reg-applicant-sub">
-                                                        SDMS: <?= scms_escape($row['sdms_code'] ?: 'Not assigned') ?>
-                                                    </span>
+                                                    <div class="reg-meta-token-wrap">
+                                                        <span class="reg-token-badge copy-token-btn" data-token="<?= scms_escape($row['registration_token']) ?>" title="Click to copy tracking token">
+                                                            <i class="fa-solid fa-hashtag" style="font-size:0.65rem;"></i>
+                                                            <?= scms_escape($row['registration_token']) ?>
+                                                        </span>
+                                                        <?php if (!empty($row['sdms_code'])): ?>
+                                                            <span class="reg-applicant-sub text-nowrap">
+                                                                &bull; SDMS: <?= scms_escape($row['sdms_code']) ?>
+                                                            </span>
+                                                        <?php endif; ?>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </td>
                                         <?php if ($isSuperAdmin && $selectedSchoolId === null): ?>
                                             <td>
-                                                <span class="badge bg-light text-dark border">
+                                                <span class="reg-school-badge">
+                                                    <i class="fa-solid fa-school text-muted"></i>
                                                     <?= scms_escape($row['school_name']) ?>
                                                 </span>
                                             </td>
                                         <?php endif; ?>
                                         <td>
-                                            <div class="fw-semibold text-capitalize">
+                                            <div class="reg-role-badge">
+                                                <i class="fa-solid <?= $roleIcon ?>"></i>
                                                 <?= scms_escape(str_replace('_', ' ', (string)$row['role'])) ?>
                                             </div>
-                                            <div class="small text-muted">
-                                                <?= scms_escape($row['department']) ?> &bull; <?= scms_escape(ucwords(str_replace('_', ' ', (string)$row['employment_type']))) ?>
+                                            <div class="reg-dept-text">
+                                                <?= scms_escape($row['department']) ?>
+                                            </div>
+                                            <div>
+                                                <span class="reg-emp-type-pill">
+                                                    <?= scms_escape(str_replace('_', ' ', (string)$row['employment_type'])) ?>
+                                                </span>
                                             </div>
                                         </td>
                                         <td>
                                             <div>
-                                                <a href="mailto:<?= scms_escape($row['email']) ?>" class="text-decoration-none small" style="color:var(--text-main);">
-                                                    <i class="fa-regular fa-envelope me-1 text-muted"></i> <?= scms_escape($row['email']) ?>
+                                                <a href="mailto:<?= scms_escape($row['email']) ?>" class="reg-contact-link" title="Send email to <?= scms_escape($row['email']) ?>">
+                                                    <i class="fa-regular fa-envelope"></i>
+                                                    <span><?= scms_escape($row['email']) ?></span>
                                                 </a>
                                             </div>
-                                            <div>
-                                                <a href="tel:<?= scms_escape($row['phone']) ?>" class="text-decoration-none small text-muted">
-                                                    <i class="fa-solid fa-phone me-1"></i> <?= scms_escape($row['phone']) ?>
+                                            <div class="mt-1">
+                                                <a href="tel:<?= scms_escape($row['phone']) ?>" class="reg-contact-link text-muted" title="Call <?= scms_escape($row['phone']) ?>">
+                                                    <i class="fa-solid fa-phone"></i>
+                                                    <span><?= scms_escape($row['phone']) ?></span>
                                                 </a>
                                             </div>
                                         </td>
                                         <td>
-                                            <a href="review_staff_registration.php?id=<?= (int) $row['id'] ?>#documents" class="reg-docs-pill" title="View attached verification documents">
-                                                <i class="fa-solid fa-paperclip"></i>
-                                                <?= (int) $row['doc_count'] ?> files
-                                            </a>
+                                            <?php if ((int)$row['doc_count'] > 0): ?>
+                                                <button type="button" class="reg-docs-pill has-docs border-0" onclick="openQuickPreview(<?= (int)$row['id'] ?>)" title="View <?= (int)$row['doc_count'] ?> verification document(s)">
+                                                    <i class="fa-solid fa-paperclip text-primary"></i>
+                                                    <span><?= (int) $row['doc_count'] ?> file<?= (int)$row['doc_count'] > 1 ? 's' : '' ?></span>
+                                                </button>
+                                            <?php else: ?>
+                                                <span class="reg-docs-pill text-muted opacity-75">
+                                                    <i class="fa-solid fa-file text-muted"></i> 0 files
+                                                </span>
+                                            <?php endif; ?>
                                         </td>
                                         <td>
                                             <span class="reg-badge <?= $statusClass ?>">
-                                                <i class="fa-solid <?= $statusIcon ?>"></i>
+                                                <?php if ($row['status'] === 'pending'): ?>
+                                                    <span class="badge-dot"></span>
+                                                <?php else: ?>
+                                                    <i class="fa-solid <?= $statusIcon ?>"></i>
+                                                <?php endif; ?>
                                                 <?= ucwords(str_replace('_', ' ', (string)$row['status'])) ?>
                                             </span>
                                         </td>
                                         <td>
-                                            <div class="small" title="<?= scms_escape((string)$row['created_at']) ?>">
+                                            <div class="small fw-semibold text-nowrap" title="<?= scms_escape((string)$row['created_at']) ?>">
+                                                <?= scms_time_ago((string)$row['created_at']) ?>
+                                            </div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">
                                                 <?= scms_escape(date('M j, Y', strtotime((string)$row['created_at']))) ?>
                                             </div>
-                                            <div class="text-muted" style="font-size:0.75rem;">
-                                                <?= scms_escape(date('H:i', strtotime((string)$row['created_at']))) ?>
-                                            </div>
                                         </td>
-                                        <td style="text-align:right;">
-                                            <div class="reg-row-actions justify-content-end">
-                                                <a href="review_staff_registration.php?id=<?= (int) $row['id'] ?>" class="reg-action-btn btn-review" title="Review Dossier">
-                                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                        <td style="text-align: right;">
+                                            <div class="reg-row-btns">
+                                                <!-- Primary Inspection Button -->
+                                                <a href="review_staff_registration.php?id=<?= (int) $row['id'] ?>" class="reg-row-btn reg-row-btn-review" title="Open Full Dossier Review">
+                                                    <i class="fa-solid fa-folder-open"></i>
+                                                    <span>Review</span>
                                                 </a>
+
+                                                <!-- Quick Preview -->
+                                                <button type="button" class="reg-row-btn reg-row-btn-icon btn-view" onclick="openQuickPreview(<?= (int)$row['id'] ?>)" title="Quick Dossier Preview">
+                                                    <i class="fa-solid fa-eye"></i>
+                                                </button>
+
                                                 <?php if ($row['status'] === 'pending' && $canCreateStaff): ?>
-                                                    <button type="button" class="reg-action-btn btn-approve"
-                                                            onclick="openQuickApprove(<?= (int) $row['id'] ?>, '<?= scms_escape(addslashes($fullName)) ?>', '<?= scms_escape(addslashes($row['sdms_code'] ?? '')) ?>')"
+                                                    <!-- Quick Approve -->
+                                                    <button type="button" class="reg-row-btn reg-row-btn-icon btn-approve"
+                                                            onclick="openQuickApprove(<?= (int) $row['id'] ?>, '<?= scms_escape(addslashes($fullName)) ?>', '<?= scms_escape(addslashes($row['sdms_code'] ?? '')) ?>', '<?= (int)$row['school_id'] ?>')"
                                                             title="Quick Approve">
                                                         <i class="fa-solid fa-check"></i>
                                                     </button>
-                                                    <button type="button" class="reg-action-btn btn-reject"
+                                                    <!-- Quick Reject -->
+                                                    <button type="button" class="reg-row-btn reg-row-btn-icon btn-reject"
                                                             onclick="openQuickReject(<?= (int) $row['id'] ?>, '<?= scms_escape(addslashes($fullName)) ?>')"
                                                             title="Quick Reject">
                                                         <i class="fa-solid fa-xmark"></i>
@@ -908,6 +1306,88 @@ $registrations = $listStmt->fetchAll();
                 </div>
             </div>
         </main>
+    </div>
+
+    <!-- Quick Preview Modal -->
+    <div class="modal fade reg-modal" id="quickPreviewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered preview-modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fa-solid fa-address-card text-primary me-2"></i> Applicant Dossier Preview
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Applicant Header Preview -->
+                    <div class="modal-applicant-summary">
+                        <div id="previewAvatarWrap"></div>
+                        <div class="modal-applicant-details flex-grow-1">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <h6 id="previewName" class="mb-0">Applicant Name</h6>
+                                <span id="previewStatusBadge" class="reg-badge reg-badge-pending">Pending</span>
+                            </div>
+                            <p class="mb-0 mt-1">
+                                <span id="previewRoleDept" class="fw-semibold text-primary">Role &bull; Department</span>
+                                <span class="mx-1 text-muted">&bull;</span>
+                                <span id="previewSchool" class="text-muted">School Name</span>
+                            </p>
+                            <div class="mt-1">
+                                <span class="reg-token-badge" id="previewToken">TOKEN</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Details Grid -->
+                    <div class="preview-grid">
+                        <div class="preview-item">
+                            <span class="preview-label">Email Address</span>
+                            <span class="preview-value" id="previewEmail">-</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">Phone Number</span>
+                            <span class="preview-value" id="previewPhone">-</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">Employment Type</span>
+                            <span class="preview-value" id="previewEmpType">-</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">Institutional Code (SDMS)</span>
+                            <span class="preview-value" id="previewSdmsCode">Auto-generated</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">Date of Birth &amp; Gender</span>
+                            <span class="preview-value" id="previewDobGender">-</span>
+                        </div>
+                        <div class="preview-item">
+                            <span class="preview-label">Submission Date</span>
+                            <span class="preview-value" id="previewSubmittedAt">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Attached Documents Section -->
+                    <div class="preview-docs-list">
+                        <h6 class="fw-bold mb-3 d-flex align-items-center justify-content-between">
+                            <span><i class="fa-solid fa-paperclip text-primary me-2"></i> Attached Documents</span>
+                            <span class="badge bg-secondary" id="previewDocCount">0</span>
+                        </h6>
+                        <div id="previewDocsContainer">
+                            <!-- Populated via JavaScript -->
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <a href="#" id="previewFullDossierLink" class="reg-btn reg-btn-secondary reg-btn-sm me-auto">
+                        <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Full Dossier
+                    </a>
+                    <button type="button" class="reg-btn reg-btn-secondary reg-btn-sm" data-bs-dismiss="modal">Close</button>
+                    <div id="previewQuickActions" class="d-inline-flex gap-2">
+                        <!-- Populated if pending -->
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Quick Approve Modal -->
@@ -926,18 +1406,27 @@ $registrations = $listStmt->fetchAll();
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="mb-3">
-                            You are about to approve <strong id="quickApproveName">Applicant</strong>. This will generate an active staff record in the staff directory.
+                        <div class="modal-applicant-summary">
+                            <div class="modal-avatar-initials" id="quickApproveAvatarInitials">AP</div>
+                            <div class="modal-applicant-details">
+                                <h6 id="quickApproveName">Applicant Name</h6>
+                                <p class="text-muted">Prospective Staff Member</p>
+                            </div>
+                        </div>
+
+                        <p class="mb-3 text-muted small">
+                            Approving this application will activate an official staff profile within the school staff directory and mark verification as complete.
                         </p>
+
                         <div class="mb-3">
-                            <label for="quickEmployeeCode" class="form-label fw-semibold">Employee / SDMS Code</label>
+                            <label for="quickEmployeeCode" class="form-label fw-bold small text-uppercase">Employee / SDMS Code</label>
                             <input type="text" class="form-control" id="quickEmployeeCode" name="employee_code" placeholder="Leave blank to auto-generate">
-                            <small class="text-muted">Enter a custom institutional code or keep blank for automatic sequential formatting.</small>
+                            <small class="text-muted">Enter a custom institutional code or leave blank to assign automatic sequential code.</small>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success">
+                        <button type="button" class="reg-btn reg-btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="reg-btn reg-btn-success px-4">
                             <i class="fa-solid fa-check me-1"></i> Confirm &amp; Approve
                         </button>
                     </div>
@@ -962,18 +1451,36 @@ $registrations = $listStmt->fetchAll();
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="mb-3">
-                            Please provide the rejection reason for <strong id="quickRejectName">Applicant</strong>:
-                        </p>
+                        <div class="modal-applicant-summary">
+                            <div class="modal-avatar-initials" style="background:rgba(239,68,68,0.1); color:#dc2626;" id="quickRejectAvatarInitials">AP</div>
+                            <div class="modal-applicant-details">
+                                <h6 id="quickRejectName">Applicant Name</h6>
+                                <p class="text-danger small mb-0">Disqualify Application</p>
+                            </div>
+                        </div>
+
                         <div class="mb-3">
-                            <label for="quickRejectReason" class="form-label fw-semibold">Reason for Rejection</label>
-                            <textarea class="form-control" id="quickRejectReason" name="rejection_reason" rows="3" required placeholder="E.g. Ineligible credentials, position filled, duplicate submission..."></textarea>
+                            <label for="rejectPresetSelect" class="form-label fw-bold small text-uppercase">Common Rejection Category</label>
+                            <select id="rejectPresetSelect" class="form-select form-select-sm mb-2" onchange="applyRejectPreset(this.value)">
+                                <option value="">Select a reason template...</option>
+                                <option value="Incomplete Documentation: Required identification or academic qualification documents were missing or invalid.">Incomplete Documentation</option>
+                                <option value="Qualification Mismatch: Applicant's credentials or experience do not satisfy the minimum criteria for this position.">Qualification Mismatch</option>
+                                <option value="Position Filled: The designated role has already been filled or recruitment is closed.">Position Filled</option>
+                                <option value="Duplicate Application: A duplicate registration record already exists in the system.">Duplicate Application</option>
+                                <option value="Invalid Contact Details: Applicant could not be reached via provided telephone or email address.">Invalid Contact Details</option>
+                                <option value="custom">Other / Custom Reason</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="quickRejectReason" class="form-label fw-bold small text-uppercase">Explanation Notes</label>
+                            <textarea class="form-control" id="quickRejectReason" name="rejection_reason" rows="3" required placeholder="Specify the rationale for disqualifying this application..."></textarea>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-danger">
-                            <i class="fa-solid fa-ban me-1"></i> Reject Registration
+                        <button type="button" class="reg-btn reg-btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="reg-btn reg-btn-danger px-4">
+                            <i class="fa-solid fa-ban me-1"></i> Confirm Rejection
                         </button>
                     </div>
                 </form>
@@ -997,16 +1504,16 @@ $registrations = $listStmt->fetchAll();
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <p>
-                            You have selected <strong id="batchApproveCount">0</strong> registration(s).
+                        <p class="mb-2">
+                            You have selected <strong id="batchApproveCount" class="text-success">0</strong> applicant(s) for bulk approval.
                         </p>
-                        <p class="text-muted small">
-                            Approving will create active staff records in the school directory for each selected applicant using their submitted details and assigned SDMS codes.
+                        <p class="text-muted small mb-0">
+                            Approving will automatically generate active staff records in the school directory for each applicant using their submitted credentials and assigning official SDMS sequential codes.
                         </p>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success">
+                        <button type="button" class="reg-btn reg-btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="reg-btn reg-btn-success px-4">
                             <i class="fa-solid fa-check me-1"></i> Approve All Selected
                         </button>
                     </div>
@@ -1031,17 +1538,17 @@ $registrations = $listStmt->fetchAll();
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <p>
-                            You have selected <strong id="batchRejectCount">0</strong> registration(s).
+                        <p class="mb-2">
+                            You have selected <strong id="batchRejectCount" class="text-danger">0</strong> applicant(s) for bulk rejection.
                         </p>
                         <div class="mb-3">
-                            <label for="batchRejectReason" class="form-label fw-semibold">Common Rejection Reason</label>
-                            <textarea class="form-control" id="batchRejectReason" name="batch_rejection_reason" rows="3" required placeholder="State reason for rejecting the selected registrations..."></textarea>
+                            <label for="batchRejectReason" class="form-label fw-bold small text-uppercase">Shared Rejection Rationale</label>
+                            <textarea class="form-control" id="batchRejectReason" name="batch_rejection_reason" rows="3" required placeholder="Provide reason for rejecting the selected applicants..."></textarea>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-danger">
+                        <button type="button" class="reg-btn reg-btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="reg-btn reg-btn-danger px-4">
                             <i class="fa-solid fa-xmark me-1"></i> Reject All Selected
                         </button>
                     </div>
@@ -1050,24 +1557,203 @@ $registrations = $listStmt->fetchAll();
         </div>
     </div>
 
+    <!-- Copy Feedback Toast Notification -->
+    <div id="copyToast" class="copy-feedback-toast">
+        <i class="fa-solid fa-circle-check text-success fs-5"></i>
+        <span id="copyToastMsg">Copied to clipboard</span>
+    </div>
+
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
     <script>
-    // Quick action modal openers
-    function openQuickApprove(id, name, code) {
+    // Copy helper with animated toast
+    function showCopyToast(msg) {
+        const toast = document.getElementById('copyToast');
+        const toastMsg = document.getElementById('copyToastMsg');
+        if (!toast) return;
+        toastMsg.textContent = msg || 'Copied to clipboard';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function copyToClipboard(text, successMsg) {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(() => {
+                showCopyToast(successMsg);
+            }).catch(() => fallbackCopy(text, successMsg));
+        } else {
+            fallbackCopy(text, successMsg);
+        }
+    }
+
+    function fallbackCopy(text, successMsg) {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.focus();
+        temp.select();
+        try {
+            document.execCommand('copy');
+            showCopyToast(successMsg);
+        } catch (e) {
+            console.error('Copy failed', e);
+        }
+        document.body.removeChild(temp);
+    }
+
+    // Modal Opener: Quick Approve
+    function openQuickApprove(id, name, code, schoolId) {
         document.getElementById('quickApproveId').value = id;
         document.getElementById('quickApproveName').textContent = name;
-        document.getElementById('quickEmployeeCode').value = code || '';
+        document.getElementById('quickApproveAvatarInitials').textContent = name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+
+        const defaultSuggested = code || ('EMP-' + (schoolId || '1') + '-' + String(id).padStart(4, '0'));
+        document.getElementById('quickEmployeeCode').value = code || defaultSuggested;
+
+        // Hide preview modal if open
+        const prevModal = bootstrap.Modal.getInstance(document.getElementById('quickPreviewModal'));
+        if (prevModal) prevModal.hide();
+
         new bootstrap.Modal(document.getElementById('quickApproveModal')).show();
     }
 
+    // Modal Opener: Quick Reject
     function openQuickReject(id, name) {
         document.getElementById('quickRejectId').value = id;
         document.getElementById('quickRejectName').textContent = name;
+        document.getElementById('quickRejectAvatarInitials').textContent = name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
         document.getElementById('quickRejectReason').value = '';
+        document.getElementById('rejectPresetSelect').value = '';
+
+        const prevModal = bootstrap.Modal.getInstance(document.getElementById('quickPreviewModal'));
+        if (prevModal) prevModal.hide();
+
         new bootstrap.Modal(document.getElementById('quickRejectModal')).show();
+    }
+
+    // Rejection reason preset auto-filler
+    function applyRejectPreset(val) {
+        if (val && val !== 'custom') {
+            document.getElementById('quickRejectReason').value = val;
+        } else if (val === 'custom') {
+            document.getElementById('quickRejectReason').value = '';
+            document.getElementById('quickRejectReason').focus();
+        }
+    }
+
+    // Modal Opener: Quick Preview Dossier
+    function openQuickPreview(regId) {
+        const row = document.querySelector('tr[data-id="' + regId + '"]');
+        if (!row) return;
+
+        let applicantData = {};
+        let docsData = [];
+        try {
+            applicantData = JSON.parse(row.getAttribute('data-applicant') || '{}');
+            docsData = JSON.parse(row.getAttribute('data-docs') || '[]');
+        } catch (e) {
+            console.error('Failed to parse applicant data', e);
+            return;
+        }
+
+        // Populate avatar
+        const avatarWrap = document.getElementById('previewAvatarWrap');
+        if (applicantData.photo) {
+            avatarWrap.innerHTML = '<img src="' + applicantData.photo + '" alt="" onerror="this.onerror=null;this.src=\'assets/images/staff-placeholder.svg\';">';
+        } else {
+            avatarWrap.innerHTML = '<div class="modal-avatar-initials" style="background:' + applicantData.palette_bg + '; color:' + applicantData.palette_color + '; border:2px solid ' + applicantData.palette_border + ';">' + (applicantData.initials || 'AP') + '</div>';
+        }
+
+        document.getElementById('previewName').textContent = applicantData.name;
+        document.getElementById('previewRoleDept').textContent = applicantData.role + ' • ' + applicantData.department;
+        document.getElementById('previewSchool').textContent = applicantData.school_name || '';
+        document.getElementById('previewToken').textContent = applicantData.token || 'N/A';
+
+        // Status badge
+        const statusBadge = document.getElementById('previewStatusBadge');
+        statusBadge.className = 'reg-badge ' + (
+            applicantData.status === 'approved' ? 'reg-badge-approved' :
+            applicantData.status === 'rejected' ? 'reg-badge-rejected' :
+            applicantData.status === 'action_required' ? 'reg-badge-action' : 'reg-badge-pending'
+        );
+        statusBadge.textContent = applicantData.status.replace('_', ' ').toUpperCase();
+
+        // Details
+        document.getElementById('previewEmail').innerHTML = '<a href="mailto:' + applicantData.email + '" class="text-decoration-none text-primary">' + applicantData.email + '</a>';
+        document.getElementById('previewPhone').innerHTML = '<a href="tel:' + applicantData.phone + '" class="text-decoration-none text-dark">' + applicantData.phone + '</a>';
+        document.getElementById('previewEmpType').textContent = applicantData.emp_type;
+        document.getElementById('previewSdmsCode').textContent = applicantData.sdms_code || 'Auto-generated on approval';
+        document.getElementById('previewDobGender').textContent = (applicantData.dob || 'Not specified') + ' (' + applicantData.gender + ')';
+        document.getElementById('previewSubmittedAt').textContent = applicantData.created_at;
+
+        // Dossier link
+        document.getElementById('previewFullDossierLink').href = 'review_staff_registration.php?id=' + applicantData.id;
+
+        // Quick action buttons in modal
+        const actionsContainer = document.getElementById('previewQuickActions');
+        actionsContainer.innerHTML = '';
+        if (applicantData.status === 'pending') {
+            const approveBtn = document.createElement('button');
+            approveBtn.type = 'button';
+            approveBtn.className = 'reg-btn reg-btn-success reg-btn-sm';
+            approveBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Approve';
+            approveBtn.onclick = function() {
+                openQuickApprove(applicantData.id, applicantData.name, applicantData.sdms_code);
+            };
+            actionsContainer.appendChild(approveBtn);
+
+            const rejectBtn = document.createElement('button');
+            rejectBtn.type = 'button';
+            rejectBtn.className = 'reg-btn reg-btn-danger reg-btn-sm';
+            rejectBtn.innerHTML = '<i class="fa-solid fa-ban me-1"></i> Reject';
+            rejectBtn.onclick = function() {
+                openQuickReject(applicantData.id, applicantData.name);
+            };
+            actionsContainer.appendChild(rejectBtn);
+        }
+
+        // Documents list
+        const docsContainer = document.getElementById('previewDocsContainer');
+        const docCountBadge = document.getElementById('previewDocCount');
+        docCountBadge.textContent = docsData.length;
+
+        if (docsData.length === 0) {
+            docsContainer.innerHTML = '<div class="text-center py-3 text-muted small"><i class="fa-regular fa-folder-open me-1"></i> No verification files were uploaded with this registration.</div>';
+        } else {
+            let docsHtml = '';
+            docsData.forEach(function(doc) {
+                const isPdf = doc.mime_type && doc.mime_type.includes('pdf');
+                const isImg = doc.mime_type && doc.mime_type.includes('image');
+                const iconClass = isPdf ? 'fa-file-pdf text-danger' : (isImg ? 'fa-file-image text-info' : 'fa-file text-muted');
+                const typeLabel = (doc.document_type || 'other').replace('_', ' ').toUpperCase();
+                const fileSize = doc.file_size_bytes ? Math.round(doc.file_size_bytes / 1024) + ' KB' : '';
+
+                docsHtml += `
+                    <div class="preview-doc-card">
+                        <div class="preview-doc-left">
+                            <div class="preview-doc-icon">
+                                <i class="fa-solid ${iconClass}"></i>
+                            </div>
+                            <div style="min-width:0;">
+                                <span class="preview-doc-name" title="${doc.original_filename}">${doc.original_filename}</span>
+                                <span class="preview-doc-type">${typeLabel} • ${fileSize}</span>
+                            </div>
+                        </div>
+                        <a href="${doc.stored_file_path}" target="_blank" class="reg-btn reg-btn-secondary reg-btn-sm" title="View / Download file">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>View</span>
+                        </a>
+                    </div>
+                `;
+            });
+            docsContainer.innerHTML = docsHtml;
+        }
+
+        new bootstrap.Modal(document.getElementById('quickPreviewModal')).show();
     }
 
     // Checkbox and bulk actions handler
@@ -1076,11 +1762,21 @@ $registrations = $listStmt->fetchAll();
         const rowCbs = document.querySelectorAll('.row-select-cb');
         const bulkToolbar = document.getElementById('bulkToolbar');
         const selectedCount = document.getElementById('selectedCount');
+        const clearSelectionBtn = document.getElementById('clearSelectionBtn');
 
         function updateSelection() {
             const checked = Array.from(rowCbs).filter(cb => cb.checked);
             const count = checked.length;
             selectedCount.textContent = count;
+
+            // Highlight rows
+            rowCbs.forEach(cb => {
+                const tr = cb.closest('tr');
+                if (tr) {
+                    if (cb.checked) tr.classList.add('is-selected');
+                    else tr.classList.remove('is-selected');
+                }
+            });
 
             if (count > 0) {
                 bulkToolbar.classList.add('visible');
@@ -1127,6 +1823,55 @@ $registrations = $listStmt->fetchAll();
         rowCbs.forEach(cb => {
             cb.addEventListener('change', updateSelection);
         });
+
+        if (clearSelectionBtn) {
+            clearSelectionBtn.addEventListener('click', function() {
+                rowCbs.forEach(cb => cb.checked = false);
+                if (selectAllCb) {
+                    selectAllCb.checked = false;
+                    selectAllCb.indeterminate = false;
+                }
+                updateSelection();
+            });
+        }
+
+        // Copy Public Portal Link Button
+        const copyPortalBtn = document.getElementById('btnCopyPortalLink');
+        if (copyPortalBtn) {
+            copyPortalBtn.addEventListener('click', function() {
+                const relUrl = this.getAttribute('data-url');
+                const fullUrl = window.location.origin + '/' + relUrl.replace(/^\//, '');
+                copyToClipboard(fullUrl, 'Public registration portal link copied!');
+            });
+        }
+
+        // Copy Tracking Token click handler
+        document.querySelectorAll('.copy-token-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const tok = this.getAttribute('data-token');
+                if (tok) {
+                    copyToClipboard(tok, 'Tracking token copied: ' + tok);
+                }
+            });
+        });
+
+        // Clear search input button
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        if (searchInput && clearSearchBtn) {
+            function toggleClearBtn() {
+                clearSearchBtn.style.display = searchInput.value.trim() ? 'block' : 'none';
+            }
+            searchInput.addEventListener('input', toggleClearBtn);
+            toggleClearBtn();
+
+            clearSearchBtn.addEventListener('click', function() {
+                searchInput.value = '';
+                toggleClearBtn();
+                document.getElementById('filterForm').submit();
+            });
+        }
     })();
     </script>
 </body>

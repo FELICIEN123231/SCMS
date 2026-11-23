@@ -14,7 +14,7 @@ declare(strict_types=1);
  */
 
 $waPhone = $waPhone ?? '250724856895';
-$waAgentName = $waAgentName ?? 'SCMS Support Concierge';
+$waAgentName = $waAgentName ?? 'SCMS Support  Felicien';
 $waResponseTime = $waResponseTime ?? 'Typically replies in < 5 mins';
 $waPromptText = $waPromptText ?? "Hello! 👋 Have questions regarding student or staff ID cards, batch printing, or verification? Let's chat!";
 $waPrefillMessage = $waPrefillMessage ?? "Hello SCMS team! I have a question regarding the school ID card management system.";
