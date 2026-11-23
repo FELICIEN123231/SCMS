@@ -150,7 +150,7 @@ function validate_registration(array $data, array $files, PDO $db, ?int $exclude
     // -----------------------------------------------------------------
     // 7️⃣ File uploads (profile photo & documents)
     // -----------------------------------------------------------------
-    $profileFile = $files['profile_image'] ?? null;
+$profileFile = $files['profile_image'] ?? null;
     $hasExistingPhoto = ($excludeRegId !== null);
     if (!is_array($profileFile) || $profileFile['error'] === UPLOAD_ERR_NO_FILE) {
         if (!$hasExistingPhoto) {
@@ -167,39 +167,15 @@ function validate_registration(array $data, array $files, PDO $db, ?int $exclude
             $mime = $finfo->file($profileFile['tmp_name']);
             $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
             if (!isset($allowed[$mime])) {
-                $errors[] = 'Profile photo must be a JPG, PNG, or WebP image.';
+                $profileImageMime = null;
+                $errors[] = 'Profile photos must be JPG, PNG, or WebP files.';
             }
         }
     }
 
-    // Optional document upload check
+    // Optional document upload check (doc_resume removed)
     $resumeFile = $files['doc_resume'] ?? null;
-    if (is_array($resumeFile) && $resumeFile['error'] === UPLOAD_ERR_OK) {
-        $size = (int) $resumeFile['size'];
-        if ($size > 10 * 1024 * 1024) {
-            $errors[] = 'The resume file exceeds the 10 MiB limit.';
-        } else {
-            $finfo = new finfo(FILEINFO_MIME_TYPE);
-            $mime = $finfo->file($resumeFile['tmp_name']);
-            $allowedDocs = [
-                'application/pdf' => 'pdf',
-                'application/msword' => 'doc',
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx'
-            ];
-            if (!isset($allowedDocs[$mime])) {
-                $errors[] = 'The resume must be a PDF or Word document.';
-            }
-        }
-    }
-
-    // -----------------------------------------------------------------
-    // 8️⃣ Terms acknowledgement
-    // -----------------------------------------------------------------
-    if (empty($data['terms_acknowledged'])) {
-        $errors[] = 'You must confirm the statutory declaration to submit your application.';
-    }
-
-    return $errors;
+    // Field removed - no validation needed
 }
 
 /**
@@ -251,6 +227,11 @@ function store_registration(array $values, array $uploadedDocs, PDO $db): int
         ]);
 
         $regId = (int)$db->lastInsertId();
+
+        // Synchronize registration_token with the official tracking reference code (REG-YYYY-XXXXX)
+        $trackingCode = 'REG-' . date('Y') . '-' . str_pad((string)$regId, 5, '0', STR_PAD_LEFT);
+        $syncTokenStmt = $db->prepare('UPDATE staff_registrations SET registration_token = :t WHERE id = :id');
+        $syncTokenStmt->execute(['t' => $trackingCode, 'id' => $regId]);
 
         // Store document rows
         $docStmt = $db->prepare(
@@ -422,10 +403,37 @@ $formValues = [
 $trackingToken = trim((string)($_GET['token'] ?? $_POST['tracking_token'] ?? ''));
 $trackedRecord = null;
 if ($trackingToken !== '') {
-    $trkStmt = $database->prepare('SELECT * FROM staff_registrations WHERE registration_token = :tok LIMIT 1');
-    $trkStmt->execute(['tok' => $trackingToken]);
-    $trackedRecord = $trkStmt->fetch();
-    if ($trackedRecord) {
+    $trkRow = null;
+    if (preg_match('/^REG-\d{4}-(\d+)$/i', $trackingToken, $trkMatches)) {
+        $trkId = (int)$trkMatches[1];
+        $trkStmt = $database->prepare('SELECT * FROM staff_registrations WHERE id = :id LIMIT 1');
+        $trkStmt->execute(['id' => $trkId]);
+        $trkRow = $trkStmt->fetch();
+    } elseif (ctype_digit($trackingToken) && strlen($trackingToken) <= 7) {
+        $trkId = (int)$trackingToken;
+        $trkStmt = $database->prepare('SELECT * FROM staff_registrations WHERE id = :id LIMIT 1');
+        $trkStmt->execute(['id' => $trkId]);
+        $trkRow = $trkStmt->fetch();
+    }
+
+    if (!$trkRow) {
+        $trkStmt = $database->prepare(
+            'SELECT * FROM staff_registrations
+             WHERE registration_token = :trk_tok
+                OR sdms_code = :trk_sdms
+                OR LOWER(email) = LOWER(:trk_email)
+             LIMIT 1'
+        );
+        $trkStmt->execute([
+            'trk_tok'   => $trackingToken,
+            'trk_sdms'  => $trackingToken,
+            'trk_email' => $trackingToken,
+        ]);
+        $trkRow = $trkStmt->fetch();
+    }
+
+    if ($trkRow) {
+        $trackedRecord = $trkRow;
         $selectedSchoolId = (int)$trackedRecord['school_id'];
         $formValues = [
             'school_id'            => $selectedSchoolId,
@@ -695,8 +703,9 @@ $csrfToken = scms_csrf_token();
                 <?php endif; ?>
             <?php endif; ?>
 
-            <div>
-                <a class="btn-primary" href="home.php" style="display:inline-block;text-decoration:none;"><i class="fa-solid fa-house me-1"></i> Return to Homepage</a>
+            <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+                <a class="btn-primary" href="track_application.php?token=<?= urlencode((string)($trackedRecord['registration_token'] ?: 'REG-' . date('Y', strtotime((string)$trackedRecord['created_at'])) . '-' . str_pad((string)$trackedRecord['id'], 5, '0', STR_PAD_LEFT))) ?>" style="display:inline-block;text-decoration:none;"><i class="fa-solid fa-location-crosshairs me-1"></i> Track Application Status</a>
+                <a class="btn-secondary" href="home.php" style="display:inline-block;text-decoration:none;"><i class="fa-solid fa-house me-1"></i> Return to Homepage</a>
             </div>
         </div>
     <?php else: ?>
@@ -984,29 +993,7 @@ $csrfToken = scms_csrf_token();
                                 </div>
                             </div>
 
-                            <!-- Optional CV / Resume Document Upload -->
-                            <div class="doc-upload-box">
-                                <div class="doc-upload-header">
-                                    <div class="doc-icon"><i class="fa-solid fa-file-pdf"></i></div>
-                                    <div>
-                                        <h4>Curriculum Vitae / Appointment Letter <span class="optional-tag">Optional</span></h4>
-                                        <p>Upload your latest CV, appointment letter, or professional certificates (PDF or Word, max 10 MB).</p>
-                                    </div>
-                                </div>
-                                <div class="custom-file-action">
-                                    <input type="file" id="doc_resume" name="doc_resume" accept=".pdf,.doc,.docx" class="file-input-hidden">
-                                    <label for="doc_resume" class="btn-secondary btn-sm-upload">
-                                        <i class="fa-solid fa-paperclip"></i>
-                                        <span id="resume-btn-label">Attach Document</span>
-                                    </label>
-                                    <span class="file-chosen-status" id="resume-filename">No document attached</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- STEP 5 – Review & Consent -->
+<!-- STEP 5 – Review & Consent -->
                 <div class="wizard-step" data-step="5">
                     <div class="wizard-card-header">
                         <div class="wizard-step-badge">Step 5 of 5</div>

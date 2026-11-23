@@ -6,45 +6,107 @@ require_once __DIR__ . '/config/database.php';
 // Session start (config/database.php may already start it)
 if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
+// Clear any legacy session rate-limit lockout
+unset($_SESSION['track_attempts']);
+
 $trackResult = null;
 $trackError  = null;
 $lookupToken = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['token'])) {
-    // Honeypot: silently pretend not found if bot field filled
-    if (!empty($_GET['website'] ?? '')) {
-        $trackError = 'No application found with that tracking code. Please check and try again.';
+if (isset($_GET['token'])) {
+    $rawToken = trim((string)$_GET['token']);
+    $lookupToken = $rawToken;
+
+    if ($rawToken === '') {
+        $trackError = 'Please enter a valid tracking reference, SDMS code, or email.';
     } else {
-        // Rate limit check
-        $_SESSION['track_attempts'] ??= 0;
-        if ($_SESSION['track_attempts'] >= 10) {
-            $trackError = 'Too many lookup attempts. Please try again later.';
-        } else {
-            $_SESSION['track_attempts']++;
-            $rawToken = trim(filter_var($_GET['token'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
-            // Strip REG- prefix if user typed tracking code format
-            $lookupToken = preg_replace('/^REG-/i', '', $rawToken);
-            try {
-                $db   = scms_database();
-                $stmt = $db->prepare(
-                    'SELECT id, registration_token, first_name, last_name, email, department, role,
-                            status, admin_notes, created_at, reviewed_at, school_id
-                     FROM staff_registrations
-                     WHERE registration_token = :token
-                     LIMIT 1'
-                );
-                $stmt->execute(['token' => $rawToken]); // try full token first
-                $row = $stmt->fetch(PDO::FETCH_ASSOC);
-                if ($row === false || $row === null) {
-                    $trackResult = null;
-                    $trackError  = 'No application found with that tracking code. Please check and try again.';
-                } else {
-                    $trackResult = $row;
-                }
-            } catch (PDOException $e) {
-                error_log('Track application error: ' . $e->getMessage());
-                $trackError = 'A system error occurred. Please try again later.';
+        try {
+            $db = scms_database();
+            $row = null;
+
+            // 1. By formatted reference code: REG-YYYY-XXXXX or REG-XXXXX -> extract ID
+            if (preg_match('/^REG[- ]?(?:\d{4}[- ])?(\d+)$/i', $rawToken, $m)) {
+                $stmt = $db->prepare('SELECT * FROM staff_registrations WHERE id = :refId LIMIT 1');
+                $stmt->execute(['refId' => (int)$m[1]]);
+                $res = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($res) { $row = $res; }
             }
+
+            // 2. Direct small numeric ID (1-7 digits)
+            if (!$row && ctype_digit($rawToken) && strlen($rawToken) <= 7) {
+                $stmt = $db->prepare('SELECT * FROM staff_registrations WHERE id = :numId LIMIT 1');
+                $stmt->execute(['numId' => (int)$rawToken]);
+                $res = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($res) { $row = $res; }
+            }
+
+            // 3. Exact registration token (e.g., 64-char hex or custom token string)
+            if (!$row) {
+                $stmt = $db->prepare('SELECT * FROM staff_registrations WHERE registration_token = :exactToken LIMIT 1');
+                $stmt->execute(['exactToken' => $rawToken]);
+                $res = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($res) { $row = $res; }
+            }
+
+            // 4. Token with 'REG-' stripped if user entered with prefix
+            $stripped = preg_replace('/^REG[- ]?/i', '', $rawToken);
+            if (!$row && $stripped !== '' && $stripped !== $rawToken) {
+                $stmt = $db->prepare('SELECT * FROM staff_registrations WHERE registration_token = :strippedToken LIMIT 1');
+                $stmt->execute(['strippedToken' => $stripped]);
+                $res = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($res) { $row = $res; }
+            }
+
+            // 5. SDMS Code (e.g., 10-12 digits)
+            if (!$row) {
+                $stmt = $db->prepare('SELECT * FROM staff_registrations WHERE sdms_code = :sdmsCode LIMIT 1');
+                $stmt->execute(['sdmsCode' => $rawToken]);
+                $res = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($res) { $row = $res; }
+            }
+            if (!$row && $stripped !== '' && $stripped !== $rawToken) {
+                $stmt = $db->prepare('SELECT * FROM staff_registrations WHERE sdms_code = :strippedSdms LIMIT 1');
+                $stmt->execute(['strippedSdms' => $stripped]);
+                $res = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($res) { $row = $res; }
+            }
+
+            // 6. Registered Email address
+            if (!$row && str_contains($rawToken, '@')) {
+                $stmt = $db->prepare('SELECT * FROM staff_registrations WHERE LOWER(email) = LOWER(:emailAddr) ORDER BY id DESC LIMIT 1');
+                $stmt->execute(['emailAddr' => $rawToken]);
+                $res = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($res) { $row = $res; }
+            }
+
+            // 7. Phone number
+            if (!$row && preg_match('/^[\d\s\-\+\(\)]{7,20}$/', $rawToken)) {
+                $stmt = $db->prepare('SELECT * FROM staff_registrations WHERE phone = :phoneNum ORDER BY id DESC LIMIT 1');
+                $stmt->execute(['phoneNum' => $rawToken]);
+                $res = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($res) { $row = $res; }
+            }
+
+            // 8. Partial token LIKE match (6+ characters)
+            if (!$row && strlen($rawToken) >= 6) {
+                $stmt = $db->prepare('SELECT * FROM staff_registrations WHERE registration_token LIKE :likeTok OR sdms_code LIKE :likeSdms ORDER BY id DESC LIMIT 1');
+                $likeParam = '%' . $rawToken . '%';
+                $stmt->execute([
+                    'likeTok'  => $likeParam,
+                    'likeSdms' => $likeParam,
+                ]);
+                $res = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($res) { $row = $res; }
+            }
+
+            if ($row) {
+                $trackResult = $row;
+            } else {
+                $trackError = 'No application found with reference "' . htmlspecialchars($rawToken, ENT_QUOTES, 'UTF-8') . '". Please verify your tracking code, SDMS code, or email.';
+            }
+        } catch (Throwable $e) {
+            error_log('Track application error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            $trackError = 'A system error occurred while retrieving application records. Please try again.';
         }
     }
 }
@@ -107,27 +169,26 @@ function maskName(string $name): string {
     <!-- Search form card -->
     <section class="sr-card sr-track-search-card">
       <form method="GET" action="track_application.php" class="sr-track-form">
-        <!-- Honeypot -->
-        <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off">
-        <label for="token" class="sr-label">Application Token or Tracking Code</label>
+        <label for="token" class="sr-label">Tracking Reference, SDMS Code, or Email</label>
         <div class="sr-track-input-group">
-          <i class="fas fa-hashtag sr-track-input-icon"></i>
+          <i class="fas fa-search sr-track-input-icon"></i>
           <input
             type="text"
             id="token"
             name="token"
             class="sr-input sr-track-input"
             value="<?= htmlspecialchars($lookupToken, ENT_QUOTES, 'UTF-8') ?>"
-            placeholder="e.g. REG-2024-ABCDE or full UUID token"
+            placeholder="e.g. REG-2026-00001, SDMS Code, or Email"
             maxlength="80"
             autocomplete="off"
             spellcheck="false"
+            required
           >
           <button type="submit" class="sr-btn sr-btn-primary sr-track-btn">
             <i class="fas fa-search"></i> Track
           </button>
         </div>
-        <p class="sr-hint">Your tracking code was sent to your email after registration.</p>
+        <p class="sr-hint">Enter your reference code (e.g. REG-2026-00001), 10–12 digit SDMS code, or registered email.</p>
       </form>
     </section>
 
@@ -171,11 +232,14 @@ function maskName(string $name): string {
 
       <!-- Applicant header -->
       <div class="sr-track-result-header">
-        <div class="sr-track-result-avatar sr-avatar-<?= htmlspecialchars($cfg['color'], ENT_QUOTES, 'UTF-8') ?>">
-          <i class="fas <?= htmlspecialchars($cfg['icon'], ENT_QUOTES, 'UTF-8') ?>"></i>
+        <div class="sr-track-result-avatar" style="overflow:hidden;border:2px solid var(--sr-border,#e2e8f0);background:var(--sr-bg-subtle,#f1f5f9);">
+          <img src="<?= htmlspecialchars((string)($trackResult['profile_image_path'] ?: 'assets/images/staff-placeholder.svg'), ENT_QUOTES, 'UTF-8') ?>" 
+               alt="Staff Portrait" 
+               style="width:100%;height:100%;object-fit:cover;"
+               onerror="this.src='assets/images/staff-placeholder.svg'">
         </div>
         <div class="sr-track-result-info">
-          <h2><?= htmlspecialchars($maskedFirst . ' ' . $maskedLast, ENT_QUOTES, 'UTF-8') ?></h2>
+          <h2><?= htmlspecialchars(trim((string)$trackResult['first_name'] . ' ' . (string)$trackResult['last_name']), ENT_QUOTES, 'UTF-8') ?></h2>
           <span class="sr-track-status-badge sr-badge-<?= htmlspecialchars($cfg['color'], ENT_QUOTES, 'UTF-8') ?>">
             <i class="fas <?= htmlspecialchars($cfg['icon'], ENT_QUOTES, 'UTF-8') ?>"></i>
             <?= htmlspecialchars($cfg['label'], ENT_QUOTES, 'UTF-8') ?>
@@ -209,6 +273,19 @@ function maskName(string $name): string {
 
       <!-- Application details -->
       <div class="sr-track-details">
+        <div class="sr-track-detail">
+          <span class="sr-track-detail-label"><i class="fas fa-barcode"></i> Tracking Reference</span>
+          <?php
+            $displayToken = (!empty($trackResult['registration_token']) && str_starts_with((string)$trackResult['registration_token'], 'REG-'))
+                ? (string)$trackResult['registration_token']
+                : 'REG-' . $submittedDate->format('Y') . '-' . str_pad((string)$trackResult['id'], 5, '0', STR_PAD_LEFT);
+          ?>
+          <span class="sr-track-detail-value font-monospace" style="color:var(--sr-primary,#2563eb)"><?= htmlspecialchars($displayToken, ENT_QUOTES, 'UTF-8') ?></span>
+        </div>
+        <div class="sr-track-detail">
+          <span class="sr-track-detail-label"><i class="fas fa-hashtag"></i> SDMS Code</span>
+          <span class="sr-track-detail-value font-monospace"><?= htmlspecialchars($trackResult['sdms_code'] ?: 'Not provided', ENT_QUOTES, 'UTF-8') ?></span>
+        </div>
         <div class="sr-track-detail">
           <span class="sr-track-detail-label"><i class="fas fa-briefcase"></i> Department</span>
           <span class="sr-track-detail-value"><?= htmlspecialchars($trackResult['department'] ?? 'N/A', ENT_QUOTES, 'UTF-8') ?></span>
@@ -271,7 +348,7 @@ function maskName(string $name): string {
 
 <!-- ===== FOOTER ===== -->
 <footer class="sr-footer">
-  <p>&copy; <?= date('Y') ?> SCMS &mdash; School Credential Management System. All rights reserved.</p>
+  <p>&copy; <?= date('Y') ?> SCMS &mdash; School Card Management System. All rights reserved.</p>
 </footer>
 
 </body>

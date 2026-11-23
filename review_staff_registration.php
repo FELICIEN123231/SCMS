@@ -112,60 +112,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                     }
 
+                    // Automatically remove any login credentials so staff cannot access the system dashboard
+                    $delUserStmt = $database->prepare('DELETE FROM users WHERE email = :email AND school_id = :school_id');
+                    $delUserStmt->execute([
+                        'email'     => $registration['email'],
+                        'school_id' => $registration['school_id']
+                    ]);
                     $newUserId = null;
-                    if ($createUser) {
-                        $usernameInput = trim((string) ($_POST['username'] ?? ''));
-                        if ($usernameInput === '') {
-                            $usernameInput = strtolower(explode('@', $registration['email'])[0]);
-                        }
-                        // Ensure unique username
-                        $uCheck = $database->prepare('SELECT id FROM users WHERE username = :u LIMIT 1');
-                        $uCheck->execute(['u' => $usernameInput]);
-                        if ($uCheck->fetchColumn() !== false) {
-                            $usernameInput .= '_' . mt_rand(100, 999);
-                        }
-
-                        $rawPassword = (string) ($_POST['password'] ?? '');
-                        if (strlen($rawPassword) < 8) {
-                            $rawPassword = bin2hex(random_bytes(4)) . '!Aa1';
-                        }
-                        $passwordHash = password_hash($rawPassword, PASSWORD_DEFAULT);
-
-                        // Role mapping
-                        $roleIdInput = filter_var($_POST['user_role_id'] ?? null, FILTER_VALIDATE_INT);
-                        if ($roleIdInput === false || $roleIdInput === null || $roleIdInput < 1) {
-                            $findRoleStmt = $database->prepare('SELECT id FROM roles WHERE school_id = :school_id AND name = "staff" LIMIT 1');
-                            $findRoleStmt->execute(['school_id' => $registration['school_id']]);
-                            $roleIdInput = (int) $findRoleStmt->fetchColumn();
-                            if (!$roleIdInput) {
-                                $anyRoleStmt = $database->prepare('SELECT id FROM roles WHERE school_id = :school_id ORDER BY id ASC LIMIT 1');
-                                $anyRoleStmt->execute(['school_id' => $registration['school_id']]);
-                                $roleIdInput = (int) $anyRoleStmt->fetchColumn();
-                            }
-                        }
-
-                        $userInsert = $database->prepare(
-                            'INSERT INTO users (
-                                school_id, role_id, username, email, first_name, last_name,
-                                image_path, telephone_number, password_hash, role, status
-                            ) VALUES (
-                                :school_id, :role_id, :username, :email, :first_name, :last_name,
-                                :image_path, :telephone_number, :password_hash, "staff", "active"
-                            )'
-                        );
-                        $userInsert->execute([
-                            'school_id' => $registration['school_id'],
-                            'role_id' => $roleIdInput,
-                            'username' => $usernameInput,
-                            'email' => $registration['email'],
-                            'first_name' => $registration['first_name'],
-                            'last_name' => $registration['last_name'],
-                            'image_path' => $photoPath,
-                            'telephone_number' => $registration['phone'],
-                            'password_hash' => $passwordHash,
-                        ]);
-                        $newUserId = (int) $database->lastInsertId();
-                    }
 
                     // Insert into staff_members
                     $todayStr = (new DateTimeImmutable('today'))->format('Y-m-d');
@@ -852,35 +805,16 @@ $age = $today->diff($dob)->y;
                                 </select>
                             </div>
 
-                            <div class="col-12 mt-4 pt-3 border-top">
-                                <div class="form-check form-switch mb-2">
-                                    <input class="form-check-input" type="checkbox" id="createUserAccount" name="create_user_account" value="1" checked onchange="document.getElementById('userAccountFields').style.display = this.checked ? 'block' : 'none';">
-                                    <label class="form-check-label fw-semibold" for="createUserAccount">Provision Login Account in Users System</label>
-                                </div>
-                                <small class="text-muted d-block mb-3">Enables the staff member to log in to SCMS using credentials.</small>
-
-                                <div id="userAccountFields" class="p-3 bg-light rounded border">
-                                    <div class="row g-3">
-                                        <div class="col-md-4">
-                                            <label for="usernameInput" class="form-label small fw-semibold">Username</label>
-                                            <input type="text" class="form-control form-control-sm" id="usernameInput" name="username"
-                                                   value="<?= scms_escape(strtolower(explode('@', $registration['email'])[0])) ?>">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label for="passwordInput" class="form-label small fw-semibold">Initial Password</label>
-                                            <input type="text" class="form-control form-control-sm" id="passwordInput" name="password"
-                                                   value="Welcome@<?= date('Y') ?>">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label for="userRoleId" class="form-label small fw-semibold">System RBAC Role</label>
-                                            <select class="form-select form-select-sm" id="userRoleId" name="user_role_id">
-                                                <?php foreach ($availableRoles as $ar): ?>
-                                                    <option value="<?= (int) $ar['id'] ?>" <?= $ar['name'] === 'staff' ? 'selected' : '' ?>>
-                                                        <?= scms_escape(ucwords(str_replace('_', ' ', $ar['name']))) ?>
-                                                    </option>
-                                                <?php endforeach; ?>
-                                            </select>
-                                        </div>
+                            <div class="col-12 mt-3 pt-3 border-top">
+                                <div class="alert alert-secondary border d-flex align-items-center gap-3 mb-0 py-2 px-3">
+                                    <div class="text-primary fs-4">
+                                        <i class="fa-solid fa-shield-halved"></i>
+                                    </div>
+                                    <div>
+                                        <strong class="d-block text-dark small">Dashboard Access Restricted</strong>
+                                        <span class="text-muted small">
+                                            Staff accounts are restricted from accessing the system dashboard (dashboard access is strictly reserved for administrative users). Any existing login credentials for this staff member will be automatically removed upon approval.
+                                        </span>
                                     </div>
                                 </div>
                             </div>

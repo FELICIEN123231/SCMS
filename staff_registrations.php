@@ -136,6 +136,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'hire_date' => $hireDateVal,
                             ]);
 
+                            // Policy enforcement: Automatically remove any login credentials so staff cannot access system dashboard
+                            $delUserStmt = $database->prepare('DELETE FROM users WHERE email = :email AND school_id = :school_id');
+                            $delUserStmt->execute(['email' => $reg['email'], 'school_id' => $reg['school_id']]);
+
                             // Update staff_registrations status
                             $upStmt = $database->prepare(
                                 'UPDATE staff_registrations SET status = "approved", reviewed_by = :reviewer, reviewed_at = NOW() WHERE id = :id'
@@ -308,6 +312,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'hire_date' => $hireDateVal,
                             ]);
 
+                            // Policy enforcement: Automatically remove any login credentials so staff cannot access system dashboard
+                            $delUserStmt = $database->prepare('DELETE FROM users WHERE email = :email AND school_id = :school_id');
+                            $delUserStmt->execute(['email' => $reg['email'], 'school_id' => $reg['school_id']]);
+
                             $upStmt = $database->prepare('UPDATE staff_registrations SET status = "approved", reviewed_by = :reviewer, reviewed_at = NOW() WHERE id = :id');
                             $upStmt->execute(['reviewer' => $user['id'], 'id' => $regId]);
 
@@ -431,16 +439,24 @@ if ($employmentTypeFilter !== '') {
 
 if ($searchTerm !== '') {
     $whereClauses[] = '(
-        r.first_name LIKE :term
-        OR r.middle_name LIKE :term
-        OR r.last_name LIKE :term
-        OR CONCAT(r.first_name, " ", r.last_name) LIKE :term
-        OR r.email LIKE :term
-        OR r.phone LIKE :term
-        OR r.sdms_code LIKE :term
-        OR r.department LIKE :term
+        r.first_name LIKE :term_fn
+        OR r.middle_name LIKE :term_mn
+        OR r.last_name LIKE :term_ln
+        OR CONCAT(r.first_name, " ", r.last_name) LIKE :term_full
+        OR r.email LIKE :term_em
+        OR r.phone LIKE :term_ph
+        OR r.sdms_code LIKE :term_sdms
+        OR r.department LIKE :term_dept
     )';
-    $queryParams['term'] = '%' . $searchTerm . '%';
+    $likeTerm = '%' . $searchTerm . '%';
+    $queryParams['term_fn']   = $likeTerm;
+    $queryParams['term_mn']   = $likeTerm;
+    $queryParams['term_ln']   = $likeTerm;
+    $queryParams['term_full'] = $likeTerm;
+    $queryParams['term_em']   = $likeTerm;
+    $queryParams['term_ph']   = $likeTerm;
+    $queryParams['term_sdms'] = $likeTerm;
+    $queryParams['term_dept'] = $likeTerm;
 }
 
 $whereSql = implode(' AND ', $whereClauses);

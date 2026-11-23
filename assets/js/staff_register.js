@@ -300,31 +300,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btnNext) btnNext.click();
       }
     });
-  }
+}
 
-  // Optional Resume Document Filename Status
-  const resumeInput = document.getElementById('doc_resume');
-  const resumeFilename = document.getElementById('resume-filename');
-  const resumeBtnLabel = document.getElementById('resume-btn-label');
-  if (resumeInput) {
-    resumeInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        if (file.size > 10 * 1024 * 1024) {
-          alert('Document size exceeds 10 MB limit.');
-          resumeInput.value = '';
-          if (resumeFilename) resumeFilename.textContent = 'No document attached';
-          return;
-        }
-        if (resumeFilename) resumeFilename.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
-        if (resumeBtnLabel) resumeBtnLabel.textContent = 'Change Document';
-      } else {
-        if (resumeFilename) resumeFilename.textContent = 'No document attached';
-      }
-    });
-  }
-
-  // Next Button Event Handler
+// Next Button Event Handler
   if (btnNext) {
     btnNext.addEventListener('click', (e) => {
       e.preventDefault();

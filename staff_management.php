@@ -230,29 +230,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     }
                                 }
 
-                                $generatedUsername = strtolower(explode('@', $reg['email'])[0]);
-                                $uCheckStmt = $database->prepare('SELECT id FROM users WHERE username = :u LIMIT 1');
-                                $uCheckStmt->execute(['u' => $generatedUsername]);
-                                if ($uCheckStmt->fetchColumn() !== false) {
-                                    $generatedUsername .= '_' . mt_rand(100, 999);
-                                }
-
-                                $userInsert = $database->prepare(
-                                    'INSERT INTO users (username, email, first_name, last_name, telephone_number, image_path, password_hash, role_id, school_id, status)
-                                     VALUES (:u, :e, :fn, :ln, :tel, :img, :hash, :role_id, :school_id, "active")'
-                                );
-                                $userInsert->execute([
-                                    'u' => $generatedUsername,
-                                    'e' => $reg['email'],
-                                    'fn' => $reg['first_name'],
-                                    'ln' => $reg['last_name'],
-                                    'tel' => $reg['phone'],
-                                    'img' => $photoPath,
-                                    'hash' => password_hash('Welcome@' . date('Y'), PASSWORD_DEFAULT),
-                                    'role_id' => $roleId,
-                                    'school_id' => $reg['school_id'],
-                                ]);
-                                $newUserId = (int) $database->lastInsertId();
+                                // Policy enforcement: Staff members must NOT have dashboard access (users table credentials)
+                                // Automatically remove any existing user login credentials for this staff member's email
+                                $delUserStmt = $database->prepare('DELETE FROM users WHERE email = :e AND school_id = :school_id');
+                                $delUserStmt->execute(['e' => $reg['email'], 'school_id' => $reg['school_id']]);
+                                $newUserId = null;
 
                                 $hireDateVal = $reg['hire_date'];
                                 $todayStr = (new DateTimeImmutable('today'))->format('Y-m-d');
@@ -391,8 +373,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if ($existingId !== false && $existingId > 0) {
                             $upsert = $database->prepare(
                                 'UPDATE staff_members
-                                 SET school_id = :school_id,
-                                     first_name = :first_name,
+                                 SET first_name = :first_name,
                                      last_name = :last_name,
                                      sdms_code = :sdms_code,
                                      email = :email,
@@ -409,7 +390,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                  WHERE id = :id AND school_id = :school_id'
                             );
                             $upsert->execute([
-                                'school_id' => $selectedSchoolId,
                                 'first_name' => $formData['first_name'],
                                 'last_name' => $formData['last_name'],
                                 'sdms_code' => $employeeCodeValue,
@@ -424,6 +404,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'salary' => $salaryValue,
                                 'address' => $formData['address'] !== '' ? $formData['address'] : null,
                                 'id' => $existingId,
+                                'school_id' => $selectedSchoolId,
                             ]);
                             if ($upsert->rowCount() > 0) {
                                 scms_audit_log('staff_updated', 'staff_member', $existingId, [
