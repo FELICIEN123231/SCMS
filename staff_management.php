@@ -687,9 +687,15 @@ try {
                     </form>
 
                     <section class="table-card">
+
                         <div class="card-header">
                             <h2 class="card-title">Staff List <span>(<?= (int) $summaryCounts['total'] ?>)</span></h2>
-                            <span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <?= scms_escape($schoolName) ?></span>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <?= scms_escape($schoolName) ?></span>
+                                <a class="staff-table-print-btn d-print-none" href="staff_report_print.php?school_id=<?= (int) $selectedSchoolId ?><?= $searchTerm !== '' ? '&amp;search=' . urlencode($searchTerm) : '' ?>&amp;autoprint=1" target="_blank" title="Open printable Staff Personnel Report">
+                                    <i class="fa-solid fa-print" aria-hidden="true"></i> Print List
+                                </a>
+                            </div>
                         </div>
                     <div class="table-wrap">
                         <table id="staffTable" class="table table-hover staff-table" aria-label="Staff records table">
@@ -782,9 +788,9 @@ try {
                         <a class="quick-action" href="#staffTable">
                             <i class="fa-regular fa-address-card" aria-hidden="true"></i> Browse Staff List
                         </a>
-                        <button class="quick-action" type="button" onclick="window.print()">
+                        <a class="quick-action" href="staff_report_print.php?school_id=<?= (int) $selectedSchoolId ?><?= $searchTerm !== '' ? '&amp;search=' . urlencode($searchTerm) : '' ?>&amp;autoprint=1" target="_blank">
                             <i class="fa-solid fa-print" aria-hidden="true"></i> Print Staff List
-                        </button>
+                        </a>
                         <a class="quick-action" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">
                             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear Search
                         </a>

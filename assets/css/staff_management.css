@@ -850,26 +850,6 @@ tbody td {
   }
 }
 
-/* Print Styles */
-@media print {
-  .scms-sidebar,
-  .topbar button,
-  .table-actions {
-    display: none !important;
-  }
-
-  .content {
-    margin-left: 0 !important;
-    width: 100% !important;
-  }
-
-  .card,
-  .table-card {
-    box-shadow: none;
-    border: 1px solid #ccc;
-  }
-}
-
 /* Utility Classes */
 .text-center { text-align: center; }
 .text-right { text-align: right; }
@@ -1875,38 +1855,6 @@ tbody td {
 }
 
 /* ==========================================================================
-   PRINT STYLES
-   ========================================================================== */
-
-@media print {
-  .scms-sidebar,
-  .topbar button,
-  .table-actions,
-  .filter-bar,
-  .modal-overlay {
-    display: none !important;
-  }
-
-  .content {
-    margin-left: 0 !important;
-    width: 100% !important;
-    padding: 0 !important;
-  }
-
-  .card,
-  .table-card,
-  .form-card {
-    box-shadow: none !important;
-    border: 1px solid #ccc !important;
-    page-break-inside: avoid;
-  }
-
-  body {
-    background: #fff !important;
-    color: #000 !important;
-  }
-}
-/* ==========================================================================
    INTERACTIVE COLOR SCHEMES
    ========================================================================== */
 
@@ -2317,6 +2265,27 @@ tr.color-highlight-yellow:hover { background: rgba(245, 158, 11, 0.08); }
 .staff-management-page .card-title span { font-weight: 600; }
 .staff-management-page .school-label { color: #6481ad; font-size: 10px; }
 .staff-management-page .school-label i { margin-right: 4px; }
+.staff-management-page .staff-table-print-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #123b78;
+  background: #f0f7ff;
+  border: 1px solid #cbe0fc;
+  border-radius: var(--sm-radius-sm, 6px);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.staff-management-page .staff-table-print-btn:hover {
+  background: #e1effe;
+  border-color: #93c5fd;
+  color: #1e40af;
+}
 .staff-management-page .table-wrap { overflow-x: auto; }
 .staff-management-page #staffTable {
   width: 100%;
@@ -2533,18 +2502,7 @@ tr.color-highlight-yellow:hover { background: rgba(245, 158, 11, 0.08); }
   .staff-management-page .staff-side-column { grid-template-columns: minmax(0, 1fr); }
   .staff-management-page .recent-card { grid-column: auto; }
 }
-@media print {
-  .staff-management-page .scms-sidebar,
-  .staff-management-page .topbar,
-  .staff-management-page .page-header .cta,
-  .staff-management-page .filter-toolbar,
-  .staff-management-page .staff-side-column,
-  .staff-management-page .row-actions,
-  .staff-management-page .dataTables_wrapper .row:last-child { display: none !important; }
-  .staff-management-page main.content { width: 100%; margin: 0; padding: 0; }
-  .staff-management-page .dashboard-grid { display: block; }
-  .staff-management-page .table-card { box-shadow: none; }
-}
+
 
 .students-page #studentsTable .name-cell strong {
   text-decoration: none;
