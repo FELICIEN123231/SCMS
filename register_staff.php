@@ -557,9 +557,15 @@ $csrfToken = scms_csrf_token();
             <i class="fa-solid fa-arrow-left"></i>
             <span>Return to SCMS Home</span>
         </a>
-        <div class="secure-badge">
-            <i class="fa-solid fa-shield-halved"></i>
-            <span>Institutional Registry &bull; Encrypted</span>
+        <div style="display:flex;align-items:center;gap:16px;">
+            <a href="track_application.php" class="back-link" style="color:var(--primary,#2563eb);font-weight:600;">
+                <i class="fa-solid fa-location-crosshairs"></i>
+                <span>Track Application</span>
+            </a>
+            <div class="secure-badge">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Institutional Registry &bull; Encrypted</span>
+            </div>
         </div>
     </div>
 
@@ -632,8 +638,9 @@ $csrfToken = scms_csrf_token();
                 <i class="fa-solid fa-envelope"></i> Formal confirmation and status updates will be sent to <strong><?= scms_escape($formValues['email']) ?></strong>.
             </div>
 
-            <div class="success-actions">
-                <a class="btn-primary" href="home.php"><i class="fa-solid fa-house"></i> Return to Homepage</a>
+            <div class="success-actions" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+                <a class="btn-primary" href="track_application.php?token=<?= urlencode((string)$submittedTrackingCode) ?>"><i class="fa-solid fa-location-crosshairs"></i> Track Application Status</a>
+                <a class="btn-secondary" href="home.php" style="text-decoration:none;"><i class="fa-solid fa-house"></i> Return to Homepage</a>
             </div>
         </div>
     <?php elseif ($trackedRecord && in_array($trackedRecord['status'], ['pending', 'approved', 'rejected'], true)): ?>

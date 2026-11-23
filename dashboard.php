@@ -193,6 +193,41 @@ try {
     );
     $recentStatement->execute($isSuperAdmin ? [] : ['school_id' => scms_current_tenant()]);
     $recentUsers = $recentStatement->fetchAll();
+
+    // Registration pipeline stats (for dashboard widget)
+    $registrationPipelineStats = ['pending' => 0, 'action_required' => 0, 'total' => 0];
+    $registrationQueueItems = [];
+    if ($canViewStaff && !$isSuperAdmin) {
+        $pipelineScope = $isSuperAdmin ? '' : ' WHERE school_id = :school_id AND status IN (\'pending\', \'action_required\')';
+        $pipelineParams = $isSuperAdmin ? [] : ['school_id' => scms_current_tenant()];
+        $pipelineStmt = $database->prepare(
+            'SELECT
+               COALESCE(SUM(CASE WHEN status = \'pending\' THEN 1 ELSE 0 END), 0) AS pending,
+               COALESCE(SUM(CASE WHEN status = \'action_required\' THEN 1 ELSE 0 END), 0) AS action_required,
+               COUNT(*) AS total
+             FROM staff_registrations' . $pipelineScope
+        );
+        $pipelineStmt->execute($pipelineParams);
+        $pipelineRow = $pipelineStmt->fetch();
+        if ($pipelineRow !== false) {
+            $registrationPipelineStats = [
+                'pending'         => (int) $pipelineRow['pending'],
+                'action_required' => (int) $pipelineRow['action_required'],
+                'total'           => (int) $pipelineRow['total'],
+            ];
+        }
+
+        $queueStmt = $database->prepare(
+            'SELECT id, first_name, last_name, department, role, status, created_at,
+                    TIMESTAMPDIFF(HOUR, created_at, NOW()) AS hours_in_queue
+             FROM staff_registrations
+             WHERE school_id = :school_id AND status IN (\'pending\', \'action_required\')
+             ORDER BY created_at ASC
+             LIMIT 3'
+        );
+        $queueStmt->execute(['school_id' => scms_current_tenant()]);
+        $registrationQueueItems = $queueStmt->fetchAll();
+    }
 } catch (PDOException $exception) {
     error_log('SCMS dashboard data error: ' . $exception->getMessage());
     http_response_code(503);
@@ -216,6 +251,14 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
   <link rel="stylesheet" href="assets/css/normalize.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="login.css">
+  <style>
+    .scms-registration-pipeline-panel .scms-pipeline-kpis{display:flex;gap:1rem;padding:0.75rem 0;border-bottom:1px solid var(--border-subtle,#e2e8f0);margin-bottom:0.25rem}
+    .scms-pipeline-kpi{flex:1;text-align:center;padding:0.5rem;border-radius:8px;background:var(--bg-subtle,#f8fafc)}
+    .scms-pipeline-kpi strong{display:block;font-size:1.5rem;font-weight:700;color:var(--primary,#2563eb);line-height:1.2}
+    .scms-pipeline-kpi span{font-size:0.75rem;color:var(--text-muted,#64748b)}
+    .scms-pipeline-kpi-orange strong{color:#d97706}
+    .scms-pipeline-kpi-muted strong{color:var(--text-body,#334155)}
+  </style>
 </head>
 <body class="dashboard-body">
     <?php include __DIR__ . '/sidebar.php'; ?>
@@ -583,6 +626,63 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
               <div class="scms-school-detail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg><span><strong>Active Accounts</strong><small><?= number_format($totalUsers) ?> in this workspace</small></span></div>
             </div>
           </article>
+
+          <?php if ($canViewStaff && !$isSuperAdmin): ?>
+          <article class="scms-panel scms-registration-pipeline-panel">
+            <header class="scms-panel-heading">
+              <h2>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+                Registration Pipeline
+              </h2>
+              <a href="staff_registrations.php" class="scms-panel-link">View Queue</a>
+            </header>
+
+            <div class="scms-pipeline-kpis">
+              <div class="scms-pipeline-kpi">
+                <strong><?= number_format($registrationPipelineStats['pending']) ?></strong>
+                <span>Pending</span>
+              </div>
+              <div class="scms-pipeline-kpi scms-pipeline-kpi-orange">
+                <strong><?= number_format($registrationPipelineStats['action_required']) ?></strong>
+                <span>Action Required</span>
+              </div>
+              <div class="scms-pipeline-kpi scms-pipeline-kpi-muted">
+                <strong><?= number_format($registrationPipelineStats['total']) ?></strong>
+                <span>Active Total</span>
+              </div>
+            </div>
+
+            <?php if ($registrationQueueItems !== []): ?>
+            <div class="scms-activity-list" style="margin-top:0.75rem">
+              <?php foreach ($registrationQueueItems as $queueItem): ?>
+              <?php
+                $qHours = (int) $queueItem['hours_in_queue'];
+                $qWait = $qHours < 1 ? 'Just now' : ($qHours < 24 ? $qHours . 'h waiting' : floor($qHours / 24) . 'd waiting');
+                $qStatus = $queueItem['status'];
+                $qStatusColor = $qStatus === 'action_required' ? '#d97706' : '#2563eb';
+                $qStatusBg = $qStatus === 'action_required' ? '#fffbeb' : '#eff6ff';
+              ?>
+              <a href="review_staff_registration.php?id=<?= (int) $queueItem['id'] ?>" class="scms-activity-row" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:0.75rem">
+                <span class="scms-activity-icon" style="background:<?= $qStatusBg ?>;color:<?= $qStatusColor ?>">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-6 9v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1H3Z"/></svg>
+                </span>
+                <span class="scms-activity-copy">
+                  <strong><?= scms_escape($queueItem['first_name'] . ' ' . $queueItem['last_name']) ?></strong>
+                  <?= scms_escape(ucwords($queueItem['department'] ?? '') . ' · ' . ucwords(str_replace('_', ' ', $queueItem['role'] ?? ''))) ?>
+                </span>
+                <time class="scms-activity-time" style="margin-left:auto;white-space:nowrap"><?= scms_escape($qWait) ?></time>
+              </a>
+              <?php endforeach; ?>
+            </div>
+            <?php else: ?>
+            <div class="scms-activity-empty" style="padding:1.5rem;text-align:center;color:var(--text-muted,#64748b)">
+              <div style="font-size:1.5rem;margin-bottom:0.35rem">✨</div>
+              <strong style="display:block;color:var(--text-title,#0f172a);font-size:0.9rem">No pending registrations</strong>
+              <small>All incoming applications have been actioned.</small>
+            </div>
+            <?php endif; ?>
+          </article>
+          <?php endif; ?>
         </section>
 
         <footer class="scms-footer">
