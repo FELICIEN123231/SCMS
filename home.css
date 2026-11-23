@@ -394,12 +394,12 @@ body.home-page {
 
 /* Hero Heading */
 .home-page .hero-headline {
-  font-size: clamp(38px, 5.2vw, 62px);
+  font-size: clamp(30px, 4.16vw, 50px);
   font-weight: 800;
   letter-spacing: -0.035em;
-  line-height: 1.1;
+  line-height: 1.15;
   color: var(--scms-navy-950);
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 
 .home-page .hero-headline .text-gradient {
