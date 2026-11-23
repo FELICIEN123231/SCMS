@@ -323,7 +323,7 @@ function maskName(string $name): string {
       <?php elseif ($status === 'approved'): ?>
       <div class="sr-track-notes sr-notes-success">
         <h3><i class="fas fa-star"></i> Welcome to the team!</h3>
-        <p>Your application has been approved. Please contact your school's HR department or check your email for onboarding instructions and your staff credentials.</p>
+        <p>Your application has been approved. If there is any other enquiry don't hestate to contact CEO and faunder Mr. FELICIEN MBONIMPA.</p>
       </div>
       <?php endif; ?>
 

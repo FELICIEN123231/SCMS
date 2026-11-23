@@ -391,6 +391,24 @@ $academicYear = $currentDate->format('Y') . ' - ' . $currentDate->modify('+1 yea
             </section>
 
             <section class="platform-panel">
+              <header class="platform-panel-header"><h2>Student &amp; Staff Registration Trend</h2><span class="scms-period-select">This Year</span></header>
+              <div class="platform-trend-legend">
+                <span class="scms-legend-item" data-trend-legend="students"><i class="scms-legend-mark"></i>Students</span>
+                <span class="scms-legend-item" data-trend-legend="staff"><i class="scms-legend-mark purple"></i>Staff</span>
+              </div>
+              <svg class="scms-chart" id="dashboardRegistrationChart" viewBox="0 0 520 190" preserveAspectRatio="none" role="img" aria-label="Monthly student and staff registrations this year">
+                <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".12"/><stop offset="1" stop-color="#3b82f6" stop-opacity=".01"/></linearGradient></defs>
+                <path class="gridline" d="M30 10H510M30 46H510M30 82H510M30 118H510M30 154H510M30 10V154M78 10V154M126 10V154M174 10V154M222 10V154M270 10V154M318 10V154M366 10V154M414 10V154M462 10V154M510 10V154"/>
+                <text x="0" y="157" data-trend-tick="0">0</text><text x="0" y="121" data-trend-tick="25">0</text><text x="0" y="85" data-trend-tick="50">0</text><text x="0" y="49" data-trend-tick="75">0</text><text x="0" y="13" data-trend-tick="100">0</text>
+                <path class="chart-fill" id="dashboardTrendFill" d=""/>
+                <path class="chart-blue" id="dashboardTrendStudents" d=""/>
+                <path class="chart-purple" id="dashboardTrendStaff" d=""/>
+                <text x="26" y="177">Jan</text><text x="70" y="177">Feb</text><text x="114" y="177">Mar</text><text x="158" y="177">Apr</text><text x="202" y="177">May</text><text x="246" y="177">Jun</text><text x="290" y="177">Jul</text><text x="334" y="177">Aug</text><text x="378" y="177">Sep</text><text x="422" y="177">Oct</text><text x="466" y="177">Nov</text><text x="500" y="177">Dec</text>
+              </svg>
+              <div class="scms-chart-empty" id="dashboardRegistrationStatus" role="status" aria-live="polite">Loading registration history…</div>
+            </section>
+
+            <section class="platform-panel">
               <header class="platform-panel-header"><h2>Card Issuance Trend (Last 6 Months)</h2></header>
               <div class="platform-trend-legend"><span><i></i>Student cards</span><span><i class="purple"></i>Staff cards</span></div>
               <div class="platform-card-trend" id="platformCardTrend" aria-live="polite"><div class="platform-trend-placeholder"><strong>Loading card issuance history…</strong></div></div>

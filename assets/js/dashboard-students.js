@@ -42,14 +42,24 @@
         if (msg.type === 'invalidation') {
           scheduleFetch(200);
         } else if (msg.type === 'leader_ping') {
-          // Another tab is actively leading
-          if (isLeader && msg.tabId !== currentTabId) {
-            // Tie-break: lowest tabId wins
+          if (msg.tabId === currentTabId) return; // own echo
+          if (isLeader) {
+            // We are already leader — reply with our tabId so the sender can compare
+            broadcastChannel.postMessage({ type: 'leader_ack', tabId: currentTabId });
+            // Tie-break: highest numeric suffix wins, so keep only the lowest tabId
             if (msg.tabId < currentTabId) {
               resignLeadership();
             }
           }
+        } else if (msg.type === 'leader_ack') {
+          // We sent leader_ping and another tab acknowledged it is also leading
+          if (msg.tabId === currentTabId) return;
+          // The responding tab already holds the SSE; resign if it has a lower tabId
+          if (isLeader && msg.tabId < currentTabId) {
+            resignLeadership();
+          }
         } else if (msg.type === 'leader_resign') {
+          // The previous leader left; attempt to take over
           attemptLeadership();
         }
       };
@@ -409,7 +419,9 @@
     var bars = document.createElement('div');
     bars.className = 'platform-trend-bars';
     ordered.forEach(function (entry) {
-      var date = new Date(entry[0] + '-01T00:00:00');
+      // Parse YYYY-MM using local Date constructor to avoid UTC midnight offset shifting the month
+      var parts = entry[0].split('-');
+      var date = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, 1);
       var group = document.createElement('div');
       group.className = 'platform-trend-month';
       group.setAttribute('aria-label', new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(date));

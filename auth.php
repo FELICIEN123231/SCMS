@@ -37,32 +37,6 @@ function scms_start_session(): void
         throw new RuntimeException('Unable to start a secure session.');
     }
 }
-{
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        return;
-    }
-
-    if (headers_sent()) {
-        throw new RuntimeException('Session headers cannot be sent after output.');
-    }
-
-    $isSecure = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-    ini_set('session.use_strict_mode', '1');
-    ini_set('session.use_only_cookies', '1');
-    ini_set('session.use_trans_sid', '0');
-    session_name('SCMSSESSID');
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'secure' => $isSecure,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-
-    if (!session_start()) {
-        throw new RuntimeException('Unable to start a secure session.');
-    }
-}
 
 function scms_csrf_token(): string
 {

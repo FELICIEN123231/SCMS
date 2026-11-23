@@ -218,7 +218,7 @@ try {
         $cardTrendQuery = $database->prepare(
             "SELECT DATE_FORMAT(created_at, '%Y-%m') AS month, card_type, COUNT(*) AS total
              FROM id_cards
-             " . ($isSuperAdmin ? '' : 'WHERE school_id = :school_id AND') . "
+             " . ($isSuperAdmin ? 'WHERE' : 'WHERE school_id = :school_id AND') . "
                  created_at >= DATE_FORMAT(DATE_SUB(CURRENT_DATE(), INTERVAL 5 MONTH), '%Y-%m-01')
              GROUP BY DATE_FORMAT(created_at, '%Y-%m'), card_type
              ORDER BY month, card_type"
@@ -270,23 +270,12 @@ try {
             $schoolCounts
         );
 
-        $platformStudentMetrics = $database->query(
-            "SELECT COUNT(*) AS total,
-                    COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active
-             FROM students"
-        )->fetch();
-        $platformStaffMetrics = $database->query(
-            "SELECT COUNT(*) AS total,
-                    COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active
-             FROM staff_members"
-        )->fetch();
-
         $platformStats = [
             'schools' => (int) $database->query("SELECT COUNT(*) FROM schools WHERE status != 'archived'")->fetchColumn(),
-            'students' => (int) ($platformStudentMetrics['total'] ?? 0),
-            'active_students' => (int) ($platformStudentMetrics['active'] ?? 0),
-            'staff' => (int) ($platformStaffMetrics['total'] ?? 0),
-            'active_staff' => (int) ($platformStaffMetrics['active'] ?? 0),
+            'students' => (int) ($metrics['students']['total'] ?? 0),
+            'active_students' => (int) ($metrics['students']['active'] ?? 0),
+            'staff' => (int) ($metrics['staff']['total'] ?? 0),
+            'active_staff' => (int) ($metrics['staff']['active'] ?? 0),
             'users' => (int) $database->query("SELECT COUNT(*) FROM users WHERE status = 'active'")->fetchColumn(),
             'cards' => (int) ($cardMetrics['total'] ?? 0),
             'active_cards' => (int) ($cardMetrics['active'] ?? 0),
