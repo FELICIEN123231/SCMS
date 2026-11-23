@@ -878,6 +878,90 @@ body.register-page {
 /* --------------------------------------------------------------------------
    Review Summary & Declaration (Step 5)
    -------------------------------------------------------------------------- */
+.review-identity-card {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  background: var(--sr-bg-card, #ffffff);
+  border: 1px solid var(--sr-border, #e2e8f0);
+  border-radius: var(--sr-radius-lg, 14px);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--sr-shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.06));
+}
+
+.review-photo-box {
+  width: 90px;
+  height: 115px; /* 3:4 aspect ratio */
+  border-radius: var(--sr-radius-md, 10px);
+  overflow: hidden;
+  border: 2px solid var(--sr-border, #e2e8f0);
+  background: var(--sr-bg-subtle, #f8fafc);
+  flex-shrink: 0;
+  box-shadow: var(--sr-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.04));
+}
+
+.review-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.review-identity-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.review-badge-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sr-primary, #2563eb);
+  background: var(--sr-primary-subtle, rgba(37, 99, 235, 0.08));
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  margin-bottom: 0.4rem;
+}
+
+.review-identity-name {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--sr-text-title, #0f172a);
+  margin-bottom: 0.5rem;
+  line-height: 1.3;
+}
+
+.review-identity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+
+.review-identity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+}
+
+.review-pill-label {
+  color: var(--sr-text-muted, #64748b);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.review-pill-value {
+  color: var(--sr-text-title, #0f172a);
+  font-weight: 600;
+}
+
 .review-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

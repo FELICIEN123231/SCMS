@@ -137,6 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const dept = document.getElementById('department');
       const role = document.getElementById('role');
       const hireDate = document.getElementById('hire_date');
+      const sdms = document.getElementById('sdms_code');
 
       if (!dept || dept.value.trim() === '') {
         markInvalid(dept, 'Department is required.');
@@ -148,6 +149,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (!hireDate || !hireDate.value) {
         markInvalid(hireDate, 'Anticipated start date is required.');
+        isValid = false;
+      }
+      if (!sdms || sdms.value.trim() === '') {
+        markInvalid(sdms, 'SDMS code is mandatory and must be entered before proceeding.');
+        isValid = false;
+      } else if (!/^\d{10,12}$/.test(sdms.value.trim())) {
+        markInvalid(sdms, 'SDMS code must be exactly 10 to 12 numeric digits.');
         isValid = false;
       }
     }
@@ -185,6 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const roleSel = document.getElementById('role');
     const roleName = roleSel ? roleSel.options[roleSel.selectedIndex]?.text : '';
     const hireDate = document.getElementById('hire_date')?.value || '';
+    const sdmsCode = document.getElementById('sdms_code')?.value?.trim() || '';
 
     const fullName = [firstName, middleName, lastName].filter(Boolean).join(' ');
 
@@ -195,6 +204,20 @@ document.addEventListener('DOMContentLoaded', () => {
     setSummaryText('sum-dept', department);
     setSummaryText('sum-role', roleName);
     setSummaryText('sum-hire-date', hireDate);
+    setSummaryText('sum-sdms', sdmsCode || 'Not provided');
+
+    // ID Badge Header Preview Fields
+    setSummaryText('sum-badge-name', fullName || 'Applicant Name');
+    setSummaryText('sum-badge-role', roleName || 'Staff Member');
+    setSummaryText('sum-badge-dept', department || 'General');
+    setSummaryText('sum-badge-sdms', sdmsCode || 'Not provided');
+
+    // Synchronize Staff Image Preview to Step 5
+    const photoPreviewEl = document.getElementById('photo-preview-img');
+    const sumPhotoEl = document.getElementById('sum-photo-preview');
+    if (photoPreviewEl && sumPhotoEl && photoPreviewEl.src) {
+      sumPhotoEl.src = photoPreviewEl.src;
+    }
   }
 
   function setSummaryText(id, text) {
@@ -223,10 +246,58 @@ document.addEventListener('DOMContentLoaded', () => {
         const reader = new FileReader();
         reader.onload = (evt) => {
           photoPreview.src = evt.target.result;
+          const sumPhoto = document.getElementById('sum-photo-preview');
+          if (sumPhoto) sumPhoto.src = evt.target.result;
         };
         reader.readAsDataURL(file);
       } else {
         if (photoFilename) photoFilename.textContent = 'No file selected';
+      }
+    });
+  }
+
+  // SDMS Code Input Restriction (Digits only, max 12 digits)
+  const sdmsInput = document.getElementById('sdms_code');
+  if (sdmsInput) {
+    sdmsInput.addEventListener('input', (e) => {
+      // Strip any non-digit characters immediately
+      let val = e.target.value.replace(/\D/g, '');
+      if (val.length > 12) {
+        val = val.substring(0, 12);
+      }
+      e.target.value = val;
+
+      // Auto-clear invalid error when valid 10-12 digits are reached
+      if (val.length >= 10 && val.length <= 12) {
+        sdmsInput.classList.remove('is-invalid');
+        const parent = sdmsInput.closest('.form-group');
+        const errDiv = parent ? parent.querySelector('.field-error') : null;
+        if (errDiv) errDiv.style.display = 'none';
+      }
+    });
+
+    sdmsInput.addEventListener('keypress', (e) => {
+      // Prevent non-numeric characters from being typed
+      if (!/\d/.test(e.key) && !['Backspace', 'ArrowLeft', 'ArrowRight', 'Tab', 'Delete'].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
+
+    // Immediate blur validation: feedback right away if fewer than 10 digits
+    sdmsInput.addEventListener('blur', () => {
+      const val = sdmsInput.value.trim();
+      if (!val) {
+        markInvalid(sdmsInput, 'SDMS code is mandatory and must be entered before proceeding.');
+      } else if (!/^\d{10,12}$/.test(val)) {
+        markInvalid(sdmsInput, `SDMS code must be between 10 and 12 digits (currently ${val.length} digit${val.length === 1 ? '' : 's'}).`);
+      }
+    });
+
+    // Prevent enter key from skipping validation
+    sdmsInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (btnNext) btnNext.click();
       }
     });
   }

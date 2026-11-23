@@ -806,6 +806,17 @@ $age = $today->diff($dob)->y;
                     </div>
 
                     <div class="modal-body">
+                        <div class="p-3 mb-3 rounded-3 bg-light border d-flex align-items-center gap-3">
+                            <img src="<?= scms_escape($registration['profile_image_path']) ?>" alt="Staff Photo" class="rounded-3 border" style="width: 60px; height: 75px; object-fit: cover;">
+                            <div>
+                                <h6 class="mb-1 fw-bold"><?= scms_escape($registration['first_name'] . ' ' . $registration['last_name']) ?></h6>
+                                <div class="small text-muted mb-1"><?= scms_escape(ucwords($registration['department'] ?? 'General')) ?> &bull; <?= scms_escape(ucwords(str_replace('_', ' ', $registration['role'] ?? 'Staff'))) ?></div>
+                                <div class="small font-monospace text-primary">
+                                    <i class="fa-solid fa-hashtag me-1"></i><strong>SDMS Code:</strong> <?= scms_escape($registration['sdms_code'] ?: 'Not provided (will be assigned below)') ?>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label for="employeeCode" class="form-label fw-semibold">Employee / SDMS Code <span class="text-danger">*</span></label>

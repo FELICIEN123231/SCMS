@@ -139,6 +139,14 @@ function validate_registration(array $data, array $files, PDO $db, ?int $exclude
         $errors[] = 'Please enter a valid start date.';
     }
 
+    // SDMS Code validation: Mandatory, exactly 10 to 12 numeric digits
+    $sdms = trim((string)($data['sdms_code'] ?? ''));
+    if ($sdms === '') {
+        $errors[] = 'SDMS / National Teacher ID Code is mandatory.';
+    } elseif (!preg_match('/^\d{10,12}$/', $sdms)) {
+        $errors[] = 'SDMS Code must be between 10 and 12 numeric digits only.';
+    }
+
     // -----------------------------------------------------------------
     // 7️⃣ File uploads (profile photo & documents)
     // -----------------------------------------------------------------
@@ -406,7 +414,8 @@ $formValues = [
     'role'                 => 'teacher',
     'employment_type'      => 'full_time',
     'sdms_code'            => '',
-    'hire_date'            => date('Y-m-d')
+    'hire_date'            => date('Y-m-d'),
+    'profile_image_path'   => 'assets/images/staff-placeholder.svg'
 ];
 
 // Tracking token lookup (for amendment or status check)
@@ -431,7 +440,8 @@ if ($trackingToken !== '') {
             'role'                 => $trackedRecord['role'],
             'employment_type'      => $trackedRecord['employment_type'],
             'sdms_code'            => $trackedRecord['sdms_code'] ?? '',
-            'hire_date'            => $trackedRecord['hire_date']
+            'hire_date'            => $trackedRecord['hire_date'],
+            'profile_image_path'   => $trackedRecord['profile_image_path'] ?: 'assets/images/staff-placeholder.svg'
         ];
     }
 }
@@ -547,8 +557,8 @@ $csrfToken = scms_csrf_token();
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="assets/css/theme.css">
-    <link rel="stylesheet" href="assets/css/staff_register.css">
-    <script src="assets/js/staff_register.js" defer></script>
+    <link rel="stylesheet" href="assets/css/staff_register.css?v=<?= filemtime(__DIR__ . '/assets/css/staff_register.css') ?>">
+    <script src="assets/js/staff_register.js?v=<?= filemtime(__DIR__ . '/assets/js/staff_register.js') ?>" defer></script>
 </head>
 <body class="register-page">
 <div class="register-container">
@@ -915,9 +925,16 @@ $csrfToken = scms_csrf_token();
                                 <input class="form-control" type="date" id="hire_date" name="hire_date" value="<?= scms_escape($formValues['hire_date']) ?>" required>
                             </div>
                             <div class="form-group col-full">
-                                <label for="sdms_code">SDMS / National Teacher ID Code <span class="optional-tag">Optional</span></label>
-                                <input class="form-control" type="text" id="sdms_code" name="sdms_code" value="<?= scms_escape($formValues['sdms_code']) ?>" placeholder="e.g. 251434566445">
-                                <span class="field-hint">State Department / SDMS unique identification number if already assigned.</span>
+                                <label for="sdms_code">SDMS Code <span class="required-mark">*</span></label>
+                                <input class="form-control" type="text" id="sdms_code" name="sdms_code" 
+                                       value="<?= scms_escape($formValues['sdms_code']) ?>" 
+                                       placeholder="Enter 10 to 12 digit numeric code (e.g. 251434566445)" 
+                                       inputmode="numeric" 
+                                       pattern="[0-9]{10,12}" 
+                                       minlength="10" 
+                                       maxlength="12" 
+                                       required>
+                                <span class="field-hint">Mandatory: Unique 10 to 12 numeric digit  SDMS identification number.</span>
                             </div>
                         </div>
                     </div>
@@ -935,7 +952,7 @@ $csrfToken = scms_csrf_token();
                             <div class="photo-upload-container">
                                 <div class="photo-preview-wrapper">
                                     <div class="photo-preview-box">
-                                        <img id="photo-preview-img" src="assets/images/staff-placeholder.svg" alt="Preview portrait">
+                                        <img id="photo-preview-img" src="assets/images/staff-placeholder.svg" alt="Preview portrait" onerror="this.src='assets/images/staff-placeholder.svg'">
                                         <label for="profile_image" class="photo-preview-overlay">
                                             <i class="fa-solid fa-camera"></i>
                                             <span>Upload Photo</span>
@@ -997,6 +1014,31 @@ $csrfToken = scms_csrf_token();
                         <p>Carefully verify your submitted details before transmitting to school administrators.</p>
                     </div>
                     <div class="wizard-card-body">
+                        <!-- Identity & ID Badge Preview Card -->
+                        <div class="review-identity-card">
+                            <div class="review-photo-box">
+                                <img id="sum-photo-preview" src="<?= scms_escape($formValues['profile_image_path']) ?>" alt="Staff portrait preview" onerror="this.src='assets/images/staff-placeholder.svg'">
+                            </div>
+                            <div class="review-identity-info">
+                                <span class="review-badge-tag"><i class="fa-solid fa-id-badge"></i> Staff ID Card Preview</span>
+                                <h3 id="sum-badge-name" class="review-identity-name"><?= scms_escape($formValues['first_name'] ? trim($formValues['first_name'] . ' ' . $formValues['last_name']) : 'Applicant Name') ?></h3>
+                                <div class="review-identity-meta">
+                                    <div class="review-identity-pill">
+                                        <span class="review-pill-label"><i class="fa-solid fa-hashtag"></i> SDMS Code:</span>
+                                        <strong id="sum-badge-sdms" class="review-pill-value font-monospace"><?= scms_escape($formValues['sdms_code'] ?: 'Not provided') ?></strong>
+                                    </div>
+                                    <div class="review-identity-pill">
+                                        <span class="review-pill-label"><i class="fa-solid fa-user-tag"></i> Role:</span>
+                                        <strong id="sum-badge-role" class="review-pill-value"><?= scms_escape(ucwords(str_replace('_', ' ', $formValues['role'] ?: 'Staff'))) ?></strong>
+                                    </div>
+                                    <div class="review-identity-pill">
+                                        <span class="review-pill-label"><i class="fa-solid fa-building"></i> Department:</span>
+                                        <strong id="sum-badge-dept" class="review-pill-value"><?= scms_escape($formValues['department'] ?: 'General') ?></strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="review-grid">
                             <div class="review-card">
                                 <div class="review-card-title"><i class="fa-solid fa-user-circle"></i> Personal Information</div>
@@ -1027,6 +1069,10 @@ $csrfToken = scms_csrf_token();
                                 <div class="review-item">
                                     <span class="review-label">Staff Role / Designation</span>
                                     <span class="review-value" id="sum-role">-</span>
+                                </div>
+                                <div class="review-item">
+                                    <span class="review-label">SDMS Code</span>
+                                    <span class="review-value font-monospace" id="sum-sdms"><?= scms_escape($formValues['sdms_code'] ?: 'Not provided') ?></span>
                                 </div>
                                 <div class="review-item">
                                     <span class="review-label">Anticipated Start Date</span>
