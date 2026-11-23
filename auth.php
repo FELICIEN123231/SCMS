@@ -111,8 +111,8 @@ function scms_resolve_academic_year_range(?string $yearParam): array
         'label'         => $label,
         'start_year'    => $startYear,
         'end_year'      => $endYear,
-        'start_date'    => sprintf('%04d-01-01 00:00:00', $startYear),
-        'end_date'      => sprintf('%04d-12-31 23:59:59', $startYear),
+        'start_date'    => sprintf('%04d-08-01 00:00:00', $startYear),
+        'end_date'      => sprintf('%04d-07-31 23:59:59', $endYear),
         'session_start' => sprintf('%04d-08-01 00:00:00', $startYear),
         'session_end'   => sprintf('%04d-07-31 23:59:59', $endYear),
     ];

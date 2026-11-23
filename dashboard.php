@@ -47,6 +47,17 @@ $platformStats = [
 $platformSchools = [];
 $platformActivity = [];
 
+$yearParam = isset($_GET['year']) ? trim((string) $_GET['year']) : null;
+$academicYearRange = scms_resolve_academic_year_range($yearParam);
+$academicYear = $academicYearRange['label'];
+$availableAcademicYears = scms_available_academic_years();
+$selectedSchoolId = null;
+if ($isSuperAdmin && isset($_GET['school_id']) && $_GET['school_id'] !== 'all' && is_numeric($_GET['school_id'])) {
+    $selectedSchoolId = (int) $_GET['school_id'];
+}
+$yearStart = $academicYearRange['start_date'];
+$yearEnd = $academicYearRange['end_date'];
+
 try {
     $database = scms_database();
 
@@ -55,20 +66,28 @@ try {
             "SELECT COUNT(*) FROM schools WHERE status != 'archived'"
         )->fetchColumn();
 
-        $platformStudentMetrics = $database->query(
+        $platformStudentMetrics = $database->prepare(
             "SELECT COUNT(*) AS total,
                     COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active
-             FROM students"
-        )->fetch();
-        $platformStats['students'] = (int) $platformStudentMetrics['total'];
-        $platformStats['active_students'] = (int) $platformStudentMetrics['active'];
-        $platformStaffMetrics = $database->query(
+             FROM students
+             WHERE COALESCE(enrollment_date, created_at) BETWEEN :year_start AND :year_end"
+        );
+        $platformStudentMetrics->execute(['year_start' => $yearStart, 'year_end' => $yearEnd]);
+        $platformStudentRow = $platformStudentMetrics->fetch();
+        $platformStats['students'] = (int) ($platformStudentRow['total'] ?? 0);
+        $platformStats['active_students'] = (int) ($platformStudentRow['active'] ?? 0);
+
+        $platformStaffMetrics = $database->prepare(
             "SELECT COUNT(*) AS total,
                     COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) AS active
-             FROM staff_members"
-        )->fetch();
-        $platformStats['staff'] = (int) $platformStaffMetrics['total'];
-        $platformStats['active_staff'] = (int) $platformStaffMetrics['active'];
+             FROM staff_members
+             WHERE COALESCE(hire_date, created_at) BETWEEN :year_start AND :year_end"
+        );
+        $platformStaffMetrics->execute(['year_start' => $yearStart, 'year_end' => $yearEnd]);
+        $platformStaffRow = $platformStaffMetrics->fetch();
+        $platformStats['staff'] = (int) ($platformStaffRow['total'] ?? 0);
+        $platformStats['active_staff'] = (int) ($platformStaffRow['active'] ?? 0);
+
         $platformStats['users'] = (int) $database->query(
             "SELECT COUNT(*) FROM users WHERE status = 'active'"
         )->fetchColumn();
@@ -76,16 +95,24 @@ try {
             'SELECT COUNT(DISTINCT name) FROM roles'
         )->fetchColumn();
 
-        $platformSchoolsStatement = $database->query(
+        $platformSchoolsStatement = $database->prepare(
             "SELECT s.id, s.name, s.status,
-                    (SELECT COUNT(*) FROM students st WHERE st.school_id = s.id) AS students,
-                    (SELECT COUNT(*) FROM staff_members sm WHERE sm.school_id = s.id) AS staff,
-                    (SELECT COUNT(*) FROM id_cards c WHERE c.school_id = s.id) AS cards
+                    (SELECT COUNT(*) FROM students st WHERE st.school_id = s.id AND COALESCE(st.enrollment_date, st.created_at) BETWEEN :st_start AND :st_end) AS students,
+                    (SELECT COUNT(*) FROM staff_members sm WHERE sm.school_id = s.id AND COALESCE(sm.hire_date, sm.created_at) BETWEEN :sm_start AND :sm_end) AS staff,
+                    (SELECT COUNT(*) FROM id_cards c WHERE c.school_id = s.id AND COALESCE(c.issue_date, c.created_at) BETWEEN :c_start AND :c_end) AS cards
              FROM schools s
              WHERE s.status != 'archived'
              ORDER BY s.name
              LIMIT 6"
         );
+        $platformSchoolsStatement->execute([
+            'st_start' => $yearStart,
+            'st_end'   => $yearEnd,
+            'sm_start' => $yearStart,
+            'sm_end'   => $yearEnd,
+            'c_start'  => $yearStart,
+            'c_end'    => $yearEnd,
+        ]);
         $platformSchools = $platformSchoolsStatement->fetchAll();
 
         $allSchoolsStatement = $database->query(
@@ -137,29 +164,43 @@ try {
         $totalUsers = (int) $metrics['total_users'];
     }
 
-    $recordScope = $isSuperAdmin ? '' : ' WHERE school_id = :school_id';
-    $recordParams = $isSuperAdmin ? [] : ['school_id' => scms_current_tenant()];
+    $targetTenantId = $isSuperAdmin ? $selectedSchoolId : scms_current_tenant();
+    $recordScope = $targetTenantId !== null ? 'school_id = :school_id AND ' : '';
+    $recordParams = $targetTenantId !== null ? ['school_id' => $targetTenantId] : [];
+    $dateParams = ['year_start' => $yearStart, 'year_end' => $yearEnd];
+    $combinedParams = $recordParams + $dateParams;
+
     if ($canViewStudents) {
         $studentCount = $database->prepare(
             'SELECT COUNT(*) AS total,
                     COALESCE(SUM(CASE WHEN status = \'active\' THEN 1 ELSE 0 END), 0) AS active
-             FROM students' . $recordScope
+             FROM students
+             WHERE ' . $recordScope . 'COALESCE(enrollment_date, created_at) BETWEEN :year_start AND :year_end'
         );
-        $studentCount->execute($recordParams);
+        $studentCount->execute($combinedParams);
         $studentMetrics = $studentCount->fetch();
-        $totalStudents = (int) $studentMetrics['total'];
-        $activeStudents = (int) $studentMetrics['active'];
+        $totalStudents = (int) ($studentMetrics['total'] ?? 0);
+        $activeStudents = (int) ($studentMetrics['active'] ?? 0);
+        if ($isSuperAdmin && $targetTenantId === null) {
+            $platformStats['students'] = $totalStudents;
+            $platformStats['active_students'] = $activeStudents;
+        }
     }
     if ($canViewStaff) {
         $staffCount = $database->prepare(
             'SELECT COUNT(*) AS total,
                     COALESCE(SUM(CASE WHEN status = \'active\' THEN 1 ELSE 0 END), 0) AS active
-             FROM staff_members' . $recordScope
+             FROM staff_members
+             WHERE ' . $recordScope . 'COALESCE(hire_date, created_at) BETWEEN :year_start AND :year_end'
         );
-        $staffCount->execute($recordParams);
+        $staffCount->execute($combinedParams);
         $staffMetrics = $staffCount->fetch();
-        $totalStaff = (int) $staffMetrics['total'];
-        $activeStaff = (int) $staffMetrics['active'];
+        $totalStaff = (int) ($staffMetrics['total'] ?? 0);
+        $activeStaff = (int) ($staffMetrics['active'] ?? 0);
+        if ($isSuperAdmin && $targetTenantId === null) {
+            $platformStats['staff'] = $totalStaff;
+            $platformStats['active_staff'] = $activeStaff;
+        }
     }
     if ($canViewCards) {
         $cardMetricsQuery = $database->prepare(
@@ -173,14 +214,15 @@ try {
                     COALESCE(SUM(CASE WHEN status = 'revoked' THEN 1 ELSE 0 END), 0) AS revoked,
                     COALESCE(SUM(CASE WHEN card_type = 'student' THEN 1 ELSE 0 END), 0) AS student,
                     COALESCE(SUM(CASE WHEN card_type = 'staff' THEN 1 ELSE 0 END), 0) AS staff
-             FROM id_cards" . $recordScope
+             FROM id_cards
+             WHERE " . $recordScope . "COALESCE(issue_date, created_at) BETWEEN :year_start AND :year_end"
         );
-        $cardMetricsQuery->execute($recordParams);
+        $cardMetricsQuery->execute($combinedParams);
         $cardMetrics = $cardMetricsQuery->fetch();
         foreach (array_keys($cardStats) as $metric) {
-            $cardStats[$metric] = (int) $cardMetrics[$metric];
+            $cardStats[$metric] = (int) ($cardMetrics[$metric] ?? 0);
         }
-        if ($isSuperAdmin) {
+        if ($isSuperAdmin && $targetTenantId === null) {
             $platformStats['cards'] = $cardStats['total'];
             $platformStats['active_cards'] = $cardStats['active'];
         }
@@ -241,14 +283,6 @@ try {
 
 $canManageUsers = $user['role'] === 'school_admin' || $isSuperAdmin;
 $currentDate = new DateTimeImmutable('now');
-$yearParam = isset($_GET['year']) ? trim((string) $_GET['year']) : null;
-$academicYearRange = scms_resolve_academic_year_range($yearParam);
-$academicYear = $academicYearRange['label'];
-$availableAcademicYears = scms_available_academic_years();
-$selectedSchoolId = null;
-if ($isSuperAdmin && isset($_GET['school_id']) && $_GET['school_id'] !== 'all' && is_numeric($_GET['school_id'])) {
-    $selectedSchoolId = (int) $_GET['school_id'];
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -464,7 +498,7 @@ if ($isSuperAdmin && isset($_GET['school_id']) && $_GET['school_id'] !== 'all' &
             </section>
 
             <section class="platform-panel">
-              <header class="platform-panel-header"><h2>Card Issuance Trend (Last 6 Months)</h2></header>
+              <header class="platform-panel-header"><h2 id="platformCardTrendTitle">Card Issuance Trend (<?= scms_escape($academicYear) ?>)</h2></header>
               <div class="platform-trend-legend"><span><i></i>Student cards</span><span><i class="purple"></i>Staff cards</span></div>
               <div class="platform-card-trend" id="platformCardTrend" aria-live="polite"><div class="platform-trend-placeholder"><strong>Loading card issuance history…</strong></div></div>
             </section>

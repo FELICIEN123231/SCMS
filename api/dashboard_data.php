@@ -51,12 +51,14 @@ try {
     $yearParam = isset($_GET['year']) ? (string) $_GET['year'] : null;
     $academicYear = scms_resolve_academic_year_range($yearParam);
     $yearStart = $academicYear['start_date'];
-    $nextYearStart = sprintf('%04d-01-01 00:00:00', $academicYear['start_year'] + 1);
+    $yearEnd = $academicYear['end_date'];
 
     $database = scms_database();
     $isScopedToSchool = $targetSchoolId !== null;
-    $scope = $isScopedToSchool ? ' WHERE school_id = :school_id' : '';
     $params = $isScopedToSchool ? ['school_id' => $targetSchoolId] : [];
+    $dateParams = ['year_start' => $yearStart, 'year_end' => $yearEnd];
+    $combinedParams = $params + $dateParams;
+
     $metrics = [];
     $students = null;
     $staff = null;
@@ -67,9 +69,11 @@ try {
         $countQuery = $database->prepare(
             'SELECT COUNT(*) AS total,
                     COALESCE(SUM(CASE WHEN status = \'active\' THEN 1 ELSE 0 END), 0) AS active
-             FROM students' . $scope
+             FROM students
+             WHERE ' . ($isScopedToSchool ? 'school_id = :school_id AND ' : '') . '
+                 COALESCE(enrollment_date, created_at) BETWEEN :year_start AND :year_end'
         );
-        $countQuery->execute($params);
+        $countQuery->execute($combinedParams);
         $metrics['students'] = $countQuery->fetch();
 
         $recentQuery = $database->prepare(
@@ -78,11 +82,12 @@ try {
                     s.status, s.updated_at, schools.name AS school_name
              FROM students s
              INNER JOIN schools ON schools.id = s.school_id
-             ' . ($isScopedToSchool ? 'WHERE s.school_id = :school_id' : '') . '
+             WHERE ' . ($isScopedToSchool ? 's.school_id = :school_id AND ' : '') . '
+                 COALESCE(s.enrollment_date, s.created_at) BETWEEN :year_start AND :year_end
              ORDER BY s.updated_at DESC, s.id DESC
              LIMIT 8'
         );
-        $recentQuery->execute($params);
+        $recentQuery->execute($combinedParams);
         $students = array_map(
             static function (array $student): array {
                 return [
@@ -102,16 +107,13 @@ try {
         );
 
         $trendQuery = $database->prepare(
-            'SELECT MONTH(created_at) AS month, COUNT(*) AS total
+            'SELECT MONTH(COALESCE(enrollment_date, created_at)) AS month, COUNT(*) AS total
              FROM students
-             ' . ($isScopedToSchool ? 'WHERE school_id = :school_id AND' : 'WHERE') . '
-                 created_at >= :year_start AND created_at < :next_year_start
-             GROUP BY MONTH(created_at)'
+             WHERE ' . ($isScopedToSchool ? 'school_id = :school_id AND ' : '') . '
+                 COALESCE(enrollment_date, created_at) BETWEEN :year_start AND :year_end
+             GROUP BY MONTH(COALESCE(enrollment_date, created_at))'
         );
-        $trendQuery->execute($params + [
-            'year_start' => $yearStart,
-            'next_year_start' => $nextYearStart,
-        ]);
+        $trendQuery->execute($combinedParams);
         $trends['students'] = array_map(
             static fn (array $row): array => [
                 'month' => (int) $row['month'],
@@ -125,9 +127,11 @@ try {
         $countQuery = $database->prepare(
             'SELECT COUNT(*) AS total,
                     COALESCE(SUM(CASE WHEN status = \'active\' THEN 1 ELSE 0 END), 0) AS active
-             FROM staff_members' . $scope
+             FROM staff_members
+             WHERE ' . ($isScopedToSchool ? 'school_id = :school_id AND ' : '') . '
+                 COALESCE(hire_date, created_at) BETWEEN :year_start AND :year_end'
         );
-        $countQuery->execute($params);
+        $countQuery->execute($combinedParams);
         $metrics['staff'] = $countQuery->fetch();
 
         $recentQuery = $database->prepare(
@@ -136,11 +140,12 @@ try {
                     s.updated_at, schools.name AS school_name
              FROM staff_members s
              INNER JOIN schools ON schools.id = s.school_id
-             ' . ($isScopedToSchool ? 'WHERE s.school_id = :school_id' : '') . '
+             WHERE ' . ($isScopedToSchool ? 's.school_id = :school_id AND ' : '') . '
+                 COALESCE(s.hire_date, s.created_at) BETWEEN :year_start AND :year_end
              ORDER BY s.updated_at DESC, s.id DESC
              LIMIT 8'
         );
-        $recentQuery->execute($params);
+        $recentQuery->execute($combinedParams);
         $staff = array_map(
             static function (array $member): array {
                 return [
@@ -163,16 +168,13 @@ try {
         );
 
         $trendQuery = $database->prepare(
-            'SELECT MONTH(created_at) AS month, COUNT(*) AS total
+            'SELECT MONTH(COALESCE(hire_date, created_at)) AS month, COUNT(*) AS total
              FROM staff_members
-             ' . ($isScopedToSchool ? 'WHERE school_id = :school_id AND' : 'WHERE') . '
-                 created_at >= :year_start AND created_at < :next_year_start
-             GROUP BY MONTH(created_at)'
+             WHERE ' . ($isScopedToSchool ? 'school_id = :school_id AND ' : '') . '
+                 COALESCE(hire_date, created_at) BETWEEN :year_start AND :year_end
+             GROUP BY MONTH(COALESCE(hire_date, created_at))'
         );
-        $trendQuery->execute($params + [
-            'year_start' => $yearStart,
-            'next_year_start' => $nextYearStart,
-        ]);
+        $trendQuery->execute($combinedParams);
         $trends['staff'] = array_map(
             static fn (array $row): array => [
                 'month' => (int) $row['month'],
@@ -194,9 +196,11 @@ try {
                     COALESCE(SUM(CASE WHEN status = 'revoked' THEN 1 ELSE 0 END), 0) AS revoked,
                     COALESCE(SUM(CASE WHEN card_type = 'student' THEN 1 ELSE 0 END), 0) AS student,
                     COALESCE(SUM(CASE WHEN card_type = 'staff' THEN 1 ELSE 0 END), 0) AS staff
-             FROM id_cards" . $scope
+             FROM id_cards
+             WHERE " . ($isScopedToSchool ? 'school_id = :school_id AND ' : '') . "
+                 COALESCE(issue_date, created_at) BETWEEN :year_start AND :year_end"
         );
-        $cardMetricsQuery->execute($params);
+        $cardMetricsQuery->execute($combinedParams);
         $cardMetrics = $cardMetricsQuery->fetch();
 
         $recentCardsQuery = $database->prepare(
@@ -207,11 +211,12 @@ try {
                     c.expiry_date, c.created_at, s.name AS school_name
              FROM id_cards c
              INNER JOIN schools s ON s.id = c.school_id
-             " . ($isScopedToSchool ? 'WHERE c.school_id = :school_id' : '') . "
+             WHERE " . ($isScopedToSchool ? 'c.school_id = :school_id AND ' : '') . "
+                 COALESCE(c.issue_date, c.created_at) BETWEEN :year_start AND :year_end
              ORDER BY c.created_at DESC, c.id DESC
              LIMIT 8"
         );
-        $recentCardsQuery->execute($params);
+        $recentCardsQuery->execute($combinedParams);
         $recentCards = array_map(
             static fn (array $card): array => [
                 'id' => (int) $card['id'],
@@ -229,14 +234,14 @@ try {
         );
 
         $cardTrendQuery = $database->prepare(
-            "SELECT DATE_FORMAT(created_at, '%Y-%m') AS month, card_type, COUNT(*) AS total
+            "SELECT DATE_FORMAT(COALESCE(issue_date, created_at), '%Y-%m') AS month, card_type, COUNT(*) AS total
              FROM id_cards
-             " . ($isScopedToSchool ? 'WHERE school_id = :school_id AND' : 'WHERE') . "
-                 created_at >= DATE_FORMAT(DATE_SUB(CURRENT_DATE(), INTERVAL 5 MONTH), '%Y-%m-01')
-             GROUP BY DATE_FORMAT(created_at, '%Y-%m'), card_type
+             WHERE " . ($isScopedToSchool ? 'school_id = :school_id AND ' : '') . "
+                 COALESCE(issue_date, created_at) BETWEEN :year_start AND :year_end
+             GROUP BY DATE_FORMAT(COALESCE(issue_date, created_at), '%Y-%m'), card_type
              ORDER BY month, card_type"
         );
-        $cardTrendQuery->execute($params);
+        $cardTrendQuery->execute($combinedParams);
         $cards = [
             'metrics' => [
                 'total' => (int) $cardMetrics['total'],
@@ -261,17 +266,24 @@ try {
     $schoolCounts = null;
     $platformStats = null;
     if ($isSuperAdmin) {
-        $schoolCountsQuery = $database->query(
+        $schoolCountsQuery = $database->prepare(
             'SELECT s.id, s.name,
-                    (SELECT COUNT(*) FROM students st WHERE st.school_id = s.id) AS students,
-                    (SELECT COUNT(*) FROM staff_members sm WHERE sm.school_id = s.id) AS staff,
-                    (SELECT COUNT(*) FROM id_cards c WHERE c.school_id = s.id) AS cards
+                    (SELECT COUNT(*) FROM students st WHERE st.school_id = s.id AND COALESCE(st.enrollment_date, st.created_at) BETWEEN :st_year_start AND :st_year_end) AS students,
+                    (SELECT COUNT(*) FROM staff_members sm WHERE sm.school_id = s.id AND COALESCE(sm.hire_date, sm.created_at) BETWEEN :sm_year_start AND :sm_year_end) AS staff,
+                    (SELECT COUNT(*) FROM id_cards c WHERE c.school_id = s.id AND COALESCE(c.issue_date, c.created_at) BETWEEN :c_year_start AND :c_year_end) AS cards
              FROM schools s
              WHERE s.status != \'archived\'
              ORDER BY s.name
              LIMIT 6'
         );
-        $schoolCounts = $schoolCountsQuery->fetchAll();
+        $schoolCountsQuery->execute([
+            'st_year_start' => $yearStart,
+            'st_year_end'   => $yearEnd,
+            'sm_year_start' => $yearStart,
+            'sm_year_end'   => $yearEnd,
+            'c_year_start'  => $yearStart,
+            'c_year_end'    => $yearEnd,
+        ]);
         $schoolCounts = array_map(
             static fn (array $school): array => [
                 'id' => (int) $school['id'],
@@ -280,7 +292,7 @@ try {
                 'staff' => (int) $school['staff'],
                 'cards' => (int) $school['cards'],
             ],
-            $schoolCounts
+            $schoolCountsQuery->fetchAll()
         );
 
         $platformStats = [

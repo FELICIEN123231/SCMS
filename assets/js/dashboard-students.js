@@ -396,6 +396,11 @@
     var container = document.getElementById('platformCardTrend');
     if (!container || !Array.isArray(rows)) return;
 
+    var titleNode = document.getElementById('platformCardTrendTitle');
+    if (titleNode && state.filters.academicYear) {
+      titleNode.textContent = 'Card Issuance Trend (' + state.filters.academicYear + ')';
+    }
+
     var months = new Map();
     rows.forEach(function (row) {
       var total = Number(row.total);
@@ -405,16 +410,36 @@
       }
     });
 
-    var current = new Date();
-    for (var offset = 5; offset >= 0; offset--) {
-      var monthDate = new Date(current.getFullYear(), current.getMonth() - offset, 1);
-      var key = monthDate.getFullYear() + '-' + String(monthDate.getMonth() + 1).padStart(2, '0');
-      if (!months.has(key)) months.set(key, { student: 0, staff: 0 });
+    var ordered;
+    if (state.filters.academicYear) {
+      var match = state.filters.academicYear.match(/^(\d{4})\s*(?:-\s*(\d{4}))?$/);
+      if (match) {
+        var startY = parseInt(match[1], 10);
+        var endY = match[2] ? parseInt(match[2], 10) : startY + 1;
+        var academicMonths = [
+          startY + '-08', startY + '-09', startY + '-10', startY + '-11', startY + '-12',
+          endY + '-01', endY + '-02', endY + '-03', endY + '-04', endY + '-05', endY + '-06', endY + '-07'
+        ];
+        academicMonths.forEach(function (mKey) {
+          if (!months.has(mKey)) months.set(mKey, { student: 0, staff: 0 });
+        });
+        ordered = academicMonths.map(function (mKey) {
+          return [mKey, months.get(mKey)];
+        });
+      }
     }
 
-    var ordered = Array.from(months.entries()).sort(function (a, b) {
-      return a[0].localeCompare(b[0]);
-    }).slice(-6);
+    if (!ordered) {
+      var current = new Date();
+      for (var offset = 5; offset >= 0; offset--) {
+        var monthDate = new Date(current.getFullYear(), current.getMonth() - offset, 1);
+        var key = monthDate.getFullYear() + '-' + String(monthDate.getMonth() + 1).padStart(2, '0');
+        if (!months.has(key)) months.set(key, { student: 0, staff: 0 });
+      }
+      ordered = Array.from(months.entries()).sort(function (a, b) {
+        return a[0].localeCompare(b[0]);
+      }).slice(-6);
+    }
 
     var maximum = Math.max(1, ...ordered.map(function (entry) {
       return entry[1].student + entry[1].staff;
@@ -422,6 +447,7 @@
 
     var bars = document.createElement('div');
     bars.className = 'platform-trend-bars';
+    bars.style.gridTemplateColumns = 'repeat(' + ordered.length + ', minmax(0, 1fr))';
     ordered.forEach(function (entry) {
       // Parse YYYY-MM using local Date constructor to avoid UTC midnight offset shifting the month
       var parts = entry[0].split('-');
@@ -769,6 +795,9 @@
       if (state.filters.schoolId && state.filters.schoolId !== 'all') {
         sseUrl.searchParams.set('school_id', state.filters.schoolId);
       }
+      if (state.filters.academicYear) {
+        sseUrl.searchParams.set('year', state.filters.academicYear);
+      }
 
       eventSource = new EventSource(sseUrl.toString(), { withCredentials: true });
 
@@ -887,6 +916,9 @@
         state.filters.academicYear = this.value;
         try { localStorage.setItem('scms_academic_year', this.value); } catch (e) {}
         updateHistoryUrl();
+        if (eventSource) {
+          connectSSE();
+        }
         scheduleFetch(50);
       });
     }
