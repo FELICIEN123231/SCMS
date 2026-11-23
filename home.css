@@ -394,7 +394,7 @@ body.home-page {
 
 /* Hero Heading */
 .home-page .hero-headline {
-  font-size: clamp(30px, 4.16vw, 50px);
+  font-size: clamp(30px, 4.16vw, 50px) !important;
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.15;

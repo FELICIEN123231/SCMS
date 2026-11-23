@@ -11,18 +11,20 @@ $currentUser = scms_current_user();
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
   <meta name="description" content="SCMS - Enterprise School Staff & Student Identity Card Management System. Generate high-security ID cards, manage academic rosters, and verify credentials instantly with cryptographic QR codes.">
-  <title>SCMS | Enterprise School Identity &amp; Smart ID Card Platform</title>
+  <title>Welcome to SCMS</title>
 
   <!-- Preconnect to Google Fonts for Performance -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Core and Homepage Styling -->
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="home.css">
+  <!-- Core and Homepage Styling with Auto Cache Busting -->
+  <link rel="stylesheet" href="styles.css?v=<?= filemtime(__DIR__ . '/styles.css') ?>">
+  <link rel="stylesheet" href="home.css?v=<?= filemtime(__DIR__ . '/home.css') ?>">
+  <link rel="stylesheet" href="assets/css/whatsapp-widget.css?v=<?= filemtime(__DIR__ . '/assets/css/whatsapp-widget.css') ?>">
 
-  <script src="script.js" defer></script>
+  <script src="script.js?v=<?= filemtime(__DIR__ . '/script.js') ?>" defer></script>
+  <script src="assets/js/whatsapp-widget.js?v=<?= filemtime(__DIR__ . '/assets/js/whatsapp-widget.js') ?>" defer></script>
 </head>
 <body class="home-page">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -113,7 +115,7 @@ $currentUser = scms_current_user();
             <span>SCMS 2.4 Enterprise • Cryptographic Identity Platform</span>
           </div>
 
-          <h1 class="hero-headline">
+          <h1 class="hero-headline" style="font-size: clamp(30px, 4.16vw, 50px);">
             Institutional Identity &amp; Smart ID Cards, <span class="text-gradient">Engineered for Trust.</span>
           </h1>
 
@@ -676,7 +678,7 @@ $currentUser = scms_current_user();
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
             </svg>
-            <a href="tel:+250789088193">+250 789 088 193</a>
+            <a href="tel:+250724856895">+250 724 856 895</a>
           </div>
 
           <div class="footer-contact-item">
@@ -701,5 +703,14 @@ $currentUser = scms_current_user();
       </div>
     </div>
   </footer>
+
+  <!-- WhatsApp Floating Contact Concierge -->
+  <?php
+  $waAgentName = 'SCMS Support Concierge';
+  $waPromptText = "Hello! 👋 Welcome to SCMS. Have questions about student ID cards, batch printing, or institutional onboarding? Let's chat!";
+  $waPrefillMessage = "Hello SCMS team! I'm interested in the School ID Card Management System and would like more details.";
+  $waAutoDelay = 6000;
+  require __DIR__ . '/includes/whatsapp_widget.php';
+  ?>
 </body>
 </html>

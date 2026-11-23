@@ -566,7 +566,9 @@ $csrfToken = scms_csrf_token();
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="assets/css/theme.css">
     <link rel="stylesheet" href="assets/css/staff_register.css?v=<?= filemtime(__DIR__ . '/assets/css/staff_register.css') ?>">
+    <link rel="stylesheet" href="assets/css/whatsapp-widget.css">
     <script src="assets/js/staff_register.js?v=<?= filemtime(__DIR__ . '/assets/js/staff_register.js') ?>" defer></script>
+    <script src="assets/js/whatsapp-widget.js" defer></script>
 </head>
 <body class="register-page">
 <div class="register-container">
@@ -1104,5 +1106,14 @@ $csrfToken = scms_csrf_token();
         </form>
     <?php endif; ?>
 </div>
+
+<!-- WhatsApp Support Widget for Registration Guidance -->
+<?php
+$waAgentName = 'Onboarding Helpdesk';
+$waPromptText = "Need assistance submitting your staff credentials, entering your SDMS code, or uploading your passport photo? We're here to help!";
+$waPrefillMessage = "Hello! I need assistance with my SCMS Staff Registration / document upload.";
+$waAutoDelay = 10000;
+require __DIR__ . '/includes/whatsapp_widget.php';
+?>
 </body>
 </html>

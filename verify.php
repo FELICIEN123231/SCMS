@@ -266,6 +266,8 @@ if ($searchedCode !== '') {
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="assets/css/whatsapp-widget.css">
+    <script src="assets/js/whatsapp-widget.js" defer></script>
     <style>
         :root {
             --scms-navy: #0f2742;
@@ -1353,5 +1355,14 @@ if ($searchedCode !== '') {
             });
         }
     </script>
+
+    <!-- WhatsApp Verification Support Widget -->
+    <?php
+    $waAgentName = 'Verification Support';
+    $waPromptText = "Having trouble scanning a badge or verifying a student/staff credential? Reach our verification desk.";
+    $waPrefillMessage = "Hello, I am using the SCMS Verification Portal and need help verifying a credential.";
+    $waAutoDelay = 8000;
+    require __DIR__ . '/includes/whatsapp_widget.php';
+    ?>
 </body>
 </html>

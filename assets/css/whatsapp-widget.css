@@ -1,0 +1,271 @@
+/* ==========================================================================
+   SCMS WHATSAPP CONTACT WIDGET (PROFESSIONAL & NON-INTRUSIVE)
+   ========================================================================== */
+
+.scms-wa-container {
+  position: fixed;
+  bottom: 26px;
+  right: 26px;
+  z-index: 9999;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Floating Action Button (FAB) */
+.scms-wa-fab {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #25D366;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 25px -4px rgba(37, 211, 102, 0.45), 0 4px 10px -2px rgba(15, 23, 42, 0.12);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms ease;
+  outline: none;
+}
+
+.scms-wa-fab:hover {
+  transform: scale(1.08) translateY(-2px);
+  box-shadow: 0 14px 30px -4px rgba(37, 211, 102, 0.55), 0 6px 14px -2px rgba(15, 23, 42, 0.16);
+}
+
+.scms-wa-fab:focus-visible {
+  outline: 3px solid #10b981;
+  outline-offset: 3px;
+}
+
+.scms-wa-fab-icon {
+  width: 30px;
+  height: 30px;
+  fill: currentColor;
+  transition: transform 200ms ease;
+}
+
+.scms-wa-fab.is-active .scms-wa-fab-icon {
+  transform: rotate(90deg) scale(0.9);
+}
+
+/* Unread Badge */
+.scms-wa-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  animation: scms-wa-pulse-badge 2.4s infinite;
+}
+
+@keyframes scms-wa-pulse-badge {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+/* Expandable Chat Card */
+.scms-wa-card {
+  position: absolute;
+  bottom: 70px;
+  right: 0;
+  width: 340px;
+  max-width: calc(100vw - 36px);
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(226, 232, 240, 0.9);
+  overflow: hidden;
+  transform-origin: bottom right;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.92) translateY(14px);
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 10000;
+}
+
+.scms-wa-card.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+}
+
+/* Card Header */
+.scms-wa-header {
+  background: #0f172a;
+  color: #ffffff;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.scms-wa-avatar-wrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+
+.scms-wa-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.scms-wa-status-dot {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  width: 10px;
+  height: 10px;
+  background: #10b981;
+  border: 2px solid #0f172a;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #10b981;
+}
+
+.scms-wa-header-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.scms-wa-header-meta strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.scms-wa-header-meta small {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 3px;
+}
+
+.scms-wa-close-btn {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  transition: color 150ms ease, background 150ms ease;
+}
+
+.scms-wa-close-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Card Body */
+.scms-wa-body {
+  padding: 18px;
+  background: #f8fafc;
+  background-image: radial-gradient(#e2e8f0 1.2px, transparent 1.2px);
+  background-size: 14px 14px;
+}
+
+.scms-wa-bubble {
+  background: #ffffff;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border-top-left-radius: 3px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  font-size: 13.5px;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.scms-wa-bubble p {
+  margin: 0;
+}
+
+.scms-wa-time {
+  display: block;
+  font-size: 10px;
+  color: #94a3b8;
+  margin-top: 6px;
+  text-align: right;
+}
+
+/* Card Footer */
+.scms-wa-footer {
+  padding: 14px 18px;
+  background: #ffffff;
+  border-top: 1px solid #f1f5f9;
+}
+
+.scms-wa-cta-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 16px;
+  background: #25D366;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(37, 211, 102, 0.28);
+  transition: background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  box-sizing: border-box;
+}
+
+.scms-wa-cta-link:hover {
+  background: #1eb956;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(37, 211, 102, 0.38);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.scms-wa-cta-link svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.scms-wa-privacy-note {
+  font-size: 10.5px;
+  color: #94a3b8;
+  text-align: center;
+  margin-top: 8px;
+  line-height: 1.35;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 480px) {
+  .scms-wa-container {
+    bottom: 20px;
+    right: 18px;
+  }
+
+  .scms-wa-card {
+    width: calc(100vw - 36px);
+    right: 0;
+  }
+}

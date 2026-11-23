@@ -129,6 +129,8 @@ function maskName(string $name): string {
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/staff_register.css">
+  <link rel="stylesheet" href="assets/css/whatsapp-widget.css">
+  <script src="assets/js/whatsapp-widget.js" defer></script>
 </head>
 <body class="register-page">
 
@@ -351,5 +353,13 @@ function maskName(string $name): string {
   <p>&copy; <?= date('Y') ?> SCMS &mdash; School Card Management System. All rights reserved.</p>
 </footer>
 
+<!-- WhatsApp Application Tracking Help Widget -->
+<?php
+$waAgentName = 'Registrar Support Desk';
+$waPromptText = "Questions about your registration status or administrative notes? Connect directly with our registrar desk on WhatsApp.";
+$waPrefillMessage = "Hello! I am tracking my SCMS staff registration application and have an enquiry.";
+$waAutoDelay = 7000;
+require __DIR__ . '/includes/whatsapp_widget.php';
+?>
 </body>
 </html>
