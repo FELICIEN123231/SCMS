@@ -122,9 +122,11 @@ try {
 
     $usersStmt = $database->prepare(
         "SELECT u.id, u.username, u.email, u.telephone_number, u.first_name, u.last_name, u.image_path,
-                u.role_id, u.status, u.created_at, u.last_login_at, r.name AS role_name
+                u.role_id, u.status, u.created_at, u.last_login_at, r.name AS role_name,
+                s.name AS school_name
          FROM users u
          LEFT JOIN roles r ON r.id = u.role_id
+         LEFT JOIN schools s ON s.id = u.school_id
          {$schoolFilter}
          ORDER BY u.last_name, u.first_name, u.id"
     );
@@ -282,6 +284,7 @@ $csrfToken = scms_csrf_token();
                                         <th>Phone</th>
                                         <th>Role</th>
                                         <th>Status</th>
+                                        <th>School</th>
                                         <th>Last Login</th>
                                         <th>Actions</th>
                                     </tr>
@@ -328,6 +331,9 @@ $csrfToken = scms_csrf_token();
                                                 <?= scms_escape($statusLabel) ?>
                                             </span>
                                         </td>
+                                        <td>
+                                            <?= scms_escape(!empty($user['school_name']) ? (string) $user['school_name'] : '-') ?>
+                                        </td>
                                         <td style="font-size:12px;color:#64748b;white-space:nowrap;">
                                             <?= !empty($user['last_login_at']) ? date('M j, Y h:i A', strtotime((string) $user['last_login_at'])) : '<span style="color:#94a3b8;">Never</span>' ?>
                                         </td>
@@ -358,7 +364,7 @@ $csrfToken = scms_csrf_token();
                                 <?php endforeach; ?>
                                 <?php if ($totalUsers === 0): ?>
                                     <tr>
-                                        <td colspan="9" class="text-center py-4 text-muted">No user accounts found.</td>
+                                        <td colspan="11" class="text-center py-4 text-muted">No user accounts found.</td>
                                     </tr>
                                 <?php endif; ?>
                                 </tbody>
@@ -376,9 +382,9 @@ $csrfToken = scms_csrf_token();
                         <a class="quick-action" href="#usersTable">
                             <i class="fa-regular fa-address-card" aria-hidden="true"></i> Browse User List
                         </a>
-                        <button class="quick-action" type="button" onclick="window.print()">
+                        <a class="quick-action" href="user_report_print.php?autoprint=1" target="_blank" title="Open printable User Accounts Report">
                             <i class="fa-solid fa-print" aria-hidden="true"></i> Print User List
-                        </button>
+                        </a>
                         <a class="quick-action" href="users.php">
                             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear Search
                         </a>

@@ -28,23 +28,29 @@ if ($isSuperAdmin) {
 }
 
 $schoolIds = array_map(static fn (array $s): int => (int) $s['id'], $schools);
-$selectedSchoolId = $isSuperAdmin ? ($schoolIds[0] ?? 0) : (int) ($tenantSchoolId ?? 0);
+$selectedSchoolId = $isSuperAdmin ? 0 : (int) ($tenantSchoolId ?? 0);
 $requestedSchoolId = filter_var($_GET['school_id'] ?? null, FILTER_VALIDATE_INT);
 if ($requestedSchoolId !== false && $requestedSchoolId !== null && in_array((int) $requestedSchoolId, $schoolIds, true)) {
     $selectedSchoolId = (int) $requestedSchoolId;
 }
+$isSystemBrand = $isSuperAdmin && $selectedSchoolId === 0;
 
 $searchTerm = trim((string) ($_GET['search'] ?? ''));
 
 // --- Fetch staff rows ---
 $staffQuery = 'SELECT s.*, schools.name AS school_name, schools.slug AS school_slug
                FROM staff_members s
-               INNER JOIN schools ON schools.id = s.school_id
-               WHERE s.school_id = :school_id';
-$staffParams = ['school_id' => $selectedSchoolId];
+               INNER JOIN schools ON schools.id = s.school_id';
+$staffConditions = [];
+$staffParams = [];
+
+if ($selectedSchoolId > 0) {
+    $staffConditions[] = 's.school_id = :school_id';
+    $staffParams['school_id'] = $selectedSchoolId;
+}
 
 if ($searchTerm !== '') {
-    $staffQuery .= ' AND (
+    $staffConditions[] = '(
         s.first_name LIKE :search OR
         s.last_name  LIKE :search OR
         s.sdms_code  LIKE :search OR
@@ -53,6 +59,9 @@ if ($searchTerm !== '') {
         s.phone      LIKE :search
     )';
     $staffParams['search'] = '%' . $searchTerm . '%';
+}
+if ($staffConditions !== []) {
+    $staffQuery .= ' WHERE ' . implode(' AND ', $staffConditions);
 }
 $staffQuery .= ' ORDER BY s.last_name, s.first_name';
 
@@ -75,33 +84,24 @@ foreach ($staffRows as $sm) {
 }
 arsort($departmentCounts);
 
-// --- School name ---
+// --- School / System branding ---
 $schoolName = 'School';
 $schoolSlug = '';
-foreach ($schools as $school) {
-    if ((int) $school['id'] === $selectedSchoolId) {
-        $schoolName = $school['name'];
-        $schoolSlug = $school['slug'] ?? '';
-        break;
-    }
-}
-
-// --- Fetch school branding for dynamic logo ---
-$schoolBranding = scms_get_school_branding($database, (int) $selectedSchoolId);
-$logoPath = scms_school_logo_url($schoolBranding);
-if (!$logoPath) {
-    // Fallback to default assets if no school-specific logo is set
-    $logoPath = 'assets/images/logo.png';
-    if (!file_exists(__DIR__ . '/' . $logoPath)) {
-        $logoPath = '';
-        foreach (['assets/images/school_logo.png', 'assets/images/logo.svg', 'images/logo.png'] as $candidate) {
-            if (file_exists(__DIR__ . '/' . $candidate)) {
-                $logoPath = $candidate;
-                break;
-            }
+if (!$isSystemBrand) {
+    foreach ($schools as $school) {
+        if ((int) $school['id'] === $selectedSchoolId) {
+            $schoolName = $school['name'];
+            $schoolSlug = $school['slug'] ?? '';
+            break;
         }
     }
 }
+
+$brandTitle    = $isSystemBrand ? 'SCMS' : $schoolName;
+$brandTagline  = $isSystemBrand ? 'School Card & Management System' : 'Excellence • Discipline • Knowledge';
+$brandLocation = $isSystemBrand ? 'All Schools' : 'Kigali, Rwanda';
+$sealLine1     = $isSystemBrand ? 'SCMS SYSTEM' : $schoolName;
+$sealLine2     = $isSystemBrand ? 'ALL SCHOOLS' : 'KIGALI • RWANDA';
 
 // --- Academic year ---
 $academicYear = scms_resolve_academic_year_range($_GET['year'] ?? null);
@@ -111,21 +111,25 @@ $yearEnd      = $academicYear['end_year'];
 
 // --- Report meta ---
 $reportDate  = date('j F Y');
-$reportId    = 'STAFF-REPORT-' . str_pad((string) $selectedSchoolId, 3, '0', STR_PAD_LEFT);
+$reportId    = $isSystemBrand
+    ? 'STAFF-REPORT-ALL'
+    : 'STAFF-REPORT-' . str_pad((string) $selectedSchoolId, 3, '0', STR_PAD_LEFT);
 $totalDept   = array_sum($departmentCounts);
 
-// --- Logo path: dynamic school logo from database, with filesystem fallbacks ---
-$schoolBranding = scms_get_school_branding($database, (int) $selectedSchoolId);
-$logoPath = scms_school_logo_url($schoolBranding);
-if (!$logoPath) {
-    // Fallback to default assets if no school-specific logo is set in DB
-    $logoPath = 'assets/images/logo.png';
-    if (!file_exists(__DIR__ . '/' . $logoPath)) {
-        $logoPath = '';
-        foreach (['assets/images/school_logo.png', 'assets/images/logo.svg', 'images/logo.png'] as $candidate) {
-            if (file_exists(__DIR__ . '/' . $candidate)) {
-                $logoPath = $candidate;
-                break;
+// --- Logo path: dynamic school logo from database, omitted for multi-school system reports ---
+$logoPath = '';
+if (!$isSystemBrand) {
+    $schoolBranding = scms_get_school_branding($database, (int) $selectedSchoolId);
+    $logoPath = scms_school_logo_url($schoolBranding);
+    if (!$logoPath) {
+        $logoPath = 'assets/images/logo.png';
+        if (!file_exists(__DIR__ . '/' . $logoPath)) {
+            $logoPath = '';
+            foreach (['assets/images/school_logo.png', 'assets/images/logo.svg', 'images/logo.png'] as $candidate) {
+                if (file_exists(__DIR__ . '/' . $candidate)) {
+                    $logoPath = $candidate;
+                    break;
+                }
             }
         }
     }
@@ -156,7 +160,7 @@ $deptColors = ['#2563eb','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#854
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff Personnel Report — <?= scms_escape($schoolName) ?></title>
+    <title>Staff Personnel Report — <?= scms_escape($brandTitle) ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
@@ -674,11 +678,11 @@ $deptColors = ['#2563eb','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#854
 
 <!-- ── Screen controls (hidden when printing) ── -->
 <div class="no-print">
-    <h2><i class="fa-solid fa-file-lines"></i> &nbsp;Staff Personnel Report — <?= scms_escape($schoolName) ?></h2>
+    <h2><i class="fa-solid fa-file-lines"></i> &nbsp;Staff Personnel Report — <?= scms_escape($brandTitle) ?></h2>
     <button onclick="window.print()">
         <i class="fa-solid fa-print"></i> Print / Save PDF
     </button>
-    <a href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">
+    <a href="staff_management.php<?= $selectedSchoolId > 0 ? '?school_id=' . (int) $selectedSchoolId : '' ?>">
         <i class="fa-solid fa-arrow-left"></i> Back to Staff Management
     </a>
 </div>
@@ -693,21 +697,25 @@ $deptColors = ['#2563eb','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#854
         <div class="rpt-header-left">
             <!-- Logo -->
             <div class="rpt-logo-box">
-                <?php if ($logoPath): ?>
+                <?php if ($isSystemBrand): ?>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:var(--gold2);">
+                        <path d="M12 2 2 7v2h20V7L12 2ZM4 11v8H2v2h20v-2h-2v-8h-4v8h-2v-8h-4v8H8v-8H4Z"/>
+                    </svg>
+                <?php elseif ($logoPath): ?>
                     <img src="<?= scms_escape($logoPath) ?>" alt="School logo">
                 <?php else: ?>
-                    <span class="logo-fallback">FHA</span>
+                    <span class="logo-fallback">SCMS</span>
                 <?php endif; ?>
             </div>
             <!-- Vertical gold line -->
             <div class="rpt-divider-v"></div>
-            <!-- School info -->
+            <!-- School / System info -->
             <div class="rpt-school-info">
-                <div class="rpt-school-name"><?= scms_escape($schoolName) ?></div>
-                <div class="rpt-school-tagline">Excellence &bull; Discipline &bull; Knowledge</div>
+                <div class="rpt-school-name"><?= scms_escape($brandTitle) ?></div>
+                <div class="rpt-school-tagline"><?= scms_escape($brandTagline) ?></div>
                 <div class="rpt-school-location">
-                    <i class="fa-solid fa-location-dot"></i>
-                    Kigali, Rwanda
+                    <i class="fa-solid <?= $isSystemBrand ? 'fa-building-columns' : 'fa-location-dot' ?>"></i>
+                    <?= scms_escape($brandLocation) ?>
                 </div>
             </div>
         </div>
@@ -928,17 +936,17 @@ $deptColors = ['#2563eb','#16a34a','#9333ea','#ea580c','#0891b2','#be185d','#854
             </div>
         </div>
 
-        <!-- School Seal -->
+        <!-- School / System Seal -->
         <div class="rpt-seal">
             <i class="fa-solid fa-award"></i>
-            <span><?= scms_escape($schoolName) ?><br>KIGALI &bull; RWANDA</span>
+            <span><?= scms_escape($sealLine1) ?><br><?= scms_escape($sealLine2) ?></span>
         </div>
     </div>
 
     <!-- ── Page Footer ── -->
     <div class="rpt-footer">
         <span class="motto">Building a Brighter Future Together</span>
-        <span class="center"><?= scms_escape(strtoupper($schoolName)) ?> &nbsp;|&nbsp; OFFICIAL STAFF REPORT</span>
+        <span class="center"><?= scms_escape(strtoupper($brandTitle)) ?> &nbsp;|&nbsp; OFFICIAL STAFF REPORT</span>
         <span>Academic Year <?= scms_escape($yearLabel) ?></span>
     </div>
 
