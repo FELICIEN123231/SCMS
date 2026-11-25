@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+echo '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">';
 echo '<link rel="stylesheet" href="assets/css/theme.css">';
 echo '<link rel="stylesheet" href="assets/css/sidebar.css">';
 
@@ -14,17 +15,13 @@ if ($sidebarUser === null) {
     return;
 }
 
-$schoolId = scms_current_tenant();
-if (($currentUser['role'] ?? '') === 'super_admin') {
-    $schoolPageId = basename($_SERVER['PHP_SELF'] ?? '') === 'edit_school.php' ? ($_GET['id'] ?? null) : null;
-    $requestedSchoolId = filter_var($_GET['school_id'] ?? $_GET['school'] ?? $schoolPageId, FILTER_VALIDATE_INT);
-    $schoolId = $requestedSchoolId !== false && $requestedSchoolId !== null && $requestedSchoolId > 0
-        ? (int) $requestedSchoolId
-        : null;
-}
-$schoolBranding = $schoolId !== null ? scms_get_school_branding(scms_database(), $schoolId) : null;
-
 $role = $sidebarUser['role'] ?? 'user';
+$isSidebarSuperAdmin = $role === 'super_admin';
+$schoolId = $isSidebarSuperAdmin ? null : scms_current_tenant();
+$schoolBranding = (!$isSidebarSuperAdmin && $schoolId !== null)
+    ? scms_get_school_branding(scms_database(), $schoolId)
+    : null;
+
 $firstName = $sidebarUser['first_name'] ?? '';
 $lastName = $sidebarUser['last_name'] ?? '';
 $profileImageUrl = scms_user_profile_image_url($sidebarUser['image_path'] ?? null);

@@ -168,8 +168,59 @@ $csrfToken = scms_csrf_token();
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="assets/css/staff.css">
     <link rel="stylesheet" href="assets/css/staff_management.css">
+    <style>
+        .users-page .content { padding: 10px 16px 18px; }
+        .users-page .page-header { margin-bottom: 8px; gap: 8px; }
+        .users-page .page-header h1 { font-size: 1rem; margin: 1px 0; }
+        .users-page .page-header p { font-size: 0.68rem; margin: 0; }
+        .users-page .breadcrumb { font-size: 0.62rem; margin-bottom: 2px; }
+        .users-page-actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+        .users-page .users-page-actions .cta,
+        .users-page .users-page-actions .quick-action { padding: 4px 9px !important; font-size: 0.65rem !important; border-radius: 5px !important; }
+
+        .users-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 8px; }
+        .users-page .summary-card { padding: 6px 10px; gap: 8px; border-radius: 7px; }
+        .users-page .summary-icon { width: 26px; height: 26px; font-size: 0.7rem; border-radius: 6px; }
+        .users-page .summary-label { font-size: 0.6rem; }
+        .users-page .summary-value { font-size: 0.9rem; line-height: 1.1; }
+        .users-page .summary-footer { font-size: 0.58rem; }
+
+        .users-page .filter-toolbar { padding: 6px 8px; gap: 6px; margin-bottom: 8px; border-radius: 7px; }
+        .users-page .filter-search input,
+        .users-page .filter-select { padding: 3px 6px; font-size: 0.65rem; min-height: 24px; }
+        .users-page .filter-search { padding: 0 6px; min-height: 24px; }
+        .users-page .filter-search i { font-size: 0.65rem; }
+
+        .users-page .table-card { border-radius: 7px; }
+        .users-page .table-card .card-header { padding: 6px 10px; }
+        .users-page .table-card .card-title { font-size: 0.75rem; }
+        .users-page .school-label { font-size: 0.62rem; padding: 2px 6px; }
+
+        .users-table { width: 100% !important; border-collapse: collapse; }
+        .users-page .users-table thead th { padding: 4px 6px; font-size: 0.58rem; letter-spacing: 0.03em; }
+        .users-page .users-table tbody td { padding: 3px 6px; font-size: 0.63rem; line-height: 1.2; vertical-align: middle; }
+        .users-page .users-table .staff-photo.user-profile-photo { width: 20px; height: 20px; }
+        .users-page .users-table tbody td.name-cell { display: table-cell !important; }
+        .users-page .users-table .name-cell strong { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-primary, var(--sm-text, #0f172a)) !important; text-decoration: none !important; border-bottom: 0 !important; line-height: 1.2; }
+        .users-page .users-table .name-cell small { display: block; color: var(--sm-text-muted, #64748b); font-size: 0.58rem; text-decoration: none !important; }
+        .users-contact-cell { max-width: 170px; word-break: break-word; }
+        .users-contact-cell a { color: inherit; text-decoration: none; }
+        .users-contact-cell a:hover { text-decoration: underline; color: var(--sm-primary, #2563eb); }
+        .users-contact-cell small { display: block; color: var(--sm-text-muted, #64748b); font-size: 0.58rem; margin-top: 1px; }
+        .users-page .users-table .role-badge,
+        .users-page .users-table .pill { padding: 1px 5px; font-size: 0.58rem; }
+        .users-last-login { font-size: 0.6rem; color: var(--sm-text-muted, #64748b); white-space: nowrap; }
+        .users-school-cell { max-width: 135px; }
+        .users-page .users-table .row-actions { gap: 3px; }
+        .users-page .users-table .action-button { width: 20px; height: 20px; font-size: 0.6rem; border-radius: 4px; }
+
+        .users-page .dataTables_wrapper .dataTables_length,
+        .users-page .dataTables_wrapper .dataTables_info,
+        .users-page .dataTables_wrapper .dataTables_paginate { font-size: 0.62rem; padding: 4px 10px; }
+        .users-page .dataTables_wrapper .page-link { padding: 2px 6px; font-size: 0.62rem; }
+    </style>
 </head>
-<body class="staff-management-page">
+<body class="staff-management-page users-page">
     <?php include __DIR__ . '/sidebar.php'; ?>
     <div class="page-shell">
         <main class="content">
@@ -197,17 +248,20 @@ $csrfToken = scms_csrf_token();
                     <h1>User Management</h1>
                     <p>Create, edit, enable, disable, and remove school user accounts.</p>
                 </div>
-                <div style="display:flex;gap:10px;align-items:center;">
+                <div class="users-page-actions">
+                    <a class="quick-action" href="user_report_print.php?autoprint=1" target="_blank" title="Open printable User Accounts Report" style="border:1px solid var(--sm-border);background:var(--sm-card-bg);border-radius:var(--sm-radius-sm);padding:9px 14px;text-decoration:none;color:inherit;">
+                        <i class="fa-solid fa-print" aria-hidden="true"></i> Print List
+                    </a>
                     <a class="cta" href="export_users.php" style="background:#0284c7;color:#ffffff;" title="Download complete user registry as CSV">
                         <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Export CSV
                     </a>
                     <a class="cta" href="add_user.php">
-                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add user
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add User
                     </a>
                 </div>
             </div>
 
-            <div class="summary-grid">
+            <div class="summary-grid users-summary-grid">
                 <div class="summary-card summary-total">
                     <span class="summary-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
                     <div class="summary-copy">
@@ -243,152 +297,148 @@ $csrfToken = scms_csrf_token();
                 <?php endif; ?>
             <?php endif; ?>
 
-            <div class="dashboard-grid">
-                <div class="staff-main-column">
-                    <form id="user-search-form" method="get" action="users.php">
-                        <div class="filter-toolbar">
-                            <label class="filter-search">
-                                <i class="fa-solid fa-magnifying-glass"></i>
-                                <input type="search" data-table-search placeholder="Search by name, username, or email" aria-label="Search users">
-                            </label>
-                            <select class="filter-select" data-table-filter="6" aria-label="Filter by role">
-                                <option value="">All roles</option>
-                                <?php foreach ($roles as $roleId => $roleName): ?>
-                                    <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <select class="filter-select" data-table-filter="7" aria-label="Filter by status">
-                                <option value="">All statuses</option>
-                                <?php foreach ($statuses as $status): ?>
-                                    <option value="<?= scms_escape(ucfirst($status)) ?>"><?= scms_escape(ucfirst($status)) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    </form>
+            <?php
+            $schoolNames = [];
+            foreach ($users as $u) {
+                $sn = trim((string) ($u['school_name'] ?? ''));
+                if ($sn !== '') {
+                    $schoolNames[$sn] = true;
+                }
+            }
+            $schoolNames = array_keys($schoolNames);
+            sort($schoolNames, SORT_NATURAL | SORT_FLAG_CASE);
+            ?>
+            <div class="staff-main-column">
+                <form id="user-search-form" method="get" action="users.php">
+                    <div class="filter-toolbar">
+                        <label class="filter-search">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="search" data-table-search placeholder="Search by name, username, email, phone, or school" aria-label="Search users">
+                        </label>
+                        <select class="filter-select" data-table-filter="6" aria-label="Filter by role">
+                            <option value="">All roles</option>
+                            <?php foreach ($roles as $roleName): ?>
+                                <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <select class="filter-select" data-table-filter="7" aria-label="Filter by status">
+                            <option value="">All statuses</option>
+                            <?php foreach ($statuses as $status): ?>
+                                <option value="<?= scms_escape(ucfirst($status)) ?>"><?= scms_escape(ucfirst($status)) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <select class="filter-select" data-table-filter="8" aria-label="Filter by school">
+                            <option value="">All schools</option>
+                            <?php foreach ($schoolNames as $schoolLabel): ?>
+                                <option value="<?= scms_escape($schoolLabel) ?>"><?= scms_escape($schoolLabel) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </form>
 
-                    <section class="table-card">
-                        <div class="card-header">
-                            <h2 class="card-title">User Accounts <span>(<?= (int) $totalUsers ?>)</span></h2>
-                            <span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <?= scms_escape($currentUser['role'] === 'super_admin' ? 'All Schools' : 'Your School') ?></span>
-                        </div>
-                        <div class="table-wrap">
-                            <table id="usersTable" class="table table-hover staff-table" aria-label="User accounts">
-                                <thead>
-                                    <tr>
-                                        <th>#</th>
-                                        <th>Photo</th>
-                                        <th>Name</th>
-                                        <th>Username</th>
-                                        <th>Email</th>
-                                        <th>Phone</th>
-                                        <th>Role</th>
-                                        <th>Status</th>
-                                        <th>School</th>
-                                        <th>Last Login</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                <?php foreach ($users as $rowIndex => $user): ?>
-                                    <?php
-                                    $profileImage = scms_user_profile_image_url($user['image_path'] ?? null);
+                <section class="table-card">
+                    <div class="card-header">
+                        <h2 class="card-title">User Accounts <span>(<?= (int) $totalUsers ?>)</span></h2>
+                        <span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <?= scms_escape($currentUser['role'] === 'super_admin' ? 'All Registered Schools' : 'Your School') ?></span>
+                    </div>
+                    <div class="table-wrap">
+                        <table id="usersTable" class="table table-hover staff-table users-table" aria-label="User accounts">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Photo</th>
+                                    <th>Name</th>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>School</th>
+                                    <th>Last Login</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($users as $rowIndex => $user): ?>
+                                <?php
+                                $profileImage = scms_user_profile_image_url($user['image_path'] ?? null);
 
-                                    $roleName   = $user['role_name'] !== null ? (string) $user['role_name'] : 'Unknown';
-                                    $roleLabel  = ucfirst(str_replace('_', ' ', $roleName));
-                                    $statusLabel = ucfirst((string) $user['status']);
-                                    $created    = $user['created_at'] !== null ? date('M j, Y', strtotime((string) $user['created_at'])) : '-';
-                                    $userName   = $user['first_name'] . ' ' . $user['last_name'];
-                                    ?>
-                                    <tr>
-                                        <td class="row-number"><?= (int) $rowIndex + 1 ?></td>
-                                        <td>
-                                            <img class="staff-photo user-profile-photo"
-                                                 src="<?= scms_escape($profileImage) ?>"
-                                                 alt="Profile photo of <?= scms_escape($userName) ?>"
-                                                 loading="lazy"
-                                                 onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';">
-                                        </td>
-                                        <td class="name-cell">
-                                            <strong><?= scms_escape($userName) ?></strong>
-                                        </td>
-                                        <td><?= scms_escape($user['username']) ?></td>
-                                        <td><?= scms_escape($user['email']) ?></td>
-                                        <td>
-                                            <?php if (!empty($user['telephone_number']) && scms_phone_number_is_valid((string) $user['telephone_number'])): ?>
-                                                <a href="tel:<?= scms_escape($user['telephone_number']) ?>"><?= scms_escape($user['telephone_number']) ?></a>
-                                            <?php else: ?>
-                                                <?= scms_escape($user['telephone_number'] ?? '-') ?>
+                                $roleName   = $user['role_name'] !== null ? (string) $user['role_name'] : 'Unknown';
+                                $roleLabel  = ucfirst(str_replace('_', ' ', $roleName));
+                                $statusLabel = ucfirst((string) $user['status']);
+                                $userName   = trim($user['first_name'] . ' ' . $user['last_name']);
+                                ?>
+                                <tr>
+                                    <td class="row-number"><?= (int) $rowIndex + 1 ?></td>
+                                    <td>
+                                        <img class="staff-photo user-profile-photo"
+                                             src="<?= scms_escape($profileImage) ?>"
+                                             alt="Profile photo of <?= scms_escape($userName) ?>"
+                                             loading="lazy"
+                                             onerror="this.onerror=null;this.src='assets/images/user-placeholder.svg';">
+                                    </td>
+                                    <td class="name-cell">
+                                        <strong><?= scms_escape($userName) ?></strong>
+                                    </td>
+                                    <td><?= scms_escape($user['username']) ?></td>
+                                    <td class="users-contact-cell"><?= scms_escape($user['email']) ?></td>
+                                    <td style="white-space:nowrap;">
+                                        <?php if (!empty($user['telephone_number']) && scms_phone_number_is_valid((string) $user['telephone_number'])): ?>
+                                            <a href="tel:<?= scms_escape($user['telephone_number']) ?>" style="color:inherit;text-decoration:none;"><?= scms_escape($user['telephone_number']) ?></a>
+                                        <?php else: ?>
+                                            <?= scms_escape($user['telephone_number'] ?: '-') ?>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <span class="role-badge role-<?= scms_escape(str_replace(' ', '_', strtolower($roleLabel))) ?>">
+                                            <?= scms_escape($roleLabel) ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="pill <?= scms_escape($user['status']) ?>">
+                                            <?= scms_escape($statusLabel) ?>
+                                        </span>
+                                    </td>
+                                    <td class="users-school-cell">
+                                        <?= scms_escape(!empty($user['school_name']) ? (string) $user['school_name'] : 'System') ?>
+                                    </td>
+                                    <td class="users-last-login">
+                                        <?= !empty($user['last_login_at']) ? date('M j, Y h:i A', strtotime((string) $user['last_login_at'])) : '<span style="color:#94a3b8;">Never</span>' ?>
+                                    </td>
+                                    <td>
+                                        <div class="row-actions">
+                                            <a class="action-button"
+                                               href="edit_user.php?edit=<?= (int) $user['id'] ?>"
+                                               aria-label="Edit <?= scms_escape($userName) ?>"
+                                               title="Edit account">
+                                                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                            </a>
+                                            <?php if ((int) $user['id'] !== $currentUser['id']): ?>
+                                                <form method="post" action="users.php"
+                                                      onsubmit="return confirm('Delete this user account?');">
+                                                    <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
+                                                    <input type="hidden" name="action" value="delete">
+                                                    <input type="hidden" name="id" value="<?= (int) $user['id'] ?>">
+                                                    <button class="action-button action-delete" type="submit"
+                                                            aria-label="Delete <?= scms_escape($userName) ?>"
+                                                            title="Delete account">
+                                                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                                    </button>
+                                                </form>
                                             <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <span class="role-badge role-<?= scms_escape(str_replace(' ', '_', strtolower($roleLabel))) ?>">
-                                                <?= scms_escape($roleLabel) ?>
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <span class="pill <?= scms_escape($user['status']) ?>">
-                                                <?= scms_escape($statusLabel) ?>
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <?= scms_escape(!empty($user['school_name']) ? (string) $user['school_name'] : '-') ?>
-                                        </td>
-                                        <td style="font-size:12px;color:#64748b;white-space:nowrap;">
-                                            <?= !empty($user['last_login_at']) ? date('M j, Y h:i A', strtotime((string) $user['last_login_at'])) : '<span style="color:#94a3b8;">Never</span>' ?>
-                                        </td>
-                                        <td>
-                                            <div class="row-actions">
-                                                <a class="action-button"
-                                                   href="edit_user.php?edit=<?= (int) $user['id'] ?>"
-                                                   aria-label="Edit <?= scms_escape($userName) ?>"
-                                                   title="Edit account">
-                                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                                                </a>
-                                                <?php if ((int) $user['id'] !== $currentUser['id']): ?>
-                                                    <form method="post" action="users.php"
-                                                          onsubmit="return confirm('Delete this user account?');">
-                                                        <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
-                                                        <input type="hidden" name="action" value="delete">
-                                                        <input type="hidden" name="id" value="<?= (int) $user['id'] ?>">
-                                                        <button class="action-button action-delete" type="submit"
-                                                                aria-label="Delete <?= scms_escape($userName) ?>"
-                                                                title="Delete account">
-                                                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-                                                        </button>
-                                                    </form>
-                                                <?php endif; ?>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                                <?php if ($totalUsers === 0): ?>
-                                    <tr>
-                                        <td colspan="11" class="text-center py-4 text-muted">No user accounts found.</td>
-                                    </tr>
-                                <?php endif; ?>
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-                </div>
-
-                <aside class="staff-side-column">
-                    <section class="side-card quick-actions-card">
-                        <h2 class="side-card-title">Quick Actions</h2>
-                        <a class="quick-action primary-action" href="add_user.php">
-                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Add User
-                        </a>
-                        <a class="quick-action" href="#usersTable">
-                            <i class="fa-regular fa-address-card" aria-hidden="true"></i> Browse User List
-                        </a>
-                        <a class="quick-action" href="user_report_print.php?autoprint=1" target="_blank" title="Open printable User Accounts Report">
-                            <i class="fa-solid fa-print" aria-hidden="true"></i> Print User List
-                        </a>
-                        <a class="quick-action" href="users.php">
-                            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear Search
-                        </a>
-                    </section>
-                </aside>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if ($totalUsers === 0): ?>
+                                <tr>
+                                    <td colspan="11" class="text-center py-4 text-muted">No user accounts found.</td>
+                                </tr>
+                            <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
             </div>
         </main>
     </div>
@@ -396,40 +446,86 @@ $csrfToken = scms_csrf_token();
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
-    <script src="assets/js/staff.js"></script>
     <script>
     (function() {
-        var searchInput = document.querySelector('input[name="search"]');
-        if (searchInput) {
-            var debounceTimer;
-            searchInput.addEventListener('input', function() {
-                clearTimeout(debounceTimer);
-                debounceTimer = setTimeout(function() {
-                    var form = document.getElementById('user-search-form');
-                    if (form) form.submit();
-                }, 500);
+        var usersTableInstance = null;
+        if (window.jQuery && jQuery.fn.DataTable && document.querySelectorAll('#usersTable tbody tr td').length > 1) {
+            usersTableInstance = jQuery('#usersTable').DataTable({
+                responsive: false,
+                pageLength: 15,
+                lengthMenu: [[10, 15, 25, 50, -1], [10, 15, 25, 50, 'All']],
+                order: [[2, 'asc']],
+                language: {
+                    emptyTable: 'No user accounts found.',
+                    zeroRecords: 'No matching user accounts found.'
+                },
+                columnDefs: [{ orderable: false, targets: [0, 1, 10] }]
+            });
+        }
+
+        function escapeRegex(value) {
+            return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        var tableSearch = document.querySelector('[data-table-search]');
+        var globalSearch = document.getElementById('users-global-search');
+
+        function applyFallbackFilters() {
+            var rows = document.querySelectorAll('#usersTable tbody tr');
+            var filters = Array.from(document.querySelectorAll('[data-table-filter]'));
+            var searchVal = tableSearch ? tableSearch.value.trim().toLowerCase() : '';
+            rows.forEach(function(row) {
+                if (!row.cells || row.cells.length < 11) return;
+                var matchesFilters = filters.every(function(f) {
+                    var expected = f.value.trim();
+                    if (expected === '') return true;
+                    var colIndex = parseInt(f.dataset.tableFilter, 10);
+                    var cell = row.cells[colIndex];
+                    var actual = cell ? cell.textContent.trim() : '';
+                    return actual.toLowerCase() === expected.toLowerCase();
+                });
+                var matchesSearch = searchVal === '' || row.textContent.toLowerCase().indexOf(searchVal) !== -1;
+                row.style.display = (matchesFilters && matchesSearch) ? '' : 'none';
             });
         }
 
         document.querySelectorAll('[data-table-filter]').forEach(function(filter) {
             filter.addEventListener('change', function() {
-                if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#usersTable')) {
-                    jQuery('#usersTable').DataTable().column(filter.dataset.tableFilter).search(filter.value).draw();
+                if (usersTableInstance) {
+                    var colIndex = parseInt(filter.dataset.tableFilter, 10);
+                    var val = filter.value.trim();
+                    if (val === '') {
+                        usersTableInstance.column(colIndex).search('', false, true).draw();
+                    } else {
+                        usersTableInstance.column(colIndex).search('^' + escapeRegex(val) + '$', true, false).draw();
+                    }
+                } else {
+                    applyFallbackFilters();
                 }
             });
         });
 
-        var tableSearch = document.querySelector('[data-table-search]');
-        if (tableSearch) {
-            tableSearch.addEventListener('keydown', function(event) {
+        function handleSearchInput(source) {
+            var value = source.value;
+            [tableSearch, globalSearch].forEach(function(input) {
+                if (input && input !== source) input.value = value;
+            });
+            if (usersTableInstance) {
+                usersTableInstance.search(value).draw();
+            } else {
+                applyFallbackFilters();
+            }
+        }
+
+        [tableSearch, globalSearch].forEach(function(input) {
+            if (!input) return;
+            input.addEventListener('keydown', function(event) {
                 if (event.key === 'Enter') event.preventDefault();
             });
-            tableSearch.addEventListener('input', function() {
-                if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#usersTable')) {
-                    jQuery('#usersTable').DataTable().search(tableSearch.value).draw();
-                }
+            input.addEventListener('input', function() {
+                handleSearchInput(input);
             });
-        }
+        });
     })();
 
     function showToast(message, type) {
