@@ -257,7 +257,7 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
                     <?php if ($canEditStudent): ?><a class="quick-action" href="bulk_update_students.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Bulk Update Students</a><?php endif; ?>
                     <a class="quick-action" href="classes.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-chalkboard" aria-hidden="true"></i> Manage Classes</a>
                     <a class="quick-action" href="#studentsTable"><i class="fa-regular fa-address-card" aria-hidden="true"></i> Browse Student List</a>
-                    <button class="quick-action" type="button" data-students-print><i class="fa-solid fa-print" aria-hidden="true"></i> Print Student List</button>
+                    <a class="quick-action" href="student_report_print.php?school_id=<?= (int) $selectedSchoolId ?><?= $searchTerm !== '' ? '&amp;search=' . urlencode($searchTerm) : '' ?>&amp;autoprint=1" target="_blank" title="Open printable Student Personnel Report"><i class="fa-solid fa-print" aria-hidden="true"></i> Print Student List</a>
                     <a class="quick-action" href="cards.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Manage ID Cards</a>
                     <a class="quick-action" href="students.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear Search</a>
                 </section>
