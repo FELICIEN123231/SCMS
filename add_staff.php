@@ -12,7 +12,14 @@ if (!$isSuperAdmin && !scms_has_permission('staff.create')) {
     exit('You do not have permission to add staff members.');
 }
 
-$database = scms_database();
+try {
+    $database = scms_database();
+} catch (PDOException | RuntimeException $exception) {
+    error_log('SCMS add staff database connection failure: ' . $exception->getMessage());
+    http_response_code(503);
+    exit('Database service is temporarily unavailable. Please try again later.');
+}
+
 $tenantSchoolId = scms_current_tenant();
 
 if (!$isSuperAdmin && $tenantSchoolId === null) {
@@ -20,12 +27,19 @@ if (!$isSuperAdmin && $tenantSchoolId === null) {
     exit('Your account is not assigned to a school.');
 }
 
-if ($isSuperAdmin) {
-    $schools = $database->query('SELECT id, name FROM schools ORDER BY name')->fetchAll();
-} else {
-    $schoolStatement = $database->prepare('SELECT id, name FROM schools WHERE id = :id LIMIT 1');
-    $schoolStatement->execute(['id' => $tenantSchoolId]);
-    $schools = $schoolStatement->fetchAll();
+try {
+    if ($isSuperAdmin) {
+        $schoolStatement = $database->query('SELECT id, name FROM schools ORDER BY name');
+        $schools = $schoolStatement ? $schoolStatement->fetchAll() : [];
+    } else {
+        $schoolStatement = $database->prepare('SELECT id, name FROM schools WHERE id = :id LIMIT 1');
+        $schoolStatement->execute(['id' => $tenantSchoolId]);
+        $schools = $schoolStatement->fetchAll();
+    }
+} catch (PDOException $exception) {
+    error_log('SCMS add staff schools query failure: ' . $exception->getMessage());
+    http_response_code(500);
+    exit('Failed to retrieve school information. Please try again later.');
 }
 
 $schoolIds = array_map(static fn (array $school): int => (int) $school['id'], $schools);
@@ -56,7 +70,6 @@ $successMessage = isset($_GET['created']) && $_GET['created'] === '1'
 $allowedRoles = ['teacher', 'head_teacher', 'administrator', 'accountant', 'school_nurse', 'librarian', 'support_staff', 'other'];
 $allowedEmploymentTypes = ['full_time', 'part_time', 'contract', 'temporary'];
 $allowedGenders = ['male', 'female', 'other', 'prefer_not_to_say'];
-// $allowedStatuses = ['active', 'on_leave', 'suspended', 'inactive']; // removed unused status handling
 $profileImageMime = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -110,12 +123,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if ($formValues['hire_date'] !== '' && !scms_is_valid_non_future_date($formValues['hire_date'])) {
             $errors[] = 'Hire date must be a valid date no later than today.';
-        }
-        if ($formValues['salary'] !== '' && (!is_numeric($formValues['salary']) || (float) $formValues['salary'] < 0)) {
-            $errors[] = 'Salary must be a non-negative number.';
-        }
-        if ($formValues['address'] !== '' && mb_strlen($formValues['address']) > 65535) {
-            $errors[] = 'The address is too long.';
         }
 
         $profileImage = $_FILES['profile_image'] ?? null;
@@ -174,13 +181,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($errors === []) {
             try {
+                $database->beginTransaction();
+
                 $statement = $database->prepare(
                     'INSERT INTO staff_members (
                         school_id, first_name, last_name, profile_image_path, sdms_code, email, phone,
-                        department, role, employment_type, gender, status, hire_date, salary, address
+                        department, role, employment_type, gender, hire_date
                     ) VALUES (
                         :school_id, :first_name, :last_name, :profile_image_path, :sdms_code, :email, :phone,
-                        :department, :role, :employment_type, :gender, :status, :hire_date, :salary, :address
+                        :department, :role, :employment_type, :gender, :hire_date
                     )'
                 );
                 $statement->execute([
@@ -195,10 +204,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'role' => $formValues['role'],
                     'employment_type' => $formValues['employment_type'],
                     'gender' => $formValues['gender'],
-                    'status' => $formValues['status'],
                     'hire_date' => $formValues['hire_date'] !== '' ? $formValues['hire_date'] : null,
-                    'salary' => $formValues['salary'] !== '' ? (float) $formValues['salary'] : null,
-                    'address' => $formValues['address'] !== '' ? $formValues['address'] : null,
                 ]);
 
                 $staffId = (int) $database->lastInsertId();
@@ -207,9 +213,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'sdms_code' => $formValues['sdms_code'] !== '' ? strtoupper($formValues['sdms_code']) : null,
                 ]);
 
+                $database->commit();
+
                 header('Location: add_staff.php?created=1&school_id=' . $selectedSchoolId);
                 exit;
             } catch (PDOException $exception) {
+                if ($database->inTransaction()) {
+                    $database->rollBack();
+                }
                 if ($profileImageAbsolutePath !== null && is_file($profileImageAbsolutePath)) {
                     unlink($profileImageAbsolutePath);
                 }
@@ -217,9 +228,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ((string) $exception->getCode() === '23000') {
                     $errors[] = 'That SDMS code is already used by a staff member at this school.';
                 } else {
-                    http_response_code(503);
+                    http_response_code(500);
                     $errors[] = 'The staff member could not be added right now. Please try again later.';
                 }
+            } catch (Throwable $exception) {
+                if ($database->inTransaction()) {
+                    $database->rollBack();
+                }
+                if ($profileImageAbsolutePath !== null && is_file($profileImageAbsolutePath)) {
+                    unlink($profileImageAbsolutePath);
+                }
+                error_log('SCMS add staff general error: ' . $exception->getMessage());
+                http_response_code(500);
+                $errors[] = 'An unexpected error occurred while adding the staff member. Please try again later.';
             }
         }
     }
@@ -875,32 +896,6 @@ $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_na
                         </div>
                     </div>
                 </section>
-                <section class="staff-card" aria-labelledby="account-access-title">
-                    <h2 class="staff-card-heading" id="account-access-title">
-                        <span class="heading-icon" aria-hidden="true">●</span>Account &amp; Access
-                    </h2>
-                    <div class="staff-card-body staff-fields">
-                        <div class="staff-field">
-                            <label for="status">Status</label>
-                            <select id="status" name="status" data-summary="staff-status">
-                                <option value="active" <?= $formValues['status'] === 'active' ? 'selected' : '' ?>>Active</option>
-                                <option value="on_leave" <?= $formValues['status'] === 'on_leave' ? 'selected' : '' ?>>On leave</option>
-                                <option value="suspended" <?= $formValues['status'] === 'suspended' ? 'selected' : '' ?>>Suspended</option>
-                                <option value="inactive" <?= $formValues['status'] === 'inactive' ? 'selected' : '' ?>>Inactive</option>
-                            </select>
-                            <small>Set the staff member's status.</small>
-                        </div>
-                        <div class="staff-field">
-                            <label for="salary">Salary</label>
-                            <input id="salary" name="salary" type="number" min="0" step="0.01" value="<?= scms_escape($formValues['salary']) ?>">
-                            <small>Optional salary information.</small>
-                        </div>
-                        <div class="staff-field full">
-                            <label for="address">Address</label>
-                            <textarea id="address" name="address" maxlength="65535"><?= scms_escape($formValues['address']) ?></textarea>
-                        </div>
-                    </div>
-                </section>
             </div>
             <aside class="staff-side-column">
                 <section class="staff-card" aria-labelledby="profile-photo-title">
@@ -948,10 +943,6 @@ $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_na
                             <span class="summary-icon" aria-hidden="true">▣</span><span>School</span>
                             <strong id="summarySchool">—</strong>
                         </div>
-                        <div class="summary-row">
-                            <span class="summary-icon" aria-hidden="true">●</span><span>Status</span>
-                            <strong class="summary-status" id="summaryStatus">Active</strong>
-                        </div>
                     </div>
                     <div class="staff-important">
                         <strong>✓ &nbsp;Important</strong>
@@ -972,13 +963,13 @@ $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_na
                 'staff-id': document.getElementById('summaryId'),
                 'staff-department': document.getElementById('summaryDepartment'),
                 'staff-role': document.getElementById('summaryRole'),
-                'staff-school': document.getElementById('summarySchool'),
-                'staff-status': document.getElementById('summaryStatus')
+                'staff-school': document.getElementById('summarySchool')
             };
 
             function updateSummary() {
                 Object.keys(summaryFields).forEach(function (key) {
                     var target = summaryFields[key];
+                    if (!target) return;
                     var controls = document.querySelectorAll('[data-summary="' + key + '"]');
                     var value;
                     if (key === 'staff-name') {
@@ -987,14 +978,11 @@ $initials = strtoupper(substr($user['first_name'], 0, 1) . substr($user['last_na
                         }).filter(Boolean).join(' ');
                     } else {
                         value = controls.length ? controls[0].value.trim() : '';
-                        if (key === 'staff-role' || key === 'staff-status' || key === 'staff-school') {
-                            value = controls.length ? controls[0].options[controls[0].selectedIndex].text.trim() : '';
+                        if (key === 'staff-role' || key === 'staff-school') {
+                            value = controls.length && controls[0].selectedIndex >= 0 ? controls[0].options[controls[0].selectedIndex].text.trim() : '';
                         }
                     }
                     target.textContent = value || '—';
-                    if (key === 'staff-status') {
-                        target.classList.toggle('summary-status', value.toLowerCase() === 'active');
-                    }
                 });
             }
 
