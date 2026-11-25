@@ -1,11 +1,86 @@
 /**
  * SCMS Authentication Client Architecture
  * Implements: WCAG 2.2 AA accessibility interactions, Caps Lock detection,
- * Password visibility toggling, WebAuthn/Passkey checks, and submission throttling.
+ * Password visibility toggling, WebAuthn/Passkey checks, submission throttling,
+ * server-synchronized lockout countdown timer, and animated success redirect.
  */
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
+  // 0. Server-Synchronized Lockout Countdown Timer (STATE C)
+  const lockoutPanel = document.getElementById("lockout-panel");
+  if (lockoutPanel) {
+    const expiryMeta = document.querySelector('meta[name="scms-lockout-until"]');
+    const tierMeta = document.querySelector('meta[name="scms-lockout-tier"]');
+    const expiryTs = expiryMeta ? parseInt(expiryMeta.content, 10) * 1000 : 0;
+    const tier = tierMeta ? parseInt(tierMeta.content, 10) : 1;
+    const totalSecs = tier >= 2 ? 300 : 180;
+    const circumference = 326.73; // 2 * Math.PI * 52
+    const displayEl = document.getElementById("countdown-display");
+    const ringEl = document.getElementById("countdown-ring-progress");
+    let timerId = null;
+
+    const updateCountdown = () => {
+      const nowMs = Date.now();
+      const remainingMs = Math.max(0, expiryTs - nowMs);
+      const remainSecs = Math.ceil(remainingMs / 1000);
+      const mins = String(Math.floor(remainSecs / 60)).padStart(2, "0");
+      const secs = String(remainSecs % 60).padStart(2, "0");
+
+      if (displayEl) {
+        displayEl.textContent = `${mins}:${secs}`;
+      }
+
+      if (ringEl) {
+        const elapsed = Math.max(0, totalSecs - remainSecs);
+        const fraction = Math.min(1, elapsed / totalSecs);
+        ringEl.style.strokeDashoffset = String(fraction * circumference);
+      }
+
+      if (remainSecs <= 0) {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        window.location.href = window.location.pathname;
+      }
+    };
+
+    if (expiryTs > 0) {
+      updateCountdown();
+      timerId = window.setInterval(updateCountdown, 1000);
+    }
+  }
+
+  // 0b. Animated Login Success Redirect (STATE B)
+  const successMeta = document.querySelector('meta[name="scms-login-success"]');
+  if (successMeta && successMeta.content === "1") {
+    const redirectMeta = document.querySelector('meta[name="scms-redirect-url"]');
+    const targetUrl = redirectMeta && redirectMeta.content ? redirectMeta.content : "dashboard.php";
+    window.setTimeout(() => {
+      window.location.href = targetUrl;
+    }, 1900);
+  }
+
+  // 0c. Logout Confirmation Banner (clean URL + accessible dismiss)
+  const logoutBanner = document.getElementById("logout-success-banner");
+  if (logoutBanner) {
+    if (window.location.search.includes("logged_out=1") && typeof window.history?.replaceState === "function") {
+      const cleanUrl = window.location.pathname + window.location.hash;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+
+    const dismissBtn = document.getElementById("logout-banner-dismiss");
+    if (dismissBtn instanceof HTMLButtonElement) {
+      dismissBtn.addEventListener("click", () => {
+        logoutBanner.classList.add("is-dismissing");
+        window.setTimeout(() => {
+          logoutBanner.hidden = true;
+        }, 200);
+      });
+    }
+  }
+
   // 1. Password Visibility Toggle
   const passwordInput = document.getElementById("password");
   const passwordToggleBtn = document.getElementById("password-toggle-btn");
@@ -30,24 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 2. Real-Time Caps Lock Detection
-  const capsLockWarning = document.getElementById("caps-lock-warning");
-  if (passwordInput && capsLockWarning) {
-    const checkCapsLock = (event) => {
-      if (event instanceof KeyboardEvent && typeof event.getModifierState === "function") {
-        const isCapsLock = event.getModifierState("CapsLock");
-        capsLockWarning.hidden = !isCapsLock;
-      }
-    };
-
-    passwordInput.addEventListener("keydown", checkCapsLock);
-    passwordInput.addEventListener("keyup", checkCapsLock);
-    passwordInput.addEventListener("blur", () => {
-      capsLockWarning.hidden = true;
-    });
-  }
-
-  // 3. WebAuthn / FIDO2 Passkey Detection
+  // 2. WebAuthn / FIDO2 Passkey Detection
   const webauthnContainer = document.getElementById("webauthn-container");
   const passkeyBtn = document.getElementById("passkey-btn");
 
@@ -76,7 +134,6 @@ document.addEventListener("DOMContentLoaded", () => {
         passkeyBtn.setAttribute("disabled", "true");
         passkeyBtn.classList.add("loading");
 
-        // Request WebAuthn challenge from endpoint if enabled
         alert(`Passkey biometric handshake ready for user: ${identifier}.\nEnsure your device credentials or FIDO2 hardware key is connected.`);
       } catch (err) {
         console.warn("Passkey verification canceled or failed:", err);
@@ -96,6 +153,11 @@ document.addEventListener("DOMContentLoaded", () => {
     form.addEventListener("submit", (e) => {
       const submitBtn = form.querySelector(".sign-in-button");
       if (!(submitBtn instanceof HTMLButtonElement)) return;
+
+      if (submitBtn.classList.contains("is-submitting")) {
+        e.preventDefault();
+        return;
+      }
 
       // Basic client-side completeness check
       const requiredInputs = form.querySelectorAll("input[required]");
@@ -141,10 +203,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const mfaInput = document.getElementById("mfa_code");
   if (mfaInput instanceof HTMLInputElement) {
     mfaInput.addEventListener("input", () => {
-      // Allow only digits
       mfaInput.value = mfaInput.value.replace(/\D/g, "");
 
-      // Auto-submit when exactly 6 digits are provided
       if (mfaInput.value.length === 6) {
         const mfaForm = document.getElementById("mfa-form");
         if (mfaForm instanceof HTMLFormElement) {
@@ -153,7 +213,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    // Handle paste event nicely
     mfaInput.addEventListener("paste", (e) => {
       e.preventDefault();
       const pasteData = (e.clipboardData || window.clipboardData)?.getData("text") || "";

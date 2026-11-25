@@ -25,5 +25,5 @@ if (!session_destroy()) {
     throw new RuntimeException('Unable to end the current session.');
 }
 
-header('Location: login.php');
+header('Location: login.php?logged_out=1');
 exit;
