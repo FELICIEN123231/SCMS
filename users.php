@@ -201,7 +201,7 @@ $csrfToken = scms_csrf_token();
         .users-page .users-table tbody td { padding: 3px 6px; font-size: 0.63rem; line-height: 1.2; vertical-align: middle; }
         .users-page .users-table .staff-photo.user-profile-photo { width: 20px; height: 20px; }
         .users-page .users-table tbody td.name-cell { display: table-cell !important; }
-        .users-page .users-table .name-cell strong { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-primary, var(--sm-text, #0f172a)) !important; text-decoration: none !important; border-bottom: 0 !important; line-height: 1.2; }
+        .users-page .users-table .name-cell strong { display: block; font-size: 0.72rem; font-weight: 700; color: #16a34a !important; text-decoration: none !important; border-bottom: 0 !important; line-height: 1.2; }
         .users-page .users-table .name-cell small { display: block; color: var(--sm-text-muted, #64748b); font-size: 0.58rem; text-decoration: none !important; }
         .users-contact-cell { max-width: 170px; word-break: break-word; }
         .users-contact-cell a { color: inherit; text-decoration: none; }
@@ -249,7 +249,7 @@ $csrfToken = scms_csrf_token();
                     <p>Create, edit, enable, disable, and remove school user accounts.</p>
                 </div>
                 <div class="users-page-actions">
-                    <a class="quick-action" href="user_report_print.php?autoprint=1" target="_blank" title="Open printable User Accounts Report" style="border:1px solid var(--sm-border);background:var(--sm-card-bg);border-radius:var(--sm-radius-sm);padding:9px 14px;text-decoration:none;color:inherit;">
+                    <a class="cta users-print-btn" href="user_report_print.php?autoprint=1" target="_blank" title="Open printable User Accounts Report" style="background:#4f46e5;color:#ffffff;padding:2px 6px !important;font-size:0.56rem !important;line-height:1.2 !important;border-radius:4px !important;gap:4px;">
                         <i class="fa-solid fa-print" aria-hidden="true"></i> Print List
                     </a>
                     <a class="cta" href="export_users.php" style="background:#0284c7;color:#ffffff;" title="Download complete user registry as CSV">

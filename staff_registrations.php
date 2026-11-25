@@ -498,6 +498,7 @@ $whereSql = implode(' AND ', $whereClauses);
 // CSV Export Handler
 // -------------------------------------------------------------
 if (isset($_GET['export']) && $_GET['export'] === 'csv') {
+    require_once __DIR__ . '/includes/excel_export.php';
     $exportSql = "SELECT r.*, s.name AS school_name,
                          (SELECT COUNT(*) FROM staff_registration_documents d WHERE d.registration_id = r.id) AS doc_count
                   FROM staff_registrations r
@@ -508,47 +509,39 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     $expStmt->execute($queryParams);
     $exportRows = $expStmt->fetchAll();
 
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="staff_registrations_' . date('Y-m-d_His') . '.csv"');
-    header('Cache-Control: no-store, no-cache, must-revalidate');
-    header('Pragma: no-cache');
+    $headers = [
+        'ID', 'Tracking Token', 'School', 'Full Name', 'Email', 'Phone',
+        'Date of Birth', 'Gender', 'Role', 'Department', 'Employment Type',
+        'SDMS / Employee Code', 'Hire Date', 'Status', 'Attached Documents',
+        'Submitted At', 'Reviewed At', 'Admin Notes',
+    ];
 
-    $out = fopen('php://output', 'wb');
-    if ($out !== false) {
-        fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM
-        fputcsv($out, [
-            'ID', 'Tracking Token', 'School', 'Full Name', 'Email', 'Phone',
-            'Date of Birth', 'Gender', 'Role', 'Department', 'Employment Type',
-            'SDMS / Employee Code', 'Hire Date', 'Status', 'Attached Documents',
-            'Submitted At', 'Reviewed At', 'Admin Notes'
-        ]);
-
-        foreach ($exportRows as $row) {
-            $fullName = trim($row['first_name'] . ' ' . ($row['middle_name'] ? $row['middle_name'] . ' ' : '') . $row['last_name']);
-            fputcsv($out, [
-                $row['id'],
-                $row['registration_token'],
-                $row['school_name'],
-                $fullName,
-                $row['email'],
-                $row['phone'],
-                $row['date_of_birth'] ?? '-',
-                ucfirst((string)($row['gender'] ?? '-')),
-                ucwords(str_replace('_', ' ', (string)$row['role'])),
-                $row['department'],
-                ucwords(str_replace('_', ' ', (string)$row['employment_type'])),
-                $row['sdms_code'] ?: '-',
-                $row['hire_date'],
-                strtoupper((string)$row['status']),
-                $row['doc_count'],
-                $row['created_at'],
-                $row['reviewed_at'] ?: '-',
-                $row['admin_notes'] ?: '-'
-            ]);
-        }
-        fclose($out);
+    $rows = [];
+    foreach ($exportRows as $row) {
+        $fullName = trim($row['first_name'] . ' ' . ($row['middle_name'] ? $row['middle_name'] . ' ' : '') . $row['last_name']);
+        $rows[] = [
+            $row['id'],
+            $row['registration_token'],
+            $row['school_name'],
+            $fullName,
+            $row['email'],
+            $row['phone'],
+            $row['date_of_birth'] ?? '-',
+            ucfirst((string) ($row['gender'] ?? '-')),
+            ucwords(str_replace('_', ' ', (string) $row['role'])),
+            $row['department'],
+            ucwords(str_replace('_', ' ', (string) $row['employment_type'])),
+            $row['sdms_code'] ?: '-',
+            $row['hire_date'],
+            strtoupper((string) $row['status']),
+            $row['doc_count'],
+            $row['created_at'],
+            $row['reviewed_at'] ?: '-',
+            $row['admin_notes'] ?: '-',
+        ];
     }
-    exit;
+
+    scms_export_xlsx('staff_registrations_' . date('Y-m-d_His') . '.xlsx', $headers, $rows, 'Staff Registrations');
 }
 
 // -------------------------------------------------------------

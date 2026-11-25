@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/includes/excel_export.php';
 
 $user = scms_require_auth();
 $isSuperAdmin = ($user['role'] ?? '') === 'super_admin';
@@ -279,32 +280,23 @@ function scms_classes_handle_transfer(PDO $database, array $user, int $schoolId,
 function scms_classes_export_csv(array $selectedClass, array $classStudents): never
 {
     $classId = (int) $selectedClass['id'];
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="class_students_' . $classId . '.csv"');
-    header('Cache-Control: no-store, no-cache, must-revalidate');
+    $headers = [
+        'SDMS Code',
+        'First Name',
+        'Last Name',
+        'Email',
+        'Phone',
+        'Class Name',
+        'Section',
+        'Guardian Name',
+        'Guardian Phone',
+        'Status',
+        'Enrollment Date',
+    ];
 
-    $output = fopen('php://output', 'wb');
-    if ($output === false) {
-        http_response_code(500);
-        exit('The student report could not be generated.');
-    }
-
-    fputcsv($output, [
-        'sdms_code',
-        'first_name',
-        'last_name',
-        'email',
-        'phone',
-        'class_name',
-        'section',
-        'guardian_name',
-        'guardian_phone',
-        'status',
-        'enrollment_date',
-    ]);
-
+    $rows = [];
     foreach ($classStudents as $student) {
-        $values = [
+        $rows[] = [
             $student['admission_number'],
             $student['first_name'],
             $student['last_name'],
@@ -317,18 +309,9 @@ function scms_classes_export_csv(array $selectedClass, array $classStudents): ne
             $student['status'],
             $student['enrollment_date'],
         ];
-        foreach ($values as &$value) {
-            $value = (string) ($value ?? '');
-            if ($value !== '' && preg_match('/^[\x00-\x20]*[=+\-@]/', $value)) {
-                $value = "'" . $value;
-            }
-        }
-        unset($value);
-        fputcsv($output, $values);
     }
 
-    fclose($output);
-    exit;
+    scms_export_xlsx('class_students_' . $classId . '.xlsx', $headers, $rows, 'Class Roster');
 }
 
 $schools = scms_classes_resolve_schools($database, $isSuperAdmin, $tenantSchoolId);

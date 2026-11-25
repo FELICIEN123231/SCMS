@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/includes/excel_export.php';
 
 $currentUser = scms_require_auth();
 
@@ -38,21 +39,7 @@ try {
     $stmt->execute($params);
     $rows = $stmt->fetchAll();
 
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="scms_users_export_' . date('Y-m-d') . '.csv"');
-    header('Cache-Control: no-store, no-cache, must-revalidate');
-    header('Pragma: no-cache');
-
-    $output = fopen('php://output', 'wb');
-    if ($output === false) {
-        throw new RuntimeException('Failed to open output stream.');
-    }
-
-    // Write CSV UTF-8 BOM
-    fwrite($output, "\xEF\xBB\xBF");
-
-    // CSV Header row
-    fputcsv($output, [
+    $headers = [
         'User ID',
         'Username',
         'First Name',
@@ -66,10 +53,11 @@ try {
         'Account Created',
         'Last Login Date',
         'Last Login IP',
-    ]);
+    ];
 
+    $exportData = [];
     foreach ($rows as $user) {
-        fputcsv($output, [
+        $exportData[] = [
             $user['id'],
             $user['username'],
             $user['first_name'],
@@ -83,10 +71,10 @@ try {
             $user['created_at'],
             $user['last_login_at'] ?? 'Never',
             $user['last_login_ip'] ?? '',
-        ]);
+        ];
     }
 
-    fclose($output);
+    scms_export_xlsx('scms_users_export_' . date('Y-m-d') . '.xlsx', $headers, $exportData, 'Users');
 
     scms_audit_log('user.export_csv', 'user', null, [
         'records_exported' => count($rows),
