@@ -45,7 +45,7 @@ if (scms_has_permission('staff.view')) {
         $pendingStaffBadgeCount = 0;
     }
 }
-$isStudentsSection = in_array($currentPage, ['students.php', 'add_students.php', 'edit_students.php', 'import_students.php', 'bulk_update_students.php'], true);
+$isStudentsSection = in_array($currentPage, ['students.php', 'add_students.php', 'edit_students.php', 'import_students.php', 'bulk_update_students.php', 'promote_students.php'], true);
 $isClassesSection = $currentPage === 'classes.php';
 $isCardsSection = in_array($currentPage, ['cards.php', 'card_generator.php', 'templates.php'], true);
 $isSchoolsSection = in_array($currentPage, ['school management.php', 'add_school.php', 'edit_school.php'], true);

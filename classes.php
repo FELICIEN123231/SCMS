@@ -405,6 +405,13 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
             <h1>Manage Classes</h1>
             <p>Create and update the class and section registry for <?= $safe($schoolName) ?>.</p>
         </div>
+        <?php if ($canEditClass): ?>
+        <div>
+            <a class="staff-tool-button primary" href="promote_students.php?school_id=<?= $selectedSchoolId ?>">
+                <i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i> Promote / Graduate Students
+            </a>
+        </div>
+        <?php endif; ?>
     </header>
 
     <?php if ($success !== ''): ?><div class="staff-tool-alert success" role="status"><?= $safe($success) ?></div><?php endif; ?>
@@ -472,6 +479,9 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
             <span class="staff-tool-count"><?= count($classStudents) ?> enrolled</span>
         </h2>
         <div class="class-report-actions">
+            <?php if ($canEditClass): ?>
+            <a class="staff-tool-button primary" href="promote_students.php?school_id=<?= $selectedSchoolId ?>&amp;class_id=<?= (int) $selectedClass['id'] ?>"><i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i> Promote / Graduate Class</a>
+            <?php endif; ?>
             <a class="staff-tool-button secondary" href="classes.php?school_id=<?= $selectedSchoolId ?>&amp;class_id=<?= (int) $selectedClass['id'] ?>&amp;report=csv"><i class="fa-solid fa-download" aria-hidden="true"></i> Download CSV</a>
             <button class="staff-tool-button secondary" type="button" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i> Print / Save as PDF</button>
             <a class="staff-tool-button secondary" href="classes.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-list" aria-hidden="true"></i> Back to classes</a>

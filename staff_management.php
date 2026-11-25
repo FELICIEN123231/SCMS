@@ -685,19 +685,19 @@ try {
                                     </option>
                                 <?php endforeach; ?>
                             </select>
-                            <select class="filter-select" data-table-filter="5" aria-label="Filter by department">
+                            <select class="filter-select" data-table-filter="6" aria-label="Filter by department">
                                 <option value="">All Departments</option>
                                 <?php foreach (array_keys($departmentCounts) as $department): ?>
                                     <option value="<?= scms_escape($department) ?>"><?= scms_escape($department) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <select class="filter-select" data-table-filter="6" aria-label="Filter by role">
+                            <select class="filter-select" data-table-filter="7" aria-label="Filter by role">
                                 <option value="">All Roles</option>
                                 <?php foreach (array_keys($roleCounts) as $role): ?>
                                     <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $role))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $role))) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <select class="filter-select" data-table-filter="8" aria-label="Filter by status">
+                            <select class="filter-select" data-table-filter="9" aria-label="Filter by status">
                                 <option value="">All Statuses</option>
                                 <?php foreach (['active', 'on_leave', 'suspended', 'inactive'] as $status): ?>
                                     <option value="<?= scms_escape(ucfirst(str_replace('_', ' ', $status))) ?>"><?= scms_escape(ucfirst(str_replace('_', ' ', $status))) ?></option>
@@ -886,10 +886,42 @@ try {
         });
     }
 
+    function escapeRegex(value) {
+        return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function applyFallbackTableFilters() {
+        var rows = document.querySelectorAll('#staffTable tbody tr');
+        var filters = Array.from(document.querySelectorAll('[data-table-filter]'));
+        var searchVal = tableSearch ? tableSearch.value.trim().toLowerCase() : '';
+        rows.forEach(function(row) {
+            if (!row.cells || row.cells.length < 10) return;
+            var matchesFilters = filters.every(function(f) {
+                var expected = f.value.trim();
+                if (expected === '') return true;
+                var colIndex = parseInt(f.dataset.tableFilter, 10);
+                var cell = row.cells[colIndex];
+                var actual = cell ? cell.textContent.trim() : '';
+                return actual.toLowerCase() === expected.toLowerCase();
+            });
+            var matchesSearch = searchVal === '' || row.textContent.toLowerCase().indexOf(searchVal) !== -1;
+            row.style.display = (matchesFilters && matchesSearch) ? '' : 'none';
+        });
+    }
+
     document.querySelectorAll('[data-table-filter]').forEach(function(filter) {
         filter.addEventListener('change', function() {
             if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#staffTable')) {
-                jQuery('#staffTable').DataTable().column(filter.dataset.tableFilter).search(filter.value).draw();
+                var colIndex = parseInt(filter.dataset.tableFilter, 10);
+                var val = filter.value.trim();
+                var dt = jQuery('#staffTable').DataTable();
+                if (val === '') {
+                    dt.column(colIndex).search('', false, true).draw();
+                } else {
+                    dt.column(colIndex).search('^' + escapeRegex(val) + '$', true, false).draw();
+                }
+            } else {
+                applyFallbackTableFilters();
             }
         });
     });
@@ -902,6 +934,8 @@ try {
         tableSearch.addEventListener('input', function() {
             if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#staffTable')) {
                 jQuery('#staffTable').DataTable().search(tableSearch.value).draw();
+            } else {
+                applyFallbackTableFilters();
             }
         });
     }

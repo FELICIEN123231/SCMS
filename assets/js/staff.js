@@ -58,4 +58,4 @@ function initDataTables() {
     showToast('Failed to initialize staff table: ' + e.message, 'error');
     console.error('DataTable initialization error:', e);
   }
-});
+}

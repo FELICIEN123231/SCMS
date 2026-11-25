@@ -35,7 +35,7 @@ $schoolValue = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
     ? ($_POST['school_id'] ?? null)
     : ($_GET['school_id'] ?? null);
 $requestedSchoolId = filter_var($schoolValue, FILTER_VALIDATE_INT);
-$selectedSchoolId = $isSuperAdmin ? ($schoolIds[0] ?? 0) : (int) ($tenantSchoolId ?? 0);
+$selectedSchoolId = $isSuperAdmin ? 0 : (int) ($tenantSchoolId ?? 0);
 if ($requestedSchoolId !== false && $requestedSchoolId !== null && in_array((int) $requestedSchoolId, $schoolIds, true)) {
     $selectedSchoolId = (int) $requestedSchoolId;
 }
@@ -83,7 +83,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 
-$schoolName = 'School';
+$schoolName = ($isSuperAdmin && $selectedSchoolId === 0) ? 'All Registered Schools' : 'School';
 foreach ($schools as $school) {
     if ((int) $school['id'] === $selectedSchoolId) {
         $schoolName = (string) $school['name'];
@@ -95,11 +95,15 @@ $studentQuery = 'SELECT s.id, s.first_name, s.last_name, s.profile_image_path, s
                         s.email, s.status, c.class_name, c.section, schools.name AS school_name
                  FROM students s
                  INNER JOIN schools ON schools.id = s.school_id
-                 INNER JOIN school_classes c ON c.id = s.class_id AND c.school_id = s.school_id
-                 WHERE s.school_id = :school_id';
-$studentParams = ['school_id' => $selectedSchoolId];
+                 INNER JOIN school_classes c ON c.id = s.class_id AND c.school_id = s.school_id';
+$studentConditions = [];
+$studentParams = [];
+if ($selectedSchoolId > 0) {
+    $studentConditions[] = 's.school_id = :school_id';
+    $studentParams['school_id'] = $selectedSchoolId;
+}
 if ($searchTerm !== '') {
-    $studentQuery .= ' AND (
+    $studentConditions[] = '(
         s.first_name LIKE :first_name_search OR s.last_name LIKE :last_name_search OR
         s.admission_number LIKE :admission_search OR c.class_name LIKE :class_search OR
         c.section LIKE :section_search OR s.email LIKE :email_search OR s.guardian_name LIKE :guardian_search
@@ -112,6 +116,9 @@ if ($searchTerm !== '') {
     $studentParams['section_search'] = $searchValue;
     $studentParams['email_search'] = $searchValue;
     $studentParams['guardian_search'] = $searchValue;
+}
+if ($studentConditions !== []) {
+    $studentQuery .= ' WHERE ' . implode(' AND ', $studentConditions);
 }
 $studentQuery .= ' ORDER BY s.last_name, s.first_name';
 $studentStatement = $database->prepare($studentQuery);
@@ -206,7 +213,7 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
                 <form id="students-search-form" method="get" action="students.php">
                     <div class="filter-toolbar">
                         <label class="filter-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="students-table-search" type="search" name="search" data-table-search value="<?= $safe($searchTerm) ?>" placeholder="Search by name, SDMS CODE, class, or guardian" aria-label="Search student list"></label>
-                        <?php if ($isSuperAdmin): ?><select class="filter-select" name="school_id" data-school-select aria-label="Filter by school"><?php foreach ($schools as $school): ?><option value="<?= (int) $school['id'] ?>" <?= (int) $school['id'] === $selectedSchoolId ? 'selected' : '' ?>><?= $safe($school['name']) ?></option><?php endforeach; ?></select><?php else: ?><input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>"><?php endif; ?>
+                        <?php if ($isSuperAdmin): ?><select class="filter-select" name="school_id" data-school-select aria-label="Filter by school"><option value="0" <?= $selectedSchoolId === 0 ? 'selected' : '' ?>>All Schools</option><?php foreach ($schools as $school): ?><option value="<?= (int) $school['id'] ?>" <?= (int) $school['id'] === $selectedSchoolId ? 'selected' : '' ?>><?= $safe($school['name']) ?></option><?php endforeach; ?></select><?php else: ?><input type="hidden" name="school_id" value="<?= $selectedSchoolId ?>"><?php endif; ?>
                         <select class="filter-select" data-table-filter="class" aria-label="Filter by class"><option value="">All Classes</option><?php foreach (array_keys($classCounts) as $className): ?><option value="<?= $safe($className) ?>"><?= $safe($className) ?></option><?php endforeach; ?></select>
                         <select class="filter-select" data-table-filter="status" aria-label="Filter by status"><option value="">All Statuses</option><?php foreach (['active', 'inactive', 'transferred', 'graduated'] as $status): ?><option value="<?= $safe($status) ?>"><?= $safe(ucfirst($status)) ?></option><?php endforeach; ?></select>
                         <button class="quick-action" type="submit" style="border:1px solid var(--sm-border);background:var(--sm-card-bg);border-radius:var(--sm-radius-sm);padding:8px 12px;"><i class="fa-solid fa-filter" aria-hidden="true"></i> Apply</button>
@@ -255,6 +262,7 @@ $safe = static fn (mixed $value): string => htmlspecialchars((string) $value, EN
                     <?php if ($canCreateStudent): ?><a class="quick-action primary-action" href="add_students.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add New Student</a><?php endif; ?>
                     <?php if ($canCreateStudent): ?><a class="quick-action" href="import_students.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-file-import" aria-hidden="true"></i> Import Students CSV</a><?php endif; ?>
                     <?php if ($canEditStudent): ?><a class="quick-action" href="bulk_update_students.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Bulk Update Students</a><?php endif; ?>
+                    <?php if ($canEditStudent): ?><a class="quick-action" href="promote_students.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i> Promote / Graduate Class</a><?php endif; ?>
                     <a class="quick-action" href="classes.php?school_id=<?= $selectedSchoolId ?>"><i class="fa-solid fa-chalkboard" aria-hidden="true"></i> Manage Classes</a>
                     <a class="quick-action" href="#studentsTable"><i class="fa-regular fa-address-card" aria-hidden="true"></i> Browse Student List</a>
                     <a class="quick-action" href="student_report_print.php?school_id=<?= (int) $selectedSchoolId ?><?= $searchTerm !== '' ? '&amp;search=' . urlencode($searchTerm) : '' ?>&amp;autoprint=1" target="_blank" title="Open printable Student Personnel Report"><i class="fa-solid fa-print" aria-hidden="true"></i> Print Student List</a>
