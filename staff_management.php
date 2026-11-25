@@ -33,10 +33,14 @@ if ($isSuperAdmin) {
 }
 
 $schoolIds = array_map(static fn (array $school): int => (int) $school['id'], $schools);
-$selectedSchoolId = $isSuperAdmin ? ($schoolIds[0] ?? 0) : (int) ($tenantSchoolId ?? 0);
-$requestedSchoolId = filter_var($_GET['school_id'] ?? null, FILTER_VALIDATE_INT);
-if ($requestedSchoolId !== false && $requestedSchoolId !== null && in_array((int) $requestedSchoolId, $schoolIds, true)) {
-    $selectedSchoolId = (int) $requestedSchoolId;
+// Super admins view all schools (0) by default; regular tenant admins view their assigned school
+$selectedSchoolId = $isSuperAdmin ? 0 : (int) ($tenantSchoolId ?? 0);
+$requestedSchool = $_GET['school_id'] ?? null;
+if ($requestedSchool !== null && $requestedSchool !== '' && $requestedSchool !== 'all') {
+    $requestedSchoolId = filter_var($requestedSchool, FILTER_VALIDATE_INT);
+    if ($requestedSchoolId !== false && in_array((int) $requestedSchoolId, $schoolIds, true)) {
+        $selectedSchoolId = (int) $requestedSchoolId;
+    }
 }
 
 $searchTerm = trim((string) ($_GET['search'] ?? ''));
@@ -74,13 +78,15 @@ $formData = [
 ];
 $editingRecord = null;
 if ($editingStaffId !== null) {
-    $editingStatement = $database->prepare(
-        'SELECT * FROM staff_members WHERE id = :id AND school_id = :school_id LIMIT 1'
-    );
-    $editingStatement->execute([
-        'id' => $editingStaffId,
-        'school_id' => $selectedSchoolId,
-    ]);
+    $editingQuery = 'SELECT * FROM staff_members WHERE id = :id';
+    $editingParams = ['id' => $editingStaffId];
+    if ($selectedSchoolId > 0) {
+        $editingQuery .= ' AND school_id = :school_id';
+        $editingParams['school_id'] = $selectedSchoolId;
+    }
+    $editingQuery .= ' LIMIT 1';
+    $editingStatement = $database->prepare($editingQuery);
+    $editingStatement->execute($editingParams);
     $editingRecord = $editingStatement->fetch();
     if ($editingRecord !== false) {
         foreach ($formData as $key => $value) {
@@ -469,9 +475,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $staffRows = [];
 $staffQuery = 'SELECT s.*, schools.name AS school_name
                FROM staff_members s
-               INNER JOIN schools ON schools.id = s.school_id
-               WHERE s.school_id = :school_id';
-$staffParams = ['school_id' => $selectedSchoolId];
+               INNER JOIN schools ON schools.id = s.school_id';
+$staffParams = [];
+
+if ($selectedSchoolId > 0) {
+    $staffQuery .= ' WHERE s.school_id = :school_id';
+    $staffParams['school_id'] = $selectedSchoolId;
+} else {
+    $staffQuery .= ' WHERE 1=1';
+}
 
 if ($searchTerm !== '') {
     $staffQuery .= ' AND (
@@ -515,7 +527,7 @@ arsort($departmentCounts);
 usort($recentStaffRows, static fn (array $first, array $second): int => strcmp((string) $second['created_at'], (string) $first['created_at']));
 $recentStaffRows = array_slice($recentStaffRows, 0, 4);
 
-$schoolName = 'School';
+$schoolName = $selectedSchoolId === 0 ? 'All Schools' : 'School';
 foreach ($schools as $school) {
     if ((int) $school['id'] === $selectedSchoolId) {
         $schoolName = $school['name'];
@@ -529,14 +541,19 @@ $pendingDocMap = [];
 $pendingCount = 0;
 
 try {
-    $pendingRegStmt = $database->prepare(
-        'SELECT r.*, schools.name AS school_name
-         FROM staff_registrations r
-         INNER JOIN schools ON schools.id = r.school_id
-         WHERE r.school_id = :school_id AND r.status = "pending"
-         ORDER BY r.created_at DESC'
-    );
-    $pendingRegStmt->execute(['school_id' => $selectedSchoolId]);
+    $pendingQuery = 'SELECT r.*, schools.name AS school_name
+                     FROM staff_registrations r
+                     INNER JOIN schools ON schools.id = r.school_id
+                     WHERE r.status = "pending"';
+    $pendingParams = [];
+    if ($selectedSchoolId > 0) {
+        $pendingQuery .= ' AND r.school_id = :school_id';
+        $pendingParams['school_id'] = $selectedSchoolId;
+    }
+    $pendingQuery .= ' ORDER BY r.created_at DESC';
+
+    $pendingRegStmt = $database->prepare($pendingQuery);
+    $pendingRegStmt->execute($pendingParams);
     $pendingRegistrations = $pendingRegStmt->fetchAll();
     $pendingCount = count($pendingRegistrations);
 
@@ -597,13 +614,13 @@ try {
                     <p>Manage all school staff members, add new staff, edit information, and assign roles.</p>
                 </div>
                 <div class="d-flex gap-2">
-                    <a class="cta" href="staff_registrations.php<?= $selectedSchoolId ? '?school_id=' . (int)$selectedSchoolId : '' ?>" style="background:var(--sm-warning,#f59e0b);">
+                    <a class="cta" href="staff_registrations.php<?= $selectedSchoolId > 0 ? '?school_id=' . (int)$selectedSchoolId : '' ?>" style="background:var(--sm-warning,#f59e0b);">
                         <i class="fa-solid fa-user-clock" aria-hidden="true"></i> Pending registrations
                         <?php if ($pendingCount > 0): ?>
                             <span class="badge bg-white text-dark ms-1"><?= (int) $pendingCount ?></span>
                         <?php endif; ?>
                     </a>
-                    <a class="cta" href="add_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                    <a class="cta" href="add_staff.php<?= $selectedSchoolId > 0 ? '?school_id=' . (int) $selectedSchoolId : '' ?>">
                         <i class="fa-solid fa-plus" aria-hidden="true"></i> Add New Staff
                     </a>
                 </div>
@@ -659,6 +676,9 @@ try {
                                 <input type="search" data-table-search placeholder="Search by name, employee ID, email, phone, or department" aria-label="Search staff list">
                             </label>
                             <select class="filter-select" name="school_id" aria-label="Filter by school" onchange="this.form.submit()">
+                                <?php if ($isSuperAdmin): ?>
+                                    <option value="0" <?= $selectedSchoolId === 0 ? 'selected' : '' ?>>All Schools</option>
+                                <?php endif; ?>
                                 <?php foreach ($schools as $school): ?>
                                     <option value="<?= (int) $school['id'] ?>" <?= (int) $school['id'] === $selectedSchoolId ? 'selected' : '' ?>>
                                         <?= scms_escape($school['name']) ?>
@@ -692,10 +712,11 @@ try {
                             <h2 class="card-title">Staff List <span>(<?= (int) $summaryCounts['total'] ?>)</span></h2>
 <div class="d-flex align-items-center gap-2">
                                 <span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <?= scms_escape($schoolName) ?></span>
-                                <a class="staff-table-print-btn d-print-none" href="staff_report_print.php?school_id=<?= (int) $selectedSchoolId ?><?= $searchTerm !== '' ? '&search=' . urlencode($searchTerm) : '' ?>&autoprint=1" target="_blank" title="Open printable Staff Personnel Report">
+                                <?php $printSchoolParam = $selectedSchoolId > 0 ? 'school_id=' . (int) $selectedSchoolId . '&' : ''; ?>
+                                <a class="staff-table-print-btn d-print-none" href="staff_report_print.php?<?= $printSchoolParam ?><?= $searchTerm !== '' ? 'search=' . urlencode($searchTerm) . '&' : '' ?>autoprint=1" target="_blank" title="Open printable Staff Personnel Report">
                                     <i class="fa-solid fa-print" aria-hidden="true"></i> Print List
                                 </a>
-                                <a class="quick-action" href="student_report_print.php?school_id=<?= (int) $selectedSchoolId ?>&autoprint=1" target="_blank" title="Open printable Student Personnel Report">
+                                <a class="quick-action" href="student_report_print.php?<?= $printSchoolParam ?>autoprint=1" target="_blank" title="Open printable Student Personnel Report">
                                     <i class="fa-solid fa-print" aria-hidden="true"></i> Print Students
                                 </a>
                             </div>
@@ -748,13 +769,13 @@ try {
                                             </td>
                                             <td>
                                                 <div class="row-actions">
-                                                    <a class="action-button" href="edit_staff.php?school_id=<?= (int) $selectedSchoolId ?>&amp;id=<?= (int) $staffMember['id'] ?>" aria-label="Edit <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?>" title="Edit staff">
+                                                    <a class="action-button" href="edit_staff.php?school_id=<?= (int) $staffMember['school_id'] ?>&amp;id=<?= (int) $staffMember['id'] ?>" aria-label="Edit <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?>" title="Edit staff">
                                                         <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                                     </a>
-                                                    <form method="post" action="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>" onsubmit="return confirm('Delete this staff record?');">
+                                                    <form method="post" action="staff_management.php?school_id=<?= (int) $staffMember['school_id'] ?>" onsubmit="return confirm('Delete this staff record?');">
                                                         <input type="hidden" name="csrf_token" value="<?= scms_escape($csrfToken) ?>">
                                                         <input type="hidden" name="action" value="delete">
-                                                        <input type="hidden" name="school_id" value="<?= (int) $selectedSchoolId ?>">
+                                                        <input type="hidden" name="school_id" value="<?= (int) $staffMember['school_id'] ?>">
                                                         <input type="hidden" name="staff_id" value="<?= (int) $staffMember['id'] ?>">
                                                         <button class="action-button action-delete" type="submit" aria-label="Delete <?= scms_escape($staffMember['first_name'] . ' ' . $staffMember['last_name']) ?>" title="Delete staff">
                                                             <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
@@ -773,28 +794,30 @@ try {
                 <aside class="staff-side-column">
                     <section class="side-card quick-actions-card">
                         <h2 class="side-card-title">Quick Actions</h2>
+                        <?php $schoolQs = $selectedSchoolId > 0 ? '?school_id=' . (int) $selectedSchoolId : ''; ?>
                         <?php if ($canImportStaff): ?>
-                            <a class="quick-action primary-action" href="add_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                            <a class="quick-action primary-action" href="add_staff.php<?= $schoolQs ?>">
                                 <i class="fa-solid fa-plus" aria-hidden="true"></i> Add New Staff
                             </a>
                         <?php endif; ?>
                         <?php if ($canImportStaff): ?>
-                            <a class="quick-action" href="import_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                            <a class="quick-action" href="import_staff.php<?= $schoolQs ?>">
                                 <i class="fa-solid fa-file-import" aria-hidden="true"></i> Import Staff (CSV)
                             </a>
                         <?php endif; ?>
                         <?php if ($canBulkUpdateStaff): ?>
-                            <a class="quick-action" href="bulk_update_staff.php?school_id=<?= (int) $selectedSchoolId ?>">
+                            <a class="quick-action" href="bulk_update_staff.php<?= $schoolQs ?>">
                                 <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Bulk Update
                             </a>
                         <?php endif; ?>
                         <a class="quick-action" href="#staffTable">
                             <i class="fa-regular fa-address-card" aria-hidden="true"></i> Browse Staff List
                         </a>
-                        <a class="quick-action" href="staff_report_print.php?school_id=<?= (int) $selectedSchoolId ?><?= $searchTerm !== '' ? '&amp;search=' . urlencode($searchTerm) : '' ?>&amp;autoprint=1" target="_blank">
+                        <?php $printSideParam = $selectedSchoolId > 0 ? 'school_id=' . (int) $selectedSchoolId . '&' : ''; ?>
+                        <a class="quick-action" href="staff_report_print.php?<?= $printSideParam ?><?= $searchTerm !== '' ? 'search=' . urlencode($searchTerm) . '&' : '' ?>autoprint=1" target="_blank">
                             <i class="fa-solid fa-print" aria-hidden="true"></i> Print Staff List
                         </a>
-                        <a class="quick-action" href="staff_management.php?school_id=<?= (int) $selectedSchoolId ?>">
+                        <a class="quick-action" href="staff_management.php<?= $schoolQs ?>">
                             <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear Search
                         </a>
                     </section>
