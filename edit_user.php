@@ -29,11 +29,25 @@ $database = scms_database();
 $schoolId = scms_current_tenant();
 $statuses = ['active', 'disabled'];
 
+$schools = [];
+foreach ($database->query('SELECT id, name FROM schools ORDER BY name')->fetchAll() as $s) {
+    $schools[(int) $s['id']] = $s['name'];
+}
+
+$rolesBySchool = [];
 $roles = [];
-$rolesStmt = $database->prepare('SELECT id, name FROM roles WHERE school_id = :school_id ORDER BY name');
-$rolesStmt->execute(['school_id' => $schoolId]);
-foreach ($rolesStmt->fetchAll() as $r) {
-    $roles[(int) $r['id']] = $r['name'];
+$fallbackRoles = [];
+$seenFallbackNames = [];
+foreach ($database->query('SELECT id, school_id, name FROM roles ORDER BY school_id, name')->fetchAll() as $r) {
+    $rSchoolId = (int) ($r['school_id'] ?? 0);
+    $rId = (int) $r['id'];
+    $rName = (string) $r['name'];
+    $rolesBySchool[$rSchoolId][$rId] = $rName;
+    $roles[$rId] = ['school_id' => $rSchoolId, 'name' => $rName];
+    if (!isset($seenFallbackNames[$rName])) {
+        $seenFallbackNames[$rName] = true;
+        $fallbackRoles[$rId] = $rName;
+    }
 }
 
 $editId = null;
@@ -47,6 +61,7 @@ if (isset($_GET['edit'])) {
 
 $formUser = [
     'id' => '',
+    'school_id' => (string) ($schoolId ?? array_key_first($schools) ?? ''),
     'username' => '',
     'email' => '',
     'phone' => '',
@@ -64,11 +79,11 @@ $originalStatus = null;
 
 if ($editId !== null) {
     $editStmt = $database->prepare(
-        'SELECT id, username, email, telephone_number, first_name, last_name, role_id, status, image_path
+        'SELECT id, school_id, username, email, telephone_number, first_name, last_name, role_id, status, image_path
          FROM users
-         WHERE id = :id AND school_id = :school_id'
+         WHERE id = :id'
     );
-    $editStmt->execute(['id' => $editId, 'school_id' => $schoolId]);
+    $editStmt->execute(['id' => $editId]);
     $editUser = $editStmt->fetch();
     if ($editUser === false) {
         http_response_code(404);
@@ -76,6 +91,7 @@ if ($editId !== null) {
     }
     $formUser = [
         'id' => (string) $editUser['id'],
+        'school_id' => (string) ($editUser['school_id'] ?? $schoolId ?? array_key_first($schools) ?? ''),
         'username' => $editUser['username'],
         'email' => $editUser['email'],
         'phone' => (string) ($editUser['telephone_number'] ?? ''),
@@ -96,6 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $idInput = is_string($_POST['id'] ?? null) ? trim($_POST['id']) : '';
         $formUser['id'] = $idInput;
+        $formUser['school_id'] = is_string($_POST['school_id'] ?? null) ? trim($_POST['school_id']) : '';
         $formUser['username'] = is_string($_POST['username'] ?? null) ? trim($_POST['username']) : '';
         $formUser['email'] = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
         $formUser['phone'] = is_string($_POST['phone'] ?? null) ? trim($_POST['phone']) : '';
@@ -104,6 +121,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $formUser['role'] = is_string($_POST['role'] ?? null) ? $_POST['role'] : '';
         $formUser['status'] = is_string($_POST['status'] ?? null) ? $_POST['status'] : '';
         $password = $_POST['password'] ?? '';
+
+        $targetSchoolId = (int) $formUser['school_id'];
+        if (!isset($schools[$targetSchoolId])) {
+            $errors[] = 'Please select a valid school.';
+        }
 
         if ($formUser['username'] === '') {
             $errors[] = 'Please enter a username.';
@@ -128,8 +150,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!scms_phone_number_is_valid($formUser['phone'])) {
             $errors[] = 'Phone number must contain exactly 10 digits.';
         }
-        if (!isset($roles[(int) $formUser['role']])) {
-            $errors[] = 'Please select a valid role.';
+        $schoolRoles = $rolesBySchool[$targetSchoolId] ?? [];
+        if (!isset($roles[(int) $formUser['role']]) || ($schoolRoles !== [] && $roles[(int) $formUser['role']]['school_id'] !== $targetSchoolId)) {
+            $errors[] = 'Please select a valid role for the chosen school.';
         }
         if (!in_array($formUser['status'], $statuses, true)) {
             $errors[] = 'Please select a valid status.';
@@ -153,8 +176,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($errors === []) {
             $id = (int) $idInput;
             $isSelfEdit = $id === $currentUser['id'];
-            $isAdminRole = in_array(($roles[(int) $formUser['role']] ?? ''), ['admin', 'super_admin'], true);
-            $originalRoleName = $roles[$originalRoleId] ?? '';
+            $isAdminRole = in_array(($roles[(int) $formUser['role']]['name'] ?? ''), ['admin', 'super_admin'], true);
+            $originalRoleName = $roles[$originalRoleId]['name'] ?? '';
             $isOriginalAdmin = in_array($originalRoleName, ['admin', 'super_admin'], true);
 
             if ($isSelfEdit
@@ -168,12 +191,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     try {
                         $database->beginTransaction();
                         $existingStmt = $database->prepare(
-                            'SELECT u.id, u.role_id, u.status
+                            'SELECT u.id, u.school_id, u.role_id, u.status
                              FROM users u
-                             WHERE u.id = :id AND u.school_id = :school_id
+                             WHERE u.id = :id
                              FOR UPDATE'
                         );
-                        $existingStmt->execute(['id' => $id, 'school_id' => $schoolId]);
+                        $existingStmt->execute(['id' => $id]);
                         $existingUser = $existingStmt->fetch();
 
                         if ($existingUser === false) {
@@ -182,7 +205,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         } elseif (
                             $existingUser['role_id'] !== null
                             && $existingUser['status'] === 'active'
-                            && (($roles[(int) $formUser['role']] ?? '') !== 'admin' || $formUser['status'] !== 'active')
+                            && (($roles[(int) $formUser['role']]['name'] ?? '') !== 'admin' || $formUser['status'] !== 'active')
                         ) {
                             // Only enforce last-admin guard when demoting/disabling an active admin
                             $roleStmt = $database->prepare('SELECT name FROM roles WHERE id = :id LIMIT 1');
@@ -197,7 +220,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                        AND u.status = \'active\'
                                        AND r.name = \'admin\''
                                 );
-                                $adminStmt->execute(['school_id' => $schoolId]);
+                                $adminStmt->execute(['school_id' => (int) $existingUser['school_id']]);
                                 if ((int) $adminStmt->fetchColumn() <= 1) {
                                     $database->rollBack();
                                     $errors[] = 'The last active administrator cannot be demoted or disabled.';
@@ -208,7 +231,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if ($errors === []) {
                             $stmt = $database->prepare(
                                 'UPDATE users
-                                 SET username = :username,
+                                 SET school_id = :school_id,
+                                     username = :username,
                                      email = :email,
                                      first_name = :first_name,
                                      last_name = :last_name,
@@ -216,9 +240,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                      telephone_number = :telephone_number,
                                      role_id = :role_id,
                                      status = :status
-                                 WHERE id = :id AND school_id = :school_id'
+                                 WHERE id = :id'
                             );
                             $stmt->execute([
+                                'school_id' => $targetSchoolId,
                                 'username' => $formUser['username'],
                                 'email' => $formUser['email'],
                                 'first_name' => $formUser['first_name'],
@@ -228,7 +253,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'role_id' => (int) $formUser['role'],
                                 'status' => $formUser['status'],
                                 'id' => $id,
-                                'school_id' => $schoolId,
                             ]);
 
                             if ($password !== '') {
@@ -603,10 +627,24 @@ $csrfToken = scms_csrf_token();
                     <label for="phone">Phone number</label>
                     <input id="phone" name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits." placeholder="10 digits" value="<?= scms_escape($formUser['phone']) ?>" autocomplete="tel">
                   </div>
+                  <div class="field full">
+                    <label for="school_id">School <span class="required" title="Required">*</span></label>
+                    <select id="school_id" name="school_id" required>
+                      <?php foreach ($schools as $sId => $sName): ?>
+                        <option value="<?= (int) $sId ?>"<?= (int) $formUser['school_id'] === $sId ? ' selected' : '' ?>><?= scms_escape($sName) ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
                   <div class="field">
                     <label for="role">Role</label>
+                    <?php
+                    $displayRoles = $rolesBySchool[(int) $formUser['school_id']] ?? [];
+                    if ($displayRoles === []) {
+                        $displayRoles = $fallbackRoles;
+                    }
+                    ?>
                     <select id="role" name="role">
-                      <?php foreach ($roles as $roleId => $roleName): ?>
+                      <?php foreach ($displayRoles as $roleId => $roleName): ?>
                         <option value="<?= (int) $roleId ?>"<?= (int) $formUser['role'] === $roleId ? ' selected' : '' ?>><?= scms_escape(ucfirst(str_replace('_', ' ', $roleName))) ?></option>
                       <?php endforeach; ?>
                     </select>
@@ -724,6 +762,42 @@ $csrfToken = scms_csrf_token();
         input.addEventListener('input', updateSummary);
         input.addEventListener('change', updateSummary);
       });
+
+      var rolesBySchool = <?= json_encode(array_map(static function (array $schoolRoles): array {
+          $list = [];
+          foreach ($schoolRoles as $rId => $rName) {
+              $list[] = ['id' => (int) $rId, 'label' => ucfirst(str_replace('_', ' ', $rName))];
+          }
+          return $list;
+      }, $rolesBySchool), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
+      var fallbackRoles = <?= json_encode(array_map(static fn (int $rId, string $rName): array => [
+          'id' => $rId,
+          'label' => ucfirst(str_replace('_', ' ', $rName)),
+      ], array_keys($fallbackRoles), $fallbackRoles), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
+      var schoolSelect = document.getElementById('school_id');
+      var roleSelect = document.getElementById('role');
+      if (schoolSelect && roleSelect) {
+        schoolSelect.addEventListener('change', function() {
+          var list = rolesBySchool[schoolSelect.value];
+          if (!list || list.length === 0) {
+            list = fallbackRoles;
+          }
+          var currentVal = roleSelect.value;
+          roleSelect.innerHTML = '';
+          list.forEach(function(item) {
+            var opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = item.label;
+            if (String(item.id) === String(currentVal)) {
+              opt.selected = true;
+            }
+            roleSelect.appendChild(opt);
+          });
+          updateSummary();
+        });
+      }
       updateSummary();
     })();
   </script>

@@ -30,10 +30,9 @@ $schoolId = scms_current_tenant();
 $statuses = ['active', 'disabled'];
 
 $roles = [];
-$rolesStmt = $database->prepare('SELECT id, name FROM roles WHERE school_id = :school_id ORDER BY name');
-$rolesStmt->execute(['school_id' => $schoolId]);
+$rolesStmt = $database->query('SELECT DISTINCT name FROM roles ORDER BY name');
 foreach ($rolesStmt->fetchAll() as $r) {
-    $roles[(int) $r['id']] = $r['name'];
+    $roles[] = $r['name'];
 }
 
 // Handle delete (POST)
@@ -49,13 +48,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $database->beginTransaction();
                 $targetStmt = $database->prepare(
-                    'SELECT u.id, u.status, r.name AS role_name
+                    'SELECT u.id, u.school_id, u.status, r.name AS role_name
                      FROM users u
-                     JOIN roles r ON r.id = u.role_id
-                     WHERE u.id = :id AND u.school_id = :school_id
+                     LEFT JOIN roles r ON r.id = u.role_id
+                     WHERE u.id = :id
                      FOR UPDATE'
                 );
-                $targetStmt->execute(['id' => $deleteId, 'school_id' => $schoolId]);
+                $targetStmt->execute(['id' => $deleteId]);
                 $target = $targetStmt->fetch();
 
                 if ($target === false) {
@@ -70,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                            AND u.status = \'active\'
                            AND r.name = \'admin\''
                     );
-                    $adminStmt->execute(['school_id' => $schoolId]);
+                    $adminStmt->execute(['school_id' => (int) $target['school_id']]);
                     if ((int) $adminStmt->fetchColumn() <= 1) {
                         $database->rollBack();
                         $_SESSION['scms_flash_error'] = 'The last active administrator cannot be deleted.';
@@ -78,8 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 if (!isset($_SESSION['scms_flash_error'])) {
-                    $deleteStmt = $database->prepare('DELETE FROM users WHERE id = :id AND school_id = :school_id');
-                    $deleteStmt->execute(['id' => $deleteId, 'school_id' => $schoolId]);
+                    $deleteStmt = $database->prepare('DELETE FROM users WHERE id = :id');
+                    $deleteStmt->execute(['id' => $deleteId]);
                     if ($deleteStmt->rowCount() > 0) {
                         scms_audit_log('user.delete', 'user', $deleteId, ['deleted_by' => $currentUser['id']]);
                         $database->commit();

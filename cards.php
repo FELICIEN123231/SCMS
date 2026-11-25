@@ -417,8 +417,12 @@ $cardsQuery = 'SELECT c.*, t.name AS template_name, t.layout AS template_layout,
 $cardsParams = ['school_id' => $selectedSchoolId];
 
 if ($searchTerm !== '') {
-    $cardsQuery .= ' AND (c.person_name LIKE :search OR c.card_number LIKE :search OR c.person_code LIKE :search OR c.person_email LIKE :search)';
-    $cardsParams['search'] = '%' . $searchTerm . '%';
+    $searchLike = '%' . $searchTerm . '%';
+    $cardsQuery .= ' AND (c.person_name LIKE :search_name OR c.card_number LIKE :search_number OR c.person_code LIKE :search_code OR c.person_email LIKE :search_email)';
+    $cardsParams['search_name'] = $searchLike;
+    $cardsParams['search_number'] = $searchLike;
+    $cardsParams['search_code'] = $searchLike;
+    $cardsParams['search_email'] = $searchLike;
 }
 if ($filterType === 'staff' || $filterType === 'student') {
     $cardsQuery .= ' AND c.card_type = :filter_type';
