@@ -329,7 +329,7 @@ $currentUser = scms_current_user();
             </div>
             <h3>Cryptographic QR Validation</h3>
             <p>
-              Every printed card features an encrypted dynamic QR code. Campus security officers, exam proctors, or gate personnel can scan with any mobile browser to instantly confirm active status and prevent card fraud.
+              Every printed card features an encrypted dynamic QR code. school security officers, exam proctors, or gate personnel can scan with any mobile browser to instantly confirm active status and prevent card fraud.
             </p>
             <div class="bento-card-footer">
               <a class="card-action-link" href="verify.php">
@@ -388,7 +388,7 @@ $currentUser = scms_current_user();
       <div class="container">
         <div class="section-header">
           <span class="section-tag">How It Works</span>
-          <h2 class="section-title">From Student Enrollment to Campus Gate in Three Steps</h2>
+          <h2 class="section-title">From Student Enrollment to school Gate in Three Steps</h2>
           <p class="section-description">
             SCMS eliminates manual paperwork, card photo-cutting, and insecure credential management through automated pipelines.
           </p>
@@ -552,7 +552,7 @@ $currentUser = scms_current_user();
               <div class="author-avatar" aria-hidden="true">MH</div>
               <div class="author-info">
                 <strong>Mark Henderson</strong>
-                <span>Director of Campus IT, St. Augustine Preparatory</span>
+                <span>Director of school IT, St. Augustine Preparatory</span>
               </div>
             </div>
           </article>
@@ -566,7 +566,7 @@ $currentUser = scms_current_user();
     <section class="closing-cta-section">
       <div class="container">
         <div class="closing-cta-box">
-          <h2>Ready to Modernize Your Campus Identity Infrastructure?</h2>
+          <h2>Ready to Modernize Your school Identity Infrastructure?</h2>
           <p>
             Join modern schools that manage records, design custom ID cards, and safeguard student verification with SCMS.
           </p>
@@ -671,7 +671,7 @@ $currentUser = scms_current_user();
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
               <circle cx="12" cy="10" r="3"></circle>
             </svg>
-            <span>Greenwood High School Campus<br>123 Education Road, Kigali, Rwanda</span>
+            <span>Greenwood High School school<br>123 Education Road, Kigali, Rwanda</span>
           </div>
 
           <div class="footer-contact-item">

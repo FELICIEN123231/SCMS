@@ -668,7 +668,7 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="assets/css/theme.css">
     <link rel="stylesheet" href="assets/css/sidebar.css">
-    <link rel="stylesheet" href="assets/css/staff_registrations.css">
+    <link rel="stylesheet" href="assets/css/staff_registrations.css?v=<?= filemtime(__DIR__ . '/assets/css/staff_registrations.css') ?>">
 </head>
 <body>
     <?php include __DIR__ . '/sidebar.php'; ?>
@@ -733,7 +733,7 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
                     </div>
                 </div>
 
-                <!-- Super Admin Institutional Scope Control Bar -->
+                <!-- Institutional Scope Control Bar (Unified across roles) -->
                 <?php if ($isSuperAdmin): ?>
                     <div class="reg-scope-card">
                         <div class="reg-scope-left">
@@ -785,6 +785,26 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
                                     </a>
                                 <?php endif; ?>
                             </form>
+                        </div>
+                    </div>
+                <?php else: ?>
+                    <div class="reg-scope-card">
+                        <div class="reg-scope-left">
+                            <div class="reg-scope-icon">
+                                <i class="fa-solid fa-school"></i>
+                            </div>
+                            <div class="reg-scope-text">
+                                <span class="reg-scope-label">Institutional Scope</span>
+                                <span class="reg-scope-active">
+                                    Assigned school: <strong><?= scms_escape($selectedSchoolName) ?></strong>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="reg-scope-right">
+                            <span class="reg-scope-badge">
+                                <i class="fa-solid fa-shield-halved"></i>
+                                <span>school Authorization Scope</span>
+                            </span>
                         </div>
                     </div>
                 <?php endif; ?>
@@ -1097,11 +1117,11 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
                     </div>
 
                     <div class="table-responsive">
-                        <table class="table reg-table align-middle" id="regDataTable">
+                        <table class="table reg-table align-middle" id="regDataTable" data-school-id="<?= (int)($selectedSchoolId ?? 1) ?>">
                             <thead>
                                 <tr>
                                     <th class="d-print-none" style="width: 44px; text-align: center;">
-                                        <input type="checkbox" id="selectAllCheckbox" class="form-check-input" aria-label="Select all rows">
+                                        <input type="checkbox" id="selectAllCheckbox" class="form-check-input" aria-label="Select all rows" <?= (!$canCreateStaff && !$canEditStaff) ? 'disabled title="Selection requires approval permissions"' : '' ?>>
                                     </th>
                                     <th>Applicant Name &amp; Token</th>
                                     <?php if ($isSuperAdmin && $selectedSchoolId === null): ?>
@@ -1193,7 +1213,7 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
                                 ?>
                                     <tr data-id="<?= (int) $row['id'] ?>" data-applicant='<?= $applicantJson ?>' data-docs='<?= $docsJson ?>'>
                                         <td class="d-print-none" style="text-align: center;">
-                                            <input type="checkbox" class="form-check-input row-select-cb" value="<?= (int) $row['id'] ?>" aria-label="Select row for <?= scms_escape($fullName) ?>">
+                                            <input type="checkbox" class="form-check-input row-select-cb" value="<?= (int) $row['id'] ?>" aria-label="Select row for <?= scms_escape($fullName) ?>" <?= (!$canCreateStaff && !$canEditStaff) ? 'disabled title="Requires staff management permission"' : '' ?>>
                                         </td>
                                         <td>
                                             <div class="reg-applicant-cell">
@@ -1309,13 +1329,13 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
                                                 <?php if ($row['status'] === 'pending' && $canCreateStaff): ?>
                                                     <!-- Quick Approve -->
                                                     <button type="button" class="reg-row-btn reg-row-btn-icon btn-approve"
-                                                            onclick="openQuickApprove(<?= (int) $row['id'] ?>, '<?= scms_escape(addslashes($fullName)) ?>', '<?= scms_escape(addslashes($row['sdms_code'] ?? '')) ?>', '<?= (int)$row['school_id'] ?>')"
+                                                            onclick="openQuickApprove(<?= (int) $row['id'] ?>)"
                                                             title="Quick Approve">
                                                         <i class="fa-solid fa-check"></i>
                                                     </button>
                                                     <!-- Quick Reject -->
                                                     <button type="button" class="reg-row-btn reg-row-btn-icon btn-reject"
-                                                            onclick="openQuickReject(<?= (int) $row['id'] ?>, '<?= scms_escape(addslashes($fullName)) ?>')"
+                                                            onclick="openQuickReject(<?= (int) $row['id'] ?>)"
                                                             title="Quick Reject">
                                                         <i class="fa-solid fa-xmark"></i>
                                                     </button>
@@ -1650,34 +1670,76 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
         document.body.removeChild(temp);
     }
 
-    // Modal Opener: Quick Approve
-    function openQuickApprove(id, name, code, schoolId) {
+    // Permissions flag from PHP for client-side enforcement
+    const userCanCreateStaff = <?= $canCreateStaff ? 'true' : 'false' ?>;
+    const userCanEditStaff = <?= $canEditStaff ? 'true' : 'false' ?>;
+
+    // Modal Opener: Quick Approve (Clean data-applicant lookup)
+    function openQuickApprove(id) {
+        const row = document.querySelector('tr[data-id="' + id + '"]');
+        if (!row) return;
+
+        let applicantData = {};
+        try {
+            applicantData = JSON.parse(row.getAttribute('data-applicant') || '{}');
+        } catch (e) {
+            console.error('Failed to parse applicant data', e);
+            return;
+        }
+
+        const name = applicantData.name || 'Applicant';
+        const initials = applicantData.initials || name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+        const code = applicantData.sdms_code || '';
+        const schoolTable = document.getElementById('regDataTable');
+        const schoolId = schoolTable ? (schoolTable.getAttribute('data-school-id') || '1') : '1';
+
         document.getElementById('quickApproveId').value = id;
         document.getElementById('quickApproveName').textContent = name;
-        document.getElementById('quickApproveAvatarInitials').textContent = name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+        document.getElementById('quickApproveAvatarInitials').textContent = initials;
 
-        const defaultSuggested = code || ('EMP-' + (schoolId || '1') + '-' + String(id).padStart(4, '0'));
+        const defaultSuggested = code || ('EMP-' + schoolId + '-' + String(id).padStart(4, '0'));
         document.getElementById('quickEmployeeCode').value = code || defaultSuggested;
 
         // Hide preview modal if open
-        const prevModal = bootstrap.Modal.getInstance(document.getElementById('quickPreviewModal'));
-        if (prevModal) prevModal.hide();
+        const prevModalEl = document.getElementById('quickPreviewModal');
+        if (prevModalEl) {
+            const prevModal = bootstrap.Modal.getInstance(prevModalEl);
+            if (prevModal) prevModal.hide();
+        }
 
-        new bootstrap.Modal(document.getElementById('quickApproveModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('quickApproveModal')).show();
     }
 
-    // Modal Opener: Quick Reject
-    function openQuickReject(id, name) {
+    // Modal Opener: Quick Reject (Clean data-applicant lookup)
+    function openQuickReject(id) {
+        const row = document.querySelector('tr[data-id="' + id + '"]');
+        if (!row) return;
+
+        let applicantData = {};
+        try {
+            applicantData = JSON.parse(row.getAttribute('data-applicant') || '{}');
+        } catch (e) {
+            console.error('Failed to parse applicant data', e);
+            return;
+        }
+
+        const name = applicantData.name || 'Applicant';
+        const initials = applicantData.initials || name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+
         document.getElementById('quickRejectId').value = id;
         document.getElementById('quickRejectName').textContent = name;
-        document.getElementById('quickRejectAvatarInitials').textContent = name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+        document.getElementById('quickRejectAvatarInitials').textContent = initials;
         document.getElementById('quickRejectReason').value = '';
         document.getElementById('rejectPresetSelect').value = '';
 
-        const prevModal = bootstrap.Modal.getInstance(document.getElementById('quickPreviewModal'));
-        if (prevModal) prevModal.hide();
+        // Hide preview modal if open
+        const prevModalEl = document.getElementById('quickPreviewModal');
+        if (prevModalEl) {
+            const prevModal = bootstrap.Modal.getInstance(prevModalEl);
+            if (prevModal) prevModal.hide();
+        }
 
-        new bootstrap.Modal(document.getElementById('quickRejectModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('quickRejectModal')).show();
     }
 
     // Rejection reason preset auto-filler
@@ -1738,16 +1800,16 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
         // Dossier link
         document.getElementById('previewFullDossierLink').href = 'review_staff_registration.php?id=' + applicantData.id;
 
-        // Quick action buttons in modal
+        // Role-consistent Quick action buttons in modal (checked against PHP permission)
         const actionsContainer = document.getElementById('previewQuickActions');
         actionsContainer.innerHTML = '';
-        if (applicantData.status === 'pending') {
+        if (applicantData.status === 'pending' && userCanCreateStaff) {
             const approveBtn = document.createElement('button');
             approveBtn.type = 'button';
             approveBtn.className = 'reg-btn reg-btn-success reg-btn-sm';
             approveBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Approve';
             approveBtn.onclick = function() {
-                openQuickApprove(applicantData.id, applicantData.name, applicantData.sdms_code);
+                openQuickApprove(applicantData.id);
             };
             actionsContainer.appendChild(approveBtn);
 
@@ -1756,7 +1818,7 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
             rejectBtn.className = 'reg-btn reg-btn-danger reg-btn-sm';
             rejectBtn.innerHTML = '<i class="fa-solid fa-ban me-1"></i> Reject';
             rejectBtn.onclick = function() {
-                openQuickReject(applicantData.id, applicantData.name);
+                openQuickReject(applicantData.id);
             };
             actionsContainer.appendChild(rejectBtn);
         }
@@ -1798,7 +1860,7 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
             docsContainer.innerHTML = docsHtml;
         }
 
-        new bootstrap.Modal(document.getElementById('quickPreviewModal')).show();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('quickPreviewModal')).show();
     }
 
     // Checkbox and bulk actions handler
@@ -1823,7 +1885,7 @@ $exportUrl = 'staff_registrations.php?' . http_build_query($exportQuery);
                 }
             });
 
-            if (count > 0) {
+            if (count > 0 && (userCanCreateStaff || userCanEditStaff)) {
                 bulkToolbar.classList.add('visible');
             } else {
                 bulkToolbar.classList.remove('visible');

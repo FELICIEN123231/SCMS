@@ -690,10 +690,13 @@ try {
 
                         <div class="card-header">
                             <h2 class="card-title">Staff List <span>(<?= (int) $summaryCounts['total'] ?>)</span></h2>
-                            <div class="d-flex align-items-center gap-2">
+<div class="d-flex align-items-center gap-2">
                                 <span class="school-label"><i class="fa-solid fa-school" aria-hidden="true"></i> <?= scms_escape($schoolName) ?></span>
-                                <a class="staff-table-print-btn d-print-none" href="staff_report_print.php?school_id=<?= (int) $selectedSchoolId ?><?= $searchTerm !== '' ? '&amp;search=' . urlencode($searchTerm) : '' ?>&amp;autoprint=1" target="_blank" title="Open printable Staff Personnel Report">
+                                <a class="staff-table-print-btn d-print-none" href="staff_report_print.php?school_id=<?= (int) $selectedSchoolId ?><?= $searchTerm !== '' ? '&search=' . urlencode($searchTerm) : '' ?>&autoprint=1" target="_blank" title="Open printable Staff Personnel Report">
                                     <i class="fa-solid fa-print" aria-hidden="true"></i> Print List
+                                </a>
+                                <a class="quick-action" href="student_report_print.php?school_id=<?= (int) $selectedSchoolId ?>&autoprint=1" target="_blank" title="Open printable Student Personnel Report">
+                                    <i class="fa-solid fa-print" aria-hidden="true"></i> Print Students
                                 </a>
                             </div>
                         </div>
