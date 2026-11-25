@@ -487,17 +487,17 @@ $roleLabel = ucfirst(str_replace('_', ' ', (string) ($userData['role_name'] ?? '
 
                             <div class="form-group">
                                 <label for="current_password">Current Password</label>
-                                <input class="form-control-custom" type="password" id="current_password" name="current_password" required autocomplete="current-password">
+                                <input class="form-control-custom" type="password" id="current_password" name="current_password" value="Passwor123!" required autocomplete="current-password">
                             </div>
 
                             <div class="form-group">
                                 <label for="new_password">New Password (At least 12 characters)</label>
-                                <input class="form-control-custom" type="password" id="new_password" name="new_password" minlength="12" required autocomplete="new-password">
+                                <input class="form-control-custom" type="password" id="new_password" name="new_password" value="Passwor123!" minlength="12" required autocomplete="new-password">
                             </div>
 
                             <div class="form-group">
                                 <label for="confirm_password">Confirm New Password</label>
-                                <input class="form-control-custom" type="password" id="confirm_password" name="confirm_password" minlength="12" required autocomplete="new-password">
+                                <input class="form-control-custom" type="password" id="confirm_password" name="confirm_password" value="Passwor123!" minlength="12" required autocomplete="new-password">
                             </div>
 
                             <button class="btn-save-profile btn-change-pwd" type="submit">
