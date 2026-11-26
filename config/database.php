@@ -2,10 +2,83 @@
 declare(strict_types=1);
 
 /**
+ * Load environment variables from a `.env` file if present.
+ * Checks one directory above the web root first (recommended for production),
+ * then falls back to the project root for local development.
+ */
+function scms_load_env(): void
+{
+    static $loaded = false;
+    if ($loaded) {
+        return;
+    }
+    $loaded = true;
+
+    $candidates = [
+        dirname(__DIR__, 2) . '/.env',
+        dirname(__DIR__) . '/.env',
+    ];
+
+    foreach ($candidates as $envPath) {
+        if (!is_file($envPath) || !is_readable($envPath)) {
+            continue;
+        }
+        $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if ($lines === false) {
+            continue;
+        }
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || str_starts_with($trimmed, '#')) {
+                continue;
+            }
+            $eqPos = strpos($trimmed, '=');
+            if ($eqPos === false) {
+                continue;
+            }
+            $key = trim(substr($trimmed, 0, $eqPos));
+            $value = trim(substr($trimmed, $eqPos + 1));
+            if ($key === '' || preg_match('/^[A-Z0-9_]+$/', $key) !== 1) {
+                continue;
+            }
+            if ((str_starts_with($value, '"') && str_ends_with($value, '"'))
+                || (str_starts_with($value, "'") && str_ends_with($value, "'"))) {
+                $value = substr($value, 1, -1);
+            }
+            if (getenv($key) === false && !array_key_exists($key, $_ENV) && !array_key_exists($key, $_SERVER)) {
+                putenv($key . '=' . $value);
+                $_ENV[$key] = $value;
+                $_SERVER[$key] = $value;
+            }
+        }
+        break;
+    }
+}
+
+/**
+ * Read an environment variable from getenv(), $_ENV, or $_SERVER with a fallback.
+ */
+function scms_env(string $key, ?string $default = null): ?string
+{
+    scms_load_env();
+    $value = getenv($key);
+    if ($value !== false) {
+        return $value;
+    }
+    if (isset($_ENV[$key]) && is_string($_ENV[$key])) {
+        return $_ENV[$key];
+    }
+    if (isset($_SERVER[$key]) && is_string($_SERVER[$key])) {
+        return $_SERVER[$key];
+    }
+    return $default;
+}
+
+/**
  * Return a PDO connection to the SCMS MySQL database.
  *
- * Uses environment variables when available, otherwise falls back to the
- * typical XAMPP defaults (host=127.0.0.1, user=root, empty password).
+ * Uses environment variables (or `.env`) when available, otherwise falls back
+ * to typical local XAMPP defaults (host=127.0.0.1, user=root, empty password).
  */
 function scms_database(): PDO
 {
@@ -15,19 +88,22 @@ function scms_database(): PDO
         return $connection;
     }
 
-    // Load from environment – fallback to XAMPP defaults if not set.
-    $hostSetting = getenv('SCMS_DB_HOST');
-    $usernameSetting = getenv('SCMS_DB_USER');
-    $passwordSetting = getenv('SCMS_DB_PASSWORD');
+    $host = scms_env('SCMS_DB_HOST', '127.0.0.1');
+    $database = scms_env('SCMS_DB_NAME', 'scms');
+    $username = scms_env('SCMS_DB_USER', 'root');
+    $password = scms_env('SCMS_DB_PASSWORD', '');
 
-    $host = ($hostSetting !== false && $hostSetting !== '') ? $hostSetting : '127.0.0.1';
-    $database = 'scms'; // you can change this if your DB name differs
-    $username = ($usernameSetting !== false && $usernameSetting !== '') ? $usernameSetting : 'root';
-    $password = ($passwordSetting !== false) ? $passwordSetting : '';
-
-    // Basic sanity check – still allow empty password (common for local XAMPP).
-    if (!is_string($host) || !is_string($username) || !is_string($password)) {
-        throw new RuntimeException('The SCMS database credentials are not configured correctly.');
+    if ($host === '' || $host === null) {
+        $host = '127.0.0.1';
+    }
+    if ($database === '' || $database === null) {
+        $database = 'scms';
+    }
+    if ($username === '' || $username === null) {
+        $username = 'root';
+    }
+    if ($password === null) {
+        $password = '';
     }
 
     $dsn = sprintf(
@@ -48,7 +124,7 @@ function scms_database(): PDO
         ]
     );
 
-    // Run any pending migrations (no‑op if already up‑to‑date).
+    // Run any pending migrations (no-op if already up-to-date).
     scms_run_migrations();
 
     return $connection;
@@ -64,21 +140,25 @@ function scms_run_migrations(): void
         return;
     }
 
-    $hostSetting = getenv('SCMS_DB_HOST');
-    $migrationUser = getenv('SCMS_MIGRATION_DB_USER');
-    $migrationPassword = getenv('SCMS_MIGRATION_DB_PASSWORD');
-    $host = ($hostSetting !== false && $hostSetting !== '') ? $hostSetting : '127.0.0.1';
+    $host = scms_env('SCMS_DB_HOST', '127.0.0.1');
+    $databaseName = scms_env('SCMS_DB_NAME', 'scms');
+    $migrationUser = scms_env('SCMS_MIGRATION_DB_USER');
+    $migrationPassword = scms_env('SCMS_MIGRATION_DB_PASSWORD');
 
-    if ($migrationUser === false || $migrationUser === '') {
-        $usernameSetting = getenv('SCMS_DB_USER');
-        $migrationUser = ($usernameSetting !== false && $usernameSetting !== '') ? $usernameSetting : 'root';
+    if ($host === '' || $host === null) {
+        $host = '127.0.0.1';
     }
-    if ($migrationPassword === false) {
-        $passwordSetting = getenv('SCMS_DB_PASSWORD');
-        $migrationPassword = ($passwordSetting !== false) ? $passwordSetting : '';
+    if ($databaseName === '' || $databaseName === null) {
+        $databaseName = 'scms';
+    }
+    if ($migrationUser === null || $migrationUser === '') {
+        $migrationUser = scms_env('SCMS_DB_USER', 'root') ?: 'root';
+    }
+    if ($migrationPassword === null) {
+        $migrationPassword = scms_env('SCMS_DB_PASSWORD', '') ?? '';
     }
 
-    $dsn = sprintf('mysql:host=%s;dbname=scms;charset=utf8mb4', $host);
+    $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $host, $databaseName);
     $database = new PDO(
         $dsn,
         $migrationUser,

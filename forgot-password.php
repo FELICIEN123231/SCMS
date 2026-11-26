@@ -511,7 +511,7 @@ $csrfToken = scms_csrf_token();
             <div class="input-wrap password-wrap">
               <label class="sr-only" for="password">New Password</label>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              <input id="password" name="password" type="password" value="Passwor123!" placeholder="New Password (min 12 characters)" autocomplete="new-password" minlength="12" maxlength="4096" required autofocus oninput="checkStrength(this.value)">
+              <input id="password" name="password" type="password" placeholder="New Password (min 12 characters)" autocomplete="new-password" minlength="12" maxlength="4096" required autofocus oninput="checkStrength(this.value)">
               <button class="password-toggle" type="button" aria-label="Show password" onclick="toggleField('password', this)">
                 <i class="fa-regular fa-eye"></i>
               </button>
@@ -530,7 +530,7 @@ $csrfToken = scms_csrf_token();
             <div class="input-wrap password-wrap" style="margin-top:10px;">
               <label class="sr-only" for="confirm_password">Confirm New Password</label>
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              <input id="confirm_password" name="confirm_password" type="password" value="Passwor123!" placeholder="Confirm New Password" autocomplete="new-password" minlength="12" maxlength="4096" required oninput="checkMatch()">
+              <input id="confirm_password" name="confirm_password" type="password" placeholder="Confirm New Password" autocomplete="new-password" minlength="12" maxlength="4096" required oninput="checkMatch()">
               <button class="password-toggle" type="button" aria-label="Show password" onclick="toggleField('confirm_password', this)">
                 <i class="fa-regular fa-eye"></i>
               </button>

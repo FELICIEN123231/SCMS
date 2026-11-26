@@ -1,6 +1,50 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
 .htaccess
+
+# Private database backups & dumps (keep schema migrations in database/migrations/)
+*.sql.gz
+*.sql.bz2
+*.dump
+*.bak
+/backups/
+
+# Logs, caches & temporary files
 *.log
-uploads/avatars/*
-!uploads/avatars/.gitkeep
+*.tmp
+*.temp
+*.cache
+/tmp/
+/cache/
+verify_*.php
+
+# Sessions
 session/*
 !session/.gitkeep
+
+# Private uploaded files (keep directory structure & protection rules)
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
+uploads/school-logos/*
+!uploads/school-logos/.gitkeep
+uploads/staff-profiles/*
+!uploads/staff-profiles/.gitkeep
+uploads/staff-registrations/*
+!uploads/staff-registrations/.gitkeep
+uploads/student-profiles/*
+!uploads/student-profiles/.gitkeep
+uploads/user-profiles/*
+!uploads/user-profiles/.gitkeep
+uploads/avatars/*
+!uploads/avatars/.gitkeep
+
+# IDE & OS files
+.vscode/
+.idea/
+.kilo/
+.DS_Store
+Thumbs.db
+desktop.ini

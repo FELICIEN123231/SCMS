@@ -548,7 +548,7 @@ $csrfToken = scms_csrf_token();
                   </div>
                   <div class="field full">
                     <label for="password">Password <span class="required" title="Required">*</span></label>
-                    <input id="password" name="password" type="password" value="Passwor123!" minlength="12" maxlength="4096" autocomplete="new-password" required>
+                    <input id="password" name="password" type="password" minlength="12" maxlength="4096" autocomplete="new-password" required>
                     <small>Must contain at least 12 characters.</small>
                   </div>
                 </div>
