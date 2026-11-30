@@ -75,7 +75,7 @@ SCMS/
    - Create `/home/<your_hostinger_user>/.env` (one directory **above** `public_html/`) with your production `SCMS_DB_HOST`, `SCMS_DB_NAME`, `SCMS_DB_USER`, `SCMS_DB_PASSWORD`, `SCMS_MIGRATION_DB_USER`, and `SCMS_MIGRATION_DB_PASSWORD`.
    - `config/database.php` automatically checks `dirname(__DIR__, 2) . '/.env'` first so credentials are never inside the public web root.
 4. **Configure Apache Rewrite Rules (`.htaccess`)**:
-   - Create `public_html/.htaccess` with rewrite rules for `/v/<code>` and `/verify/<code>` (without putting database passwords inside `.htaccess`), and ensure `display_errors = Off` in Hostinger PHP Configuration.
+   - Copy `htaccess.production.example` to `public_html/.htaccess` (it blocks `.env`, `.git`, `*.sql`, `*.log`, disables directory listings, and enables `/v/<code>` and `/verify/<code>` routes without storing any DB passwords), and ensure `display_errors = Off` in Hostinger PHP Configuration.
 5. **Verify HTTPS & Permissions**:
    - Enable Force HTTPS in Hostinger hPanel.
    - Confirm `config/.htaccess` and `uploads/.htaccess` are present to block direct script execution in `uploads/` and direct access to `config/`.
@@ -85,6 +85,5 @@ SCMS/
 ## Security Checklist
 
 - Never commit `.env`, `.htaccess`, database dumps, or `uploads/` user files to Git.
-- Rotate any credentials that were previously stored in local `.htaccess` or test environments before going live.
+- Rotate any credentials that were previously used in local or test environments before going live.
 - Use **PHP 8.1+** with `pdo_mysql`, `mbstring`, and `openssl` extensions enabled.
-- Restrict `check_db.php` and CLI maintenance scripts (`remove_staff_id_cards.php`) or remove them from production servers.

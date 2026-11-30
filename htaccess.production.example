@@ -1,0 +1,23 @@
+# Production Apache Configuration Template (copy to `.htaccess` in `public_html/`)
+# Never store database passwords or secrets in `.htaccess`.
+
+Options -Indexes
+
+# Block direct access to sensitive files
+<FilesMatch "^(\.env|\.env\..*|\.git.*|.*\.sql|.*\.log|.*\.bak|.*\.dump)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    # Short verification gateway routes
+    RewriteRule ^v/([A-Za-z0-9._-]+)/?$ verify.php?code=$1 [L,QSA,R=302]
+    RewriteRule ^verify/([A-Za-z0-9._-]+)/?$ verify.php?code=$1 [L,QSA,R=302]
+</IfModule>
