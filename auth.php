@@ -13,11 +13,18 @@ function scms_start_session(): void
         throw new RuntimeException('Session headers cannot be sent after output.');
     }
 
-    $isSecure = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-    // Ensure a writable session directory inside the project
+    $isSecure = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    // Ensure a writable session directory (fall back to /tmp on read-only serverless filesystems)
     $sessionDir = __DIR__ . '/session';
     if (!is_dir($sessionDir)) {
         @mkdir($sessionDir, 0777, true);
+    }
+    if (!is_dir($sessionDir) || !is_writable($sessionDir)) {
+        $sessionDir = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'scms_sessions';
+        if (!is_dir($sessionDir)) {
+            @mkdir($sessionDir, 0777, true);
+        }
     }
     @session_save_path($sessionDir);
 

@@ -1,0 +1,15 @@
+.git
+.vscode
+.kilo
+.env
+.env.*
+!.env.example
+.htaccess
+session/*
+!session/.gitkeep
+uploads/*
+!uploads/.gitkeep
+verify_*.php
+*.log
+*.tmp
+*.cache

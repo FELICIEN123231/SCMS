@@ -41,7 +41,8 @@ function scms_send_security_headers(): void
          . "form-action 'self';";
     header("Content-Security-Policy: {$csp}");
 
-    if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+    if ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains; preload');
     }
 }

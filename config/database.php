@@ -75,6 +75,18 @@ function scms_env(string $key, ?string $default = null): ?string
 }
 
 /**
+ * Build a MySQL PDO DSN string with optional SCMS_DB_PORT support.
+ */
+function scms_mysql_dsn(string $host, string $database): string
+{
+    $port = scms_env('SCMS_DB_PORT', '');
+    if ($port !== null && $port !== '' && ctype_digit($port)) {
+        return sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $host, $port, $database);
+    }
+    return sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $host, $database);
+}
+
+/**
  * Return a PDO connection to the SCMS MySQL database.
  *
  * Uses environment variables (or `.env`) when available, otherwise falls back
@@ -106,11 +118,7 @@ function scms_database(): PDO
         $password = '';
     }
 
-    $dsn = sprintf(
-        'mysql:host=%s;dbname=%s;charset=utf8mb4',
-        $host,
-        $database
-    );
+    $dsn = scms_mysql_dsn($host, $database);
 
     $connection = new PDO(
         $dsn,
@@ -158,7 +166,7 @@ function scms_run_migrations(): void
         $migrationPassword = scms_env('SCMS_DB_PASSWORD', '') ?? '';
     }
 
-    $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $host, $databaseName);
+    $dsn = scms_mysql_dsn($host, $databaseName);
     $database = new PDO(
         $dsn,
         $migrationUser,
